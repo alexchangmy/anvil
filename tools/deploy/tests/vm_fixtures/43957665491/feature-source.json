@@ -37,8 +37,8 @@
       "host_id": "603f91cb-3187-4c97-89c2-a3b94e85b831",
       "allocations": {
         "account": "deployacceptance-acceptance",
-        "database": "f_579a9e3b619b4dd4904dc2b7677eb0c1",
-        "database_role": "f_579a9e3b619b4dd4904dc2b7677eb0c1",
+        "database": "a_579a9e3b619b4dd4904dc2b7677eb0c1",
+        "database_role": "a_579a9e3b619b4dd4904dc2b7677eb0c1",
         "gid": 986,
         "http_port": 18000,
         "namespace": {

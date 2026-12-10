@@ -60,7 +60,7 @@ NGINX_VARIABLE_MAX = 46
 
 
 def nginx_variable(entry: dict, suffix: str) -> str:
-    """Name a per-site nginx variable after the instance's f_<uuid> allocation."""
+    """Name a per-site nginx variable after the instance's a_<uuid> allocation."""
     variable = entry["allocations"]["database"] + "_" + suffix
     require(len(variable) <= NGINX_VARIABLE_MAX, "nginx_invalid", "The site variable exceeds nginx's default hash bucket.")
     return variable
@@ -406,7 +406,7 @@ def gate_http(instance_id, rendered_http):
     to a legacy declaration after feature adoption. Legacy sites remain byte-identical.
     """
     contract_uuid(instance_id)
-    variable = "fdy_" + instance_id.replace("-", "") + "_open"
+    variable = "anv_" + instance_id.replace("-", "") + "_open"
     require("# Anvil runtime admission" not in rendered_http and "server {\n" in rendered_http,
             "nginx_http_projection", "Supply the complete ungated owned HTTP projection.")
     prefix = (TEMPLATES / "nginx-http-admission.conf").read_text()

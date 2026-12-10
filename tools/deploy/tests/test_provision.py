@@ -92,7 +92,7 @@ class FoundationProvisionTests(unittest.TestCase):
         entry = plan["entry"]
         self.assertTrue(plan["ok"])
         self.assertEqual(8102, entry["allocations"]["http_port"])
-        self.assertEqual("f_" + uuid.UUID(self.profile["instance_id"]).hex, entry["allocations"]["database"])
+        self.assertEqual("a_" + uuid.UUID(self.profile["instance_id"]).hex, entry["allocations"]["database"])
         self.assertEqual("anvil-" + self.profile["instance_id"], entry["allocations"]["redis_user"])
         self.assertEqual(instance_paths(entry["name"]), entry["allocations"]["paths"])
         self.assertEqual({"http", "scheduler"}, {identity.role for identity in instance_units(entry)})

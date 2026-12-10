@@ -348,7 +348,7 @@ def _configuration(allocation):
 def _hba(registry):
     lines = ["# Anvil-owned exact database/role pairs", f'local all "{cluster_owner()}" peer', "local all all reject"]
     for entry in sorted(registry.get("instances", {}).values(), key=lambda item: item["profile"]["instance_id"]):
-        expected = "f_" + uuid.UUID(entry["profile"]["instance_id"]).hex
+        expected = "a_" + uuid.UUID(entry["profile"]["instance_id"]).hex
         allocation = entry["allocations"]
         require(allocation["database"] == expected and allocation.get("database_role", expected) == expected,
                 "postgres_ownership", "Instance database and role must match the UUID allocation.")

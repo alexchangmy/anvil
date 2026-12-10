@@ -146,7 +146,7 @@ def require_nft_layout(document, live, backends):
                         and not {"dev", "flags"} & obj.keys(),
                         "firewall_unsupported", "Nftables base-chain policy or ordering differs from iptables.")
             else:
-                require((table != "filter" or name.startswith((_namespace(family) + "-", "fdy-")))
+                require((table != "filter" or name.startswith((_namespace(family) + "-", "anv-")))
                         and not {"type", "hook", "prio", "policy", "dev", "flags"} & obj.keys(),
                         "firewall_unsupported", "A native or separately hooked chain conflicts with UFW.")
             chains[family, table, name] = obj
@@ -187,7 +187,7 @@ class FirewallObservation:
 def chain_name(instance_id):
     contract_uuid(instance_id)
     # Full UUID identity is retained in the owned block; kernel chain names are bounded.
-    return "fdy-" + hashlib.sha256(instance_id.encode()).hexdigest()[:24]
+    return "anv-" + hashlib.sha256(instance_id.encode()).hexdigest()[:24]
 
 
 def _read(host, path):

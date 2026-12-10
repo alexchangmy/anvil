@@ -150,7 +150,7 @@ def target(mode):
     pg = postgres_settings(host, entry)
     assert psql(pg, f"SELECT count(*) FROM {source['table']};").stdout.strip() == "25"
     assert entry["recovered_from"]["host_id"] == source["profile"]["host"]["host_id"]
-    assert entry["allocations"]["database"] == "f_" + uuid.UUID(profile["instance_id"]).hex
+    assert entry["allocations"]["database"] == "a_" + uuid.UUID(profile["instance_id"]).hex
     cluster = host.read_registry()["shared"]["postgresql"]
     assert cluster["ownership_token"] != json.loads(recover.read_archive(EXPORT / "recovery.tar")["recovery/pgbackrest-repository.json"])["cluster_token"]
     if mode == "rehearsal":

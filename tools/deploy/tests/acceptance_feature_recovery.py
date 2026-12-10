@@ -281,8 +281,8 @@ def target_peer(host, cleanup):
     network.prepare_peer(host, cleanup.callback)
     for index, family in enumerate((4, 6)):
         prefix = "/24" if family == 4 else "/64"
-        host.run(["ip", "-" + str(family), "addr", "del", network.ADDRESSES[index] + prefix, "dev", "fdy-host"])
-        host.run(["ip", "-" + str(family), "addr", "add", TARGET_ADDRESSES[index] + prefix, "dev", "fdy-host",
+        host.run(["ip", "-" + str(family), "addr", "del", network.ADDRESSES[index] + prefix, "dev", "anv-host"])
+        host.run(["ip", "-" + str(family), "addr", "add", TARGET_ADDRESSES[index] + prefix, "dev", "anv-host",
                   *([] if family == 4 else ["nodad"])])
     assert host.run(["readlink", "/proc/self/ns/net"]).stdout != host.run(
         ["ip", "netns", "exec", network.PEER, "readlink", "/proc/self/ns/net"]).stdout

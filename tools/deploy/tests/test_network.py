@@ -480,7 +480,7 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual(gated.count("return 503;"), 2)
         self.assertIn("include /run/anvil/edge/" + INSTANCE, gated)
         self.assertIn("default 0;", gated)
-        restored = gated.split("}\n", 1)[1].replace("    if ($fdy_" + INSTANCE.replace("-", "") + "_open = 0) { return 503; }\n", "")
+        restored = gated.split("}\n", 1)[1].replace("    if ($anv_" + INSTANCE.replace("-", "") + "_open = 0) { return 503; }\n", "")
         self.assertEqual(restored, original)
         self.assertNotEqual(gated, edge.gate_http(OLD, original))
 

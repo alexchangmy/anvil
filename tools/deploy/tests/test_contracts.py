@@ -158,7 +158,7 @@ class DeploymentContractTests(unittest.TestCase):
         for key in ("database", "redis_user", "http_port"):
             self.assertEqual(len({item["allocations"][key] for item in value["instances"].values()}), 3)
         self.assertEqual(next(iter(selected_units(self.entry, "http").values())), "anvil-http@abc-production.service")
-        self.assertEqual(self.entry["allocations"]["database"], "f_" + uuid.UUID(self.profile["instance_id"]).hex)
+        self.assertEqual(self.entry["allocations"]["database"], "a_" + uuid.UUID(self.profile["instance_id"]).hex)
         self.assertEqual(staging["allocations"]["namespace"], {"application": "abc", "environment": "staging"})
 
     def test_profile_environment_label_does_not_silently_change_runtime_or_name(self):

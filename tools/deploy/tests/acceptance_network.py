@@ -291,7 +291,7 @@ class NetworkAcceptance(unittest.TestCase):
             self.assertNotEqual(self.probe(address).returncode, 0)
 
 PREVIEW = WORK / "preview"
-PEER = "fdy-preview-peer"
+PEER = "anv-preview-peer"
 ADDRESSES = ("203.0.113.10", "2001:db8:42::10")
 PEER_ADDRESSES = ("203.0.113.20", "2001:db8:42::20")
 PREVIEW_PROBE = r'''
@@ -385,16 +385,16 @@ def prepare_peer(host, add_cleanup):
     """Create the disposable dual-family peer used by both preview scenarios."""
     host.run(["ip", "netns", "add", PEER])
     add_cleanup(host.run, ["ip", "netns", "delete", PEER])
-    host.run(["ip", "link", "add", "fdy-host", "type", "veth", "peer", "name", "fdy-peer"])
-    host.run(["ip", "link", "set", "fdy-peer", "netns", PEER])
-    host.run(["ip", "link", "set", "fdy-host", "up"])
+    host.run(["ip", "link", "add", "anv-host", "type", "veth", "peer", "name", "anv-peer"])
+    host.run(["ip", "link", "set", "anv-peer", "netns", PEER])
+    host.run(["ip", "link", "set", "anv-host", "up"])
     host.run(["ip", "-n", PEER, "link", "set", "lo", "up"])
-    host.run(["ip", "-n", PEER, "link", "set", "fdy-peer", "up"])
+    host.run(["ip", "-n", PEER, "link", "set", "anv-peer", "up"])
     for index, family in enumerate((4, 6)):
         prefix = "/24" if family == 4 else "/64"
         options = [] if family == 4 else ["nodad"]
-        host.run(["ip", "-" + str(family), "addr", "add", ADDRESSES[index] + prefix, "dev", "fdy-host", *options])
-        host.run(["ip", "-n", PEER, "-" + str(family), "addr", "add", PEER_ADDRESSES[index] + prefix, "dev", "fdy-peer", *options])
+        host.run(["ip", "-" + str(family), "addr", "add", ADDRESSES[index] + prefix, "dev", "anv-host", *options])
+        host.run(["ip", "-n", PEER, "-" + str(family), "addr", "add", PEER_ADDRESSES[index] + prefix, "dev", "anv-peer", *options])
 
 
 def prepare_firewall(host):

@@ -401,10 +401,10 @@ docker run --rm --privileged \
   ubuntu:24.04 bash -euxc '
     apt-get update
     apt-get install -y --no-install-recommends python3 ufw iptables nftables iproute2
-    ip link add fdy-test type dummy
-    ip link set fdy-test up
-    ip address add 203.0.113.10/32 dev fdy-test
-    ip -6 address add 2001:db8::10/128 dev fdy-test
+    ip link add anv-test type dummy
+    ip link set anv-test up
+    ip address add 203.0.113.10/32 dev anv-test
+    ip -6 address add 2001:db8::10/128 dev anv-test
     ufw default deny incoming
     ufw allow 22/tcp
     ufw allow 80/tcp

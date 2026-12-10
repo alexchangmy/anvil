@@ -251,7 +251,7 @@ def identity(project, profile):
     validate_project(project)
     validate_profile(profile, project)
     name = instance_name(project, profile)
-    database = "f_" + uuid.UUID(profile["instance_id"]).hex
+    database = "a_" + uuid.UUID(profile["instance_id"]).hex
     return {"project_id": project["id"], "environment": profile["environment"], "name": name,
             "allocations": {"account": name, "database": database, "database_role": database,
                 "redis_user": PREFIX + "-" + profile["instance_id"],
