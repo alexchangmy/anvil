@@ -62,15 +62,24 @@ replacements. The helper uses the acceptance profile and writes the completed
 archive path to a new file. See the [deploy tests](../../tools/deploy/README.md)
 for the packaging and workspace details.
 
+The feature-preview cell starts both the operator CLI scenario and the direct
+feature scenario on fresh hosts with the current tools. The first direct
+activation checks release retention before the payload inventory and role checks.
+
 For `foreign-upgrade`, the CI entry point resolves the single `baseline_version`
 variable in `tools/deploy/tests/run_ci_acceptance.sh` independently of the candidate
-fixture. It supplies the oldest published release at `minimum_host_generation` (the
-tools of that tag) through `--tools-root`.
+fixture. It passes the oldest published release at `minimum_host_generation`
+through `--tools-root`. The initial baseline, Anvil v0.1.0 at generation 20,
+resolves once the release is tagged.
 The same candidate application archive serves both sets of tools.
 The runner mounts that bundle read-only. It bootstraps and deploys with those tools,
 then upgrades through the candidate's `tools-plan` and `tools-apply` and deploys
 normally. Equal bundle digests must produce an unchanged result and registry;
-different digests must replace the bundle. Assertions cover the exact active
+different digests must replace the bundle. With PostgreSQL configured, the
+runner compares both installed dpkg hook files with the candidate before planning.
+The plan must install missing files, replace changed files using their observed
+SHA-256, and omit the hook step when both files already match.
+Assertions cover the exact active
 candidate bundle, absence of removed
 files from that bundle, role files and loaded units without `ExecStartPre`, healthy
 roles, preserved client registration, and a clean report. The report tolerates

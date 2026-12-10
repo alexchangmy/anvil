@@ -335,8 +335,9 @@ The scenarios exercise new-connection denial before opening, both source policie
 and address families, UFW reload closure, an established TLS session surviving
 graceful nginx withdrawal, fresh backend isolation and effective synthetic renewal.
 The M6 lifecycle harness still owns cgroup/permit/executor faults, actual reboot,
-mixed-instance continuity, deployment/configuration rollback and generation-9/10
-upgrade sequences. The standalone echo backends do not substitute for systemd
+mixed-instance continuity and deployment/configuration rollback. The foreign-upgrade
+cell starts with the oldest published release at `minimum_host_generation`.
+The standalone echo backends do not substitute for systemd
 exit/invocation acceptance.
 
 ## Review fix-round results

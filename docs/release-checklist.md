@@ -22,6 +22,8 @@ After the next major line opens, land a correction on `main` first, apply the
 same change to `release/v1`, run the gate on that branch and tag the v1 patch
 from it.
 
+After the first release that changes the deploy tools, review `baseline_version` in [run_ci_acceptance.sh](../tools/deploy/tests/run_ci_acceptance.sh) against `minimum_host_generation` in [protocol.json](../tools/deploy/protocol.json).
+
 ## Source and compatibility gate
 
 Finish the milestone's source, tests, consumers and documentation first. Confirm

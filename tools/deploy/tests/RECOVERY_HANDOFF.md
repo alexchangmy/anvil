@@ -140,8 +140,9 @@ declaration fields remain errors; omitted defaults do not rewrite source digests
 
 ## Container acceptance hook (integration only)
 
-`acceptance_feature_recovery.py` runs after `acceptance_feature.py` on its same
-source host. It deploys two fixture-only state-policy variants, checks real full
+`acceptance_feature.py` prepares a fresh host and activates the first release with
+the current tools. On that same host, `acceptance_feature_recovery.py`
+deploys two fixture-only state-policy variants, checks real full
 backup receipts, and inspects a retained restore drill while all workloads are
 stopped. It disables HTTP and enables relay directly in systemd before the final
 backup; the archived selection must reflect that change. The second host must
@@ -150,9 +151,7 @@ relay only, and serve the relay response over IPv4 and IPv6 from a separate peer
 network namespace. The namespace uses the existing preview peer/source CIDRs and
 new target addresses `203.0.113.11` and `2001:db8:42::11`. It performs no DNS writes.
 
-These phases exercise the integrated dispatcher and lifecycle seams above. The existing preview must also use the integrated maintenance
-expectations if lane A has lifted its down/up refusals. Recovery does not bypass
-that earlier scenario. No container acceptance has been executed in lane C.
+The feature scenario checks maintenance entry and exit before recovery starts.
 
 The integrated runner contains these hooks:
 

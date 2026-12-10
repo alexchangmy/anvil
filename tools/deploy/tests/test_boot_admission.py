@@ -26,24 +26,17 @@ import boot_admission as diag
 import report
 
 
-def refusal_process(root, phase, code, mode, baseline=None):
+def refusal_process(root, phase, code, mode):
     """Run the frozen trampoline as a oneshot, with only its host paths and root identity mapped."""
     host = Host(Paths(root))
     pin = c.record_document(helper())
     entry = fixture()[2]
     entry["profile"]["instance_id"] = INSTANCE
     host.read_registry = lambda: {"instances": {INSTANCE: entry}}
-    if baseline:
-        spec = importlib.util.spec_from_file_location("feature_runtime", baseline)
-        runtime = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(runtime)
-        sys.modules["feature_runtime"] = runtime
-    else:
-        runtime = feature_runtime
     spec = importlib.util.spec_from_file_location("runtime_v1", TOOLS / "server/runtime_v1.py")
     trampoline = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(trampoline)
-    trampoline.os = runtime.os = SimpleNamespace(**{**vars(os), "geteuid": lambda: 0})
+    trampoline.os = feature_runtime.os = SimpleNamespace(**{**vars(os), "geteuid": lambda: 0})
     trampoline.ROOT = trampoline.PINS = Path(root) / "pins"
     trampoline.owned = lambda path: path
     trampoline.pin_directory = lambda path: None
@@ -53,14 +46,14 @@ def refusal_process(root, phase, code, mode, baseline=None):
     launch.write_text("{}")
     c.atomic_json(trampoline.PINS / INSTANCE / "http" / (os.environ["INVOCATION_ID"] + ".json"),
                   {"helper": pin, "launch_file": str(launch)})
-    runtime.Host = lambda: host
+    feature_runtime.Host = lambda: host
     def action(*args):
         if code == "success":
             return 0
         if code == "unexpected":
             raise RuntimeError("token=private-canary")
         raise c.DeployError(code, "token=private-canary")
-    runtime._run = action
+    feature_runtime._run = action
     # Audit the actual OS calls, including process creation through subprocess.
     def audit(event, args):
         if event in ("os.fork", "os.forkpty", "os.posix_spawn", "subprocess.Popen", "os.system"):
@@ -94,7 +87,7 @@ class FailureRecordTests(unittest.TestCase):
         admission.protected_directory(self.host, diag.failure_path(self.host, self.entry["name"], INSTANCE, "boot").parent, 0o700)
         self.host.owned_write(self.host.paths.p("/proc/sys/kernel/random/boot_id"), BOOT)
 
-    def invoke(self, phase, code, mode="ok", unit=None, baseline=None):
+    def invoke(self, phase, code, mode="ok", unit=None):
         from services import admission_units
         name = unit or admission_units(INSTANCE)[int(phase == "open")]
         self.host.owned_write(self.host.paths.p("/proc/self/cgroup"), "0::/system.slice/" + name)
@@ -103,15 +96,13 @@ class FailureRecordTests(unittest.TestCase):
         args = [sys.executable, "-B", "-c",
                 "import sys; from test_boot_admission import refusal_process; "
                 "sys.exit(refusal_process(*sys.argv[1:]))", str(self.root), phase, code, mode]
-        if baseline:
-            args.append(str(baseline))
         with (self.root / "stderr").open("wb") as err:
             result = subprocess.run(args, stdout=subprocess.PIPE, stderr=err, cwd=TOOLS / "tests", timeout=10)
         self.assertEqual(result.returncode, int(code != "success"))
         self.assertEqual(result.stdout, b"")
         self.assertFalse((self.root / "unexpected-call").exists())
         stderr = (self.root / "stderr").read_bytes()
-        if code != "success" and baseline is None:
+        if code != "success":
             self.assertEqual(attempt.read_bytes(), stderr + b"\0")
         else:
             self.assertFalse(attempt.exists())
@@ -138,20 +129,6 @@ class FailureRecordTests(unittest.TestCase):
                         self.assertTrue(c.valid_timestamp(record["failed_at"]))
                         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
                         self.assertNotIn("private-canary", path.read_text())
-
-    def test_exit_status_and_stderr_match_v0641(self):
-        source = subprocess.run(["git", "show", "dd8db7bc:tools/deploy/lib/feature_runtime.py"], cwd=TOOLS,
-                                capture_output=True)
-        if source.returncode:
-            self.skipTest("Historical v0.64.1 runtime unavailable in this checkout")
-        baseline = self.root / "v0641_runtime.py"
-        baseline.write_bytes(source.stdout)
-        for phase in ("boot", "open"):
-            for code in ("boot_nginx_unavailable", "unexpected"):
-                expected = self.invoke(phase, code, baseline=baseline)
-                for mode in ("ok", "error"):
-                    with self.subTest(phase=phase, code=code, mode=mode):
-                        self.assertEqual(self.invoke(phase, code, mode), expected)
 
     def test_unexpected_exception_propagates_to_trampoline(self):
         exc = RuntimeError("private-canary")

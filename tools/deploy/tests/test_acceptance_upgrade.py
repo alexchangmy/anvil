@@ -1,4 +1,5 @@
 """Upgrade harness boundaries without Docker or service mutations."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -92,15 +93,34 @@ class UpgradeHarnessTests(unittest.TestCase):
     def test_upgrade_checks_postgres_dpkg_hook_and_unchanged_invocation(self):
         import postgres
         from host import Paths
-        for restart_pg in (False, True):
-            with self.subTest(restart_pg=restart_pg), tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
+        pg_unit = 'postgresql@16-anvil.service'
+        hooks = postgres.dpkg_hook_files(pg_unit)
+        current_files = {target: raw for target, (raw, _) in hooks.items()}
+        script, config = postgres.DPKG_HOOK_PATH, postgres.DPKG_HOOK_APT_CONF
+        old_script = current_files[script] + b'# earlier hook\n'
+        install = [{'path': script, 'action': 'install'}, {'path': config, 'action': 'install'}]
+        replace_script = {'path': script, 'action': 'replace', 'from_sha256': hashlib.sha256(old_script).hexdigest()}
+        cases = [
+            ('missing', {}, install, False, None),
+            ('current', current_files, [], False, None),
+            ('changed and missing', {script: old_script}, [replace_script, install[1]], False, None),
+            ('unnecessary step', current_files, install, False, 'Expected PostgreSQL hook steps'),
+            ('missing step', {}, [], False, 'Expected PostgreSQL hook steps'),
+            ('restart', current_files, [], True, 'must not restart PostgreSQL'),
+        ]
+        for label, baseline_files, planned_changes, restart_pg, error in cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
                 root = Path(temporary)
                 paths = Paths(root)
+                for target, raw in baseline_files.items():
+                    path = paths.p(target)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(raw)
+                    path.chmod(hooks[target][1])
                 active = paths.tools / 'tools' / ('b' * 64)
                 active.mkdir(parents=True)
                 old_tools = Path('/baseline')
                 old_digest = 'a' * 64
-                pg_unit = 'postgresql@16-anvil.service'
                 baseline = {
                     'tools': {'generation': 20, 'bundle_sha256': old_digest, 'active_path': '/usr/local/lib/anvil/tools/' + old_digest},
                     'shared': {'postgresql': {'unit': pg_unit}},
@@ -141,10 +161,8 @@ class UpgradeHarnessTests(unittest.TestCase):
                                 'plan_token': 'token',
                                 'upgrade': {
                                     'from_digest': old_digest, 'generation': 20, 'removed_paths': [],
-                                    'migration_steps': [{'kind': 'postgres_dpkg_hook', 'unit': pg_unit, 'changes': [
-                                        {'path': postgres.DPKG_HOOK_PATH, 'action': 'install'},
-                                        {'path': postgres.DPKG_HOOK_APT_CONF, 'action': 'install'},
-                                    ]}],
+                                    'migration_steps': [{'kind': 'postgres_dpkg_hook', 'unit': pg_unit,
+                                                         'changes': planned_changes}] if planned_changes else [],
                                 },
                                 'prune_bundles': [old_digest], 'prune_upgrade_journals': [],
                             }
@@ -165,8 +183,8 @@ class UpgradeHarnessTests(unittest.TestCase):
                         return {'removed_bundles': [leftover.name]}
                     return {}
                 stack.enter_context(patch.object(upgrade, 'invoke', side_effect=invoke))
-                if restart_pg:
-                    with self.assertRaisesRegex(AssertionError, 'must not restart PostgreSQL'):
+                if error:
+                    with self.assertRaisesRegex(AssertionError, error):
                         upgrade.upgrade(Path('/archive'), old_tools)
                 else:
                     upgrade.upgrade(Path('/archive'), old_tools)

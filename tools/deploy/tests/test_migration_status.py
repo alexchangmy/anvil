@@ -12,7 +12,7 @@ from contracts import DeployError, parse_json, require
 from release import app
 import release as current
 
-# Verbatim from v0.36.0 tools/deploy/lib/release.py. Keep this parser frozen.
+# Keep this parser frozen to check consumers that read only the migrations list.
 def migration_status(host, entry, release, env_file=None):
     report = parse_json(app(host, entry, release, "migrate:status", env_file=env_file, extra=("--database", "primary")).stdout)
     require(isinstance(report, dict) and isinstance(report.get("targets"), list) and report["targets"], "migration_status", "Migration status did not return declared database targets.")
@@ -33,7 +33,7 @@ class MigrationStatusTests(unittest.TestCase):
                                 cwd=root, check=True, text=True, capture_output=True, timeout=120)
         cls.outputs = json.loads(result.stdout)
 
-    def test_v036_parser_accepts_new_go_status_without_reconciliation(self):
+    def test_frozen_parser_accepts_go_status_without_reconciliation(self):
         for name, document in self.outputs.items():
             with self.subTest(name=name), patch(__name__ + ".app", return_value=subprocess.CompletedProcess([], 0, json.dumps(document))):
                 self.assertEqual(migration_status(None, None, None), name == "enabled-only")

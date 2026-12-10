@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Upgrade from the oldest published release at minimum_host_generation on the disposable host."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import stat
@@ -45,6 +46,21 @@ def postgres_invocation(host, unit):
     return fields
 
 
+def expected_hook_changes(host, unit):
+    changes = []
+    for target, (expected_bytes, _) in postgres.dpkg_hook_files(unit).items():
+        path = host.paths.p(target)
+        assert not path.is_symlink(), f'Unexpected symlink at {target}'
+        try:
+            installed = path.read_bytes()
+        except FileNotFoundError:
+            changes.append({'path': target, 'action': 'install'})
+            continue
+        if installed != expected_bytes:
+            changes.append({'path': target, 'action': 'replace', 'from_sha256': hashlib.sha256(installed).hexdigest()})
+    return changes
+
+
 def check_postgres_dpkg_hook(host, unit):
     for target, (expected_bytes, expected_mode) in postgres.dpkg_hook_files(unit).items():
         path = host.paths.p(target)
@@ -66,6 +82,7 @@ def upgrade(archive, old_tools):
     prove_running(host, entry)
     pg_unit = (baseline.get('shared') or {}).get('postgresql', {}).get('unit')
     pg_before = postgres_invocation(host, pg_unit) if pg_unit else None
+    hook_changes = expected_hook_changes(host, pg_unit) if pg_unit else []
     current = request(project, profile)
     plan = invoke('tools-plan', current, tools=TOOLS)
     changed = baseline['tools']['bundle_sha256'] != tool_bundle(TOOLS)[2]
@@ -74,11 +91,9 @@ def upgrade(archive, old_tools):
         assert plan['upgrade']['generation'] == protocol(TOOLS)['generation']
         assert baseline['tools']['bundle_sha256'] in plan['prune_bundles']
         if pg_unit:
-            expected_step = {'kind': 'postgres_dpkg_hook', 'unit': pg_unit, 'changes': [
-                {'path': postgres.DPKG_HOOK_PATH, 'action': 'install'},
-                {'path': postgres.DPKG_HOOK_APT_CONF, 'action': 'install'},
-            ]}
-            assert expected_step in plan['upgrade'].get('migration_steps', []), plan['upgrade'].get('migration_steps')
+            hook_steps = [step for step in plan['upgrade']['migration_steps'] if step.get('kind') == 'postgres_dpkg_hook']
+            expected = [{'kind': 'postgres_dpkg_hook', 'unit': pg_unit, 'changes': hook_changes}] if hook_changes else []
+            assert hook_steps == expected, f'Expected PostgreSQL hook steps {expected}, got {hook_steps}'
     else:
         assert plan['upgrade'] is None and plan['prune_bundles'] == []
     applied = invoke('tools-apply', {**current, 'plan_token': plan['plan_token']}, tools=TOOLS)

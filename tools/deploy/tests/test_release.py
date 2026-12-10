@@ -2043,8 +2043,8 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaises(DeployError) as error:
                     self.maintenance("down", bypass=True)
                 self.assertEqual("maintenance_unavailable", error.exception.code)
-                self.assertEqual("The active release could not run `artisan down --format json`; deploy a release built on "
-                                 "Anvil v0.20.0 or later that registers application.MaintenanceCommands() and sets maintenance.store.",
+                self.assertEqual("The active release could not run `artisan down --format json`. "
+                                 "Deploy a release that registers application.MaintenanceCommands() and sets maintenance.store.",
                                  error.exception.detail)
                 self.assertEqual(before, self.state())
         for action, output in (("up", '{"down":false,"bypass_path":"/GENERATED_SECRET_1234"}'),

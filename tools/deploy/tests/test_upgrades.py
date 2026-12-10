@@ -593,7 +593,7 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(result["outcome"], "succeeded")
         self.assertTrue((upgrades._installed(self.host, self.host.read_registry()["tools"]) / "lib/boot_admission.py").is_file())
 
-    def test_v0642_install_upgrades_to_complete_payload_inventory_candidate(self):
+    def test_installed_bundle_upgrades_to_complete_payload_inventory_candidate(self):
         modules = [self.source / name for name in ("lib/payload_inventory.py", "lib/release_retention.py")]
         for module in modules:
             with self.subTest(module=module.name):
@@ -619,15 +619,15 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(result["outcome"], "succeeded")
         self.assertEqual(self.host.read_registry()["tools"]["generation"], 20)
 
-    def test_v0643_publication_writer_remains_valid_in_installed_bundle(self):
+    def test_publication_writer_remains_valid_in_installed_bundle(self):
         collector = self.source / "lib/release_retention.py"
         contents = collector.read_bytes()
         collector.unlink()
         writer = self.source / "lib/release_publication.py"
-        writer.write_text("# v0.64.3 publication writer fixture\n")
+        writer.write_text("# Publication writer fixture\n")
         old_requirements = (upgrades.REQUIRED_FILES - {"lib/release_retention.py"}) | {"lib/release_publication.py"}
         protocol = self.source / "protocol.json"
-        protocol.write_text(json.dumps({**self.metadata, "framework_version": "v0.64.3"}))
+        protocol.write_text(json.dumps({**self.metadata, "framework_version": "v0.1.0"}))
         with patch.object(upgrades, "REQUIRED_FILES", old_requirements):
             old = upgrades.tool_bundle(self.source)[2]
             self.host.registry["tools"] = upgrades._active_record(self.source, old, None)
@@ -1263,7 +1263,7 @@ class UpgradeTests(unittest.TestCase):
             path = old_source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("# old gen-20 bundle\n")
-        (old_source / "protocol.json").write_text(json.dumps({**self.metadata, "framework_version": "v1.0.2"}))
+        (old_source / "protocol.json").write_text(json.dumps({**self.metadata, "framework_version": "v0.1.0"}))
         (old_source / "server/launcher.py").write_text(
             (Path(__file__).resolve().parents[1] / "server/launcher.py").read_text())
         old_digest = upgrades.tool_bundle(old_source, installed=True)[2]
@@ -1282,7 +1282,7 @@ class UpgradeTests(unittest.TestCase):
 
         candidate = self.root / "candidate-hook"
         shutil.copytree(self.source, candidate)
-        (candidate / "protocol.json").write_text(json.dumps({**self.metadata, "framework_version": "v1.0.3"}))
+        (candidate / "protocol.json").write_text(json.dumps({**self.metadata, "framework_version": "v0.1.1"}))
 
         expected_step = {"kind": "postgres_dpkg_hook", "unit": "postgresql@16-anvil.service", "changes": [
             {"path": postgres.DPKG_HOOK_PATH, "action": "install"},
@@ -1350,7 +1350,7 @@ class UpgradeTests(unittest.TestCase):
         self.host.registry["shared"]["postgresql"] = pg18
         candidate2 = self.root / "candidate-hook-v2"
         shutil.copytree(candidate, candidate2)
-        (candidate2 / "protocol.json").write_text(json.dumps({**self.metadata, "framework_version": "v1.0.4"}))
+        (candidate2 / "protocol.json").write_text(json.dumps({**self.metadata, "framework_version": "v0.1.2"}))
         plan2 = upgrades.plan_upgrade(self.host, candidate2)
         self.assertEqual(plan2["upgrade"]["migration_steps"], [{
             "kind": "postgres_dpkg_hook", "unit": "postgresql@18-anvil.service",

@@ -166,9 +166,8 @@ or encryption keys independently.
 
 ## Feature release retention
 
-If the host runs an older bundle, update it with `ACTION=tools-plan` and
-`ACTION=tools-apply` before deploying. Release retention runs after a fresh
-successful feature deploy. Each pass keeps the newest `retention.server_releases`
+Release retention runs after a fresh successful feature deploy, including the
+first deployment on a new host. Each pass keeps the newest `retention.server_releases`
 canonical directories by version,
 then protects the current, previous and last-attempt releases and releases used
 by managed readers. Those readers include installed and loaded services, held
@@ -214,9 +213,7 @@ exists can leave some maps missing.
 
 The map helper acts with the application account's authority inside that account's
 own data directory. It retains the host lock through exit, including if the
-manager dies, and uses the same deadline. Upgrading an older host bundle with
-`ACTION=tools-plan` and `ACTION=tools-apply` enables the next eligible deploy to
-drain any copied-map backlog.
+manager dies, and uses the same deadline.
 
 Keep direct deploy and recovery archives outside release storage. Release lifetime
 protection covers same-instance paths in managed launches. Concurrent planning and

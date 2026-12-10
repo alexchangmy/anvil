@@ -389,10 +389,11 @@ published trees. Status and root reports show both intent directories and runtim
 See [Start receipts and their cleanup](../../docs/guides/host-capabilities-troubleshooting.md#start-receipts-and-their-cleanup).
 All feature tool bundles are retained.
 
-The opt-in real-systemd scenario uses a newly built ordinary deploy-acceptance
-archive. It adds one artifact-backed relay and a declared package, verifies the
+The opt-in real-systemd scenario starts on a fresh host with the current tools
+and a newly built deploy-acceptance archive. It adds an artifact-backed relay
+and a declared package, verifies the
 HTTP app reaches the relay through the Go binding loader, restarts the instance,
-and verifies that both maintenance operations refuse without stopping it.
+and checks maintenance entry and exit.
 The relay declares a plain public TCP listener on port 8554. A separate dual-family
 network namespace receives the fixture's HTTP readiness bytes through nginx stream;
 this tests plain TCP forwarding, not RTSP protocol handling. Real UFW and nginx

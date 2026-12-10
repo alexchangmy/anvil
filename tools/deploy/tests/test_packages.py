@@ -709,7 +709,7 @@ class ActivationComparisonTests(unittest.TestCase):
         self.assertEqual(journal["activation_before"], before)
         self.assertEqual(journal["policy_state"], "restored")
 
-    def test_v0384_installed_pending_journal_resumes_all_finish_checks(self):
+    def test_installed_pending_journal_resumes_all_finish_checks(self):
         self.cloud_activation()
 
         def old_finish(host, journal):

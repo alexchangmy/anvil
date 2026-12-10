@@ -1373,64 +1373,6 @@ def assert_declaration(host, entry, version):
     return manifest
 
 
-def baseline_tools(directory):
-    """Read only the published tool members from the exact baseline module ZIP."""
-    from urllib.request import urlopen
-    from zipfile import ZipFile
-    from upgrades import REHEARSAL_FILES
-    package = "github.com/alexchangmy/anvil@v0.64.3/tools/deploy/"
-    url = "https://proxy.golang.org/github.com/alexchangmy/anvil/@v/v0.64.3.zip"
-    limit = 128 * 1024 * 1024
-    with urlopen(url, timeout=45) as response:
-        archive = response.read(limit + 1)
-    assert len(archive) <= limit
-    with ZipFile(io.BytesIO(archive)) as modules:
-        for member in modules.infolist():
-            if member.is_dir() or not member.filename.startswith(package):
-                continue
-            name = member.filename.removeprefix(package)
-            parts = name.split("/")
-            assert parts and all(part not in ("", ".", "..") for part in parts)
-            if (name == "protocol.json" or name in REHEARSAL_FILES
-                    or len(parts) == 2 and parts[0] == "lib" and name.endswith((".py", ".json"))
-                    or len(parts) == 2 and parts[0] == "server" and name.endswith(".py")
-                    or len(parts) == 3 and parts[:2] == ["server", "templates"]):
-                assert member.file_size <= 4 * 1024 * 1024
-                path = directory / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                with path.open("xb") as target:
-                    target.write(modules.read(member))
-    return directory
-
-
-def apply_retention_tools(host, project, profile, previous):
-    from acceptance_upgrade import invoke
-    from upgrades import protocol, tool_bundle
-    tools = Path(__file__).resolve().parents[1]
-    registry = host.read_registry()
-    assert registry["shared"].get("backup"), "Baseline must configure backups before the tools upgrade"
-    record = registry["tools"]
-    assert (previous / "lib/release_publication.py").is_file()
-    assert not (previous / "lib/release_retention.py").exists()
-    assert protocol(previous)["generation"] == protocol(tools)["generation"] == 20
-    assert record["bundle_sha256"] == tool_bundle(previous, installed=True)[2]
-    _, entry = host.require_identity(project, profile)
-    releases = host.paths.opt(entry["name"]) / "releases"
-    before = {path.name for path in releases.iterdir()}
-    envelope = request(project, profile)
-    planned = invoke("tools-plan", envelope, tools=tools)
-    assert planned["upgrade"]["from_digest"] == record["bundle_sha256"]
-    assert invoke("tools-apply", {**envelope, "plan_token": planned["plan_token"]}, tools=tools)["outcome"] == "succeeded"
-    active_path = host.read_registry()["tools"]["active_path"]
-    assert active_path != record["active_path"]
-    loaded = host.run(["systemctl", "show", "anvil-backup-diff-cluster.service", "--property=ExecStart", "--value"])
-    assert f"/usr/bin/python3 -I {active_path}/lib/backup.py scheduled diff cluster" in loaded.stdout
-    timer = "anvil-backup-diff-cluster.timer"
-    assert host.run(["systemctl", "is-enabled", timer]).stdout.strip() == "enabled"
-    assert host.run(["systemctl", "is-active", timer]).stdout.strip() == "active"
-    assert {path.name for path in releases.iterdir()} == before
-
-
 RETENTION_MANAGER = """
 from contextlib import contextmanager
 import json, os, sys, time
@@ -1936,7 +1878,6 @@ def assert_cold_admission_reports(project, profile, failure):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, type=Path)
-    parser.add_argument("--baseline-tools", type=Path)
     args = parser.parse_args()
     guard()
     import acceptance_dns
@@ -1963,8 +1904,7 @@ def main():
         claims = listeners.public_claims(parse_profile(profile, topology))
         assert firewall.observe(host, profile["instance_id"], claims, integrated=False).closed
         peer_reachable(host, opened=False)
-        previous = args.baseline_tools or baseline_tools(shared.WORK / "v0.64.3-tools")
-        shared.prepare(host, (project, profile), private, tools=previous, baseline=True)
+        shared.prepare(host, (project, profile), private)
         public_observation(host, topology, profile)
         activation = request(project, profile, archive=str(archive), archive_sha256=digest(archive), operation_id=str(uuid.uuid4()))
         review = action("release-plan", activation)
@@ -1973,8 +1913,18 @@ def main():
         assert_declaration(host, entry, review["release"])
         activation["plan_token"] = review["plan_token"]
         result = action("activate", activation)
-        assert result["ok"] and "release_retention" not in result
-        apply_retention_tools(host, project, profile, previous)
+        assert result["ok"]
+        assert result["release_retention"] == {
+            "removed": 0, "remaining_removable": 0, "detached": 0, "inventory_incomplete": False, "maps_removed": 0,
+        }, result["release_retention"]
+        registry = host.read_registry()
+        assert registry["shared"].get("backup")
+        active_path = registry["tools"]["active_path"]
+        service = "anvil-backup-diff-cluster.service"
+        assert f"/usr/bin/python3 -I {active_path}/lib/backup.py scheduled diff cluster" in manager_fields(service, "ExecStart")["ExecStart"]
+        timer = "anvil-backup-diff-cluster.timer"
+        assert host.run(["systemctl", "is-enabled", timer]).stdout.strip() == "enabled"
+        assert host.run(["systemctl", "is-active", timer]).stdout.strip() == "active"
         assert_payload_inventory(project, profile, 1)
         from feature_lifecycle import load
         _, entry = host.require_identity(project, profile)

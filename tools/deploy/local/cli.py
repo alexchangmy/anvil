@@ -1070,7 +1070,7 @@ def build(project, profile):
         images = execute(["docker", "image", "ls", "--filter", f"label={label}", "--format", "{{.Repository}}:{{.Tag}}"]).splitlines()
         for old in set(images):
             tag = old[len(image_name) + 1:] if old.startswith(image_name + ":") else ""
-            # Tags before v0.38.4 carried no architecture; every such image is superseded.
+            # A bare digest tag has no architecture and is superseded by this build.
             if old != image and (tag.startswith(architecture + "-") or re.fullmatch(r"[0-9a-f]{12}", tag)):
                 execute(["docker", "image", "rm", old])
         record["phase"] = "completed"

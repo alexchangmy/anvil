@@ -1,7 +1,5 @@
 """Acceptance entrypoint selection without Docker or host mutations."""
 import importlib.util
-import io
-import tarfile
 from contextlib import ExitStack
 import json
 from pathlib import Path
@@ -162,36 +160,19 @@ class AcceptanceWiringTests(unittest.TestCase):
                     with self.assertRaises(AssertionError):
                         acceptance_nginx.http_readiness({'name': 'owned'})
 
-    def test_prepare_genuine_v0641_baseline_and_current_candidate(self):
+    def staged_bundle(self):
         import upgrades
-        current = acceptance_host.TOOLS
-        repo = current.parents[1]
-        revision = "dd8db7bc"
-        if subprocess.run(["git", "cat-file", "-e", revision + "^{commit}"], cwd=repo, capture_output=True).returncode:
-            self.skipTest("Historical v0.64.1 Git object unavailable in this checkout")
-        paths = ["protocol.json", "lib/*.py", "lib/*.json", "server/*.py", "server/templates/*", *upgrades.REHEARSAL_FILES]
-        archive = subprocess.check_output(["git", "archive", revision, "--", *("tools/deploy/" + p for p in paths)], cwd=repo)
-        with tempfile.TemporaryDirectory() as directory:
-            with tarfile.open(fileobj=io.BytesIO(archive)) as files:
-                files.extractall(directory, filter="data")
-            old = Path(directory).resolve() / "tools/deploy"
-            self.assertFalse((old / "lib/boot_admission.py").exists())
-            spec = importlib.util.spec_from_file_location("v0641_upgrades", old / "lib/upgrades.py")
-            old_reader = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(old_reader)
-            for source, expected in ((old, old_reader.protocol_metadata(old)), (current, upgrades.protocol_metadata(current))):
-                replies = [Mock(stdout='{"ok":true,"plan_token":"reviewed"}'), Mock(stdout='{"ok":true,"provisioning":"ready"}')]
-                with self.subTest(source=source), patch.object(acceptance_host, "fixture_topology", return_value={}), \
-                        patch.object(acceptance_host, "run", side_effect=replies) as run:
-                    acceptance_host.prepare(None, fixture()[:2], tools=source, baseline=source == old)
-                for call in run.call_args_list:
-                    payload = json.loads(call.kwargs["input"])
-                    self.assertEqual((payload["protocol"], payload["client"]), (expected["protocol"], expected["client"]))
-            with self.assertRaises(upgrades.DeployError) as error:
-                upgrades.protocol_metadata(old)
-            self.assertEqual(error.exception.code, "tools_incomplete")
+        tools = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        source, files, _ = upgrades.tool_bundle(acceptance_host.TOOLS)
+        for path in files:
+            target = tools / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+        protocol = tools / 'protocol.json'
+        protocol.write_text(json.dumps({**upgrades.protocol(tools), 'framework_version': 'staged'}))
+        return tools
 
-    def test_bootstrap_uses_explicit_bundle(self):
+    def assert_bootstrap_metadata(self, tools, expected, **prepare_options):
         project, profile, _ = fixture()
         replies = [
             subprocess.CompletedProcess([], 0, json.dumps({'ok': True, 'plan_token': 'reviewed'})),
@@ -199,16 +180,32 @@ class AcceptanceWiringTests(unittest.TestCase):
         ]
         with patch.object(acceptance_host, 'fixture_topology', return_value={
                 'schema': 1, 'roles': [{'name': 'http'}]}), \
-                patch.object(acceptance_host, 'run', side_effect=replies) as run, \
-                patch('upgrades.protocol_metadata', return_value={'client': {'generation': 20}}):
-            acceptance_host.prepare(None, (project, profile), {'configuration': {}},
-                                    tools=Path('/verification/old-deploy'))
+                patch.object(acceptance_host, 'run', side_effect=replies) as run:
+            acceptance_host.prepare(None, (project, profile), {'configuration': {}}, tools=tools, **prepare_options)
         self.assertEqual([call.args[0][2] for call in run.call_args_list],
                          ['bootstrap-plan', 'bootstrap-apply'])
         for call in run.call_args_list:
-            self.assertEqual(call.args[0][1], '/verification/old-deploy/server/manage.py')
+            self.assertEqual(call.args[0][1], str(tools / 'server/manage.py'))
+            payload = json.loads(call.kwargs['input'])
+            self.assertEqual((payload['protocol'], payload['client']), (expected['protocol'], expected['client']))
         self.assertEqual(json.loads(run.call_args_list[1].kwargs['input'])['plan_token'], 'reviewed')
-        self.assertEqual(20, json.loads(run.call_args_list[1].kwargs['input'])['client']['generation'])
+
+    def test_bootstrap_uses_explicit_bundle(self):
+        import upgrades
+        tools = self.staged_bundle()
+        self.assert_bootstrap_metadata(tools, upgrades.protocol_metadata(tools))
+
+    def test_prepare_accepts_installed_bundle_inventory_only_for_baseline(self):
+        import upgrades
+        tools = self.staged_bundle()
+        candidate_only = min(upgrades.REQUIRED_FILES - upgrades.INSTALLED_REQUIRED_FILES)
+        (tools / candidate_only).unlink()
+        self.assert_bootstrap_metadata(tools, upgrades.protocol_metadata(tools, installed=True), baseline=True)
+        with patch.object(acceptance_host, 'fixture_topology', return_value={}), \
+                patch.object(acceptance_host, 'run') as run, self.assertRaises(upgrades.DeployError) as error:
+            acceptance_host.prepare(None, fixture()[:2], tools=tools, baseline=False)
+        self.assertEqual(error.exception.code, 'tools_incomplete')
+        run.assert_not_called()
 
     def test_private_proxy_is_scoped_to_acceptance_builder_only(self):
         execute = Mock(return_value='ok')

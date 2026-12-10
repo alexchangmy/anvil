@@ -119,8 +119,8 @@ def run(host, entry, path, action, extra):
     import release
 
     code = "maintenance_unavailable"
-    detail = (f"The active release could not run `artisan {action} --format json`; deploy a release built on "
-              "Anvil v0.20.0 or later that registers application.MaintenanceCommands() and sets maintenance.store.")
+    detail = (f"The active release could not run `artisan {action} --format json`. "
+              "Deploy a release that registers application.MaintenanceCommands() and sets maintenance.store.")
     try:
         result = release.app(host, entry, path, action, extra=extra, check=False, timeout=60)
         require(result.returncode == 0 and isinstance(result.stdout, (str, bytes)), code, detail)
