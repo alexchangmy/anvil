@@ -1,0 +1,21 @@
+package recovering
+
+import (
+	"context"
+
+	"github.com/alexchangmy/anvil/auth"
+	"github.com/alexchangmy/anvil/auth/password"
+	"github.com/alexchangmy/anvil/auth/session"
+	"github.com/alexchangmy/anvil/model"
+)
+
+func issuePasswordSession(ctx context.Context, login *auth.PasswordLogin[Member, model.ID[Member], string], sessions *session.Sessions[Member, model.ID[Member]], email string, passwordInput password.Plaintext) (session.Issued[Member, model.ID[Member]], error) {
+	// doc-example:begin issue-password-session
+	result, err := login.Authenticate(ctx, email, passwordInput)
+	if err != nil {
+		return session.Issued[Member, model.ID[Member]]{}, err
+	}
+	// Select the required pending or full assurance flow before issuance.
+	return sessions.Issue(ctx, result.Proof(), session.IssueOptions{})
+	// doc-example:end issue-password-session
+}

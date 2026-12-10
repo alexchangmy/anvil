@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "files": {
+    "accepted_anvil.gen.go": "3fa5414e9237aa8d94e6e0983fa2ba332fe095b32fb90f0a1d21751cc1a87923",
+    "ack_anvil.gen.go": "74db0ec630b9344e8e62f4bff1cdb85c06fd4009e866456fb2e0f4f714a499fe",
+    "challenge_anvil.gen.go": "80976da98a3140c46eb695aceb676d7bd4f4418b7226f4789d1803ede2768de0",
+    "coordinator_frame_anvil.gen.go": "1078b0acfdd9777cf3b2cdf981aa200b57004f9d01af11bab0dad39431371284",
+    "error_code_anvil.gen.go": "292f596328649a83179fd79f0b8872b14f5491fe6d9da2a5f027b4de08122fd5",
+    "error_frame_anvil.gen.go": "bbd97ada88033275939d114fcfb5d1eef4805c4ac28507876ee11bfdf1775eda",
+    "proof_anvil.gen.go": "708092b240c469971513aded99e983c30a583d89061ddef687a1874d96bb8dee",
+    "receipt_anvil.gen.go": "aac3fb22a9b018cd2e6e837cab2d781587a803d76294fa91072f60fb030f3f95",
+    "revocation_anvil.gen.go": "b8b6de10449079a70395c0a602b3c578ac30ee7d61e14a870d1a9f0011d8e4b2",
+    "sample_request_anvil.gen.go": "090c5bf3a823ac9e8ee64d458797e5147551f7bf1502f3b5bd0f9a45370db8b4",
+    "signed_body_anvil.gen.go": "f2ad6869d83b197d162e6d767f427013ef67523688d91e9850e90924c2f4b29c",
+    "work_order_anvil.gen.go": "f61dcb6d37c066b3ffc032fcf0b9dbd40811ea8ae2fd1535c32a0658abf234aa",
+    "worker_frame_anvil.gen.go": "53103e399edceb6d4fa3403d3d27f9a4a7d2df4326c94c317678c1cc9088a18d"
+  }
+}

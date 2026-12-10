@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_model_metadata\".\"key\", \"anvil_model_metadata\".\"owner\", \"anvil_model_metadata\".\"scope\", \"anvil_model_metadata\".\"subject_key\", \"anvil_model_metadata\".\"identity\", \"anvil_model_metadata\".\"name\", \"anvil_model_metadata\".\"version\", \"anvil_model_metadata\".\"value\", \"anvil_model_metadata\".\"created_at\", \"anvil_model_metadata\".\"updated_at\" FROM \"anvil_model_metadata\" WHERE (\"anvil_model_metadata\".\"key\" = $1) ORDER BY \"anvil_model_metadata\".\"key\" ASC LIMIT $2",
+      "Args": [
+        "stored",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "ddfac32ecf0363493c897e93e2ebf9815d381bd1130411edf2bb47d60b1208ec"
+}

@@ -1,0 +1,23 @@
+package isolatedhttp
+
+import (
+	"reflect"
+	"testing"
+
+	"anvil.test/consumer/internal/cleanupfixture"
+	"github.com/alexchangmy/anvil/database/orm"
+)
+
+func TestORMDeclarationsPreserveStoredQuery(t *testing.T) {
+	if err := orm.Check(Tables()...); err != nil {
+		t.Fatal(err)
+	}
+	prior := cleanupfixture.Read(t).Statements["read"]
+	current, err := orm.Compile(RecordRows.Query().Where(orm.Eq(RecordRows.Name, "fixture")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prior.SQL != current.SQL() || !reflect.DeepEqual(prior.Arguments, current.Arguments()) {
+		t.Fatal("stored query changed", prior.SQL, current.SQL())
+	}
+}

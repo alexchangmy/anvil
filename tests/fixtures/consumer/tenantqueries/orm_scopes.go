@@ -1,0 +1,31 @@
+package tenantqueries
+
+import (
+	"context"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/fault"
+)
+
+func tenantScope(fields DocumentTable) orm.GlobalScope[Document] {
+	return orm.Scope(fields.Table, "tenant", func(ctx context.Context) (orm.Predicate[Document], error) {
+		tenant, ok := TenantFrom(ctx)
+		if !ok {
+			return orm.Predicate[Document]{}, fault.New(fault.Invalid, "document queries require a tenant")
+		}
+		return orm.Eq(fields.TenantID, tenant), nil
+	})
+}
+func publishedScope(fields DocumentTable) orm.GlobalScope[Document] {
+	return orm.Scope(fields.Table, "published", func(context.Context) (orm.Predicate[Document], error) {
+		return orm.Eq(fields.Published, true), nil
+	})
+}
+func documentScopes(fields DocumentTable) []orm.GlobalScope[Document] {
+	return []orm.GlobalScope[Document]{tenantScope(fields), publishedScope(fields)}
+}
+
+// ORMTenantScope identifies only the tenant predicate. Example: orm.WithoutGlobalScope(Documents.Query(),ORMTenantScope).
+var ORMTenantScope = tenantScope(Documents)
+
+// ORMPublishedScope identifies only the published predicate. Example: orm.WithoutGlobalScope(Documents.Query(),ORMPublishedScope).
+var ORMPublishedScope = publishedScope(Documents)

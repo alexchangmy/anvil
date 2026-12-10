@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "files": {
+    "broker_settings_anvil.gen.go": "949ef18ac4d4f0666eaf4425d506d848489ff7ae8395b8096e95a28397d8357c",
+    "cache_settings_anvil.gen.go": "413d91aa3b98934ab294f87498a2935a0dde15022ca86197c95d0717f55b2b8f",
+    "connection_settings_anvil.gen.go": "e6b2a8d2d9dde114e6a7b6fa295ad56ae12c7e33ba01db8609c2c0b1ddb1b92f",
+    "disk_settings_anvil.gen.go": "ec75582d7118cb4db1853082a4df7204dfd528ac12aa315be6e4503f1b8d7513",
+    "http_client_settings_anvil.gen.go": "f488f00a34a5c77a7dbde5ad630e9ba75a2b64ae58e046d6bd1e8227432dfb15",
+    "job_connection_settings_anvil.gen.go": "89b72818a994ac1adea34d75263d806233a07b10c43e34475ef14ade7d6897d0",
+    "mailer_settings_anvil.gen.go": "a015cafabc18cefa14de034c2e41b6962366a3f1e9bbb6e5495a8b507e1d4c34",
+    "realtime_connection_settings_anvil.gen.go": "fcec8770a0946b22aa5528f05fd51730bda15c1449d8441210b483828e1e4ccb",
+    "redis_connection_settings_anvil.gen.go": "554fc12665cc5160270cb02f1cbbbed16d2a190a2948fc577b3ed79266ccbc73",
+    "settings_anvil.gen.go": "b919ac5980b0276df7abf9205ecc647b9abc6c9f25b978b0274561fc4a2a7387"
+  }
+}

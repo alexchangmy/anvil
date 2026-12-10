@@ -1,0 +1,166 @@
+package application
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"slices"
+
+	"github.com/alexchangmy/anvil/clock"
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/encryption"
+	"github.com/alexchangmy/anvil/extensions/slots"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/foundation"
+	"github.com/alexchangmy/anvil/http"
+	"github.com/alexchangmy/anvil/imaging"
+	"github.com/alexchangmy/anvil/infrastructure"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/logging"
+	"github.com/alexchangmy/anvil/observability"
+	"github.com/alexchangmy/anvil/schedule"
+	"github.com/alexchangmy/anvil/temporal"
+)
+
+// Provider names the module that registers Services. List it in Requires from a module that resolves Services.
+const Provider foundation.ProviderID = "anvil.application"
+const ImageProvider foundation.ProviderID = "anvil.application.image"
+const RouterProvider foundation.ProviderID = "anvil.application.router"
+const HTTPProvider foundation.ProviderID = "anvil.application.http"
+
+var servicesKey = foundation.NewKey[Services]("anvil.application.services")
+var ImageKey = foundation.NewKey[*imaging.Engine]("anvil.application.image")
+
+// RouterKey resolves the HTTP router registered by RouterProvider; it exists only when HTTP is enabled.
+var RouterKey = foundation.NewKey[*http.Router]("anvil.application.router")
+var HTTPKey = foundation.NewKey[*http.Server]("anvil.application.http")
+
+// Services is a constructor input, never a request context value. Ordinary
+// constructors receive concrete default/named handles from its typed accessors.
+// Resolve is the explicit extension boundary for application-specific services.
+type Services struct {
+	*infrastructure.Services
+	Logger *slog.Logger
+	Logs   *logging.Channels
+	// LogFiles borrows the existing logger owner for authorized file controls.
+	LogFiles *logging.ChannelSet
+	image    *imaging.Engine
+	resolver foundation.Resolver
+	features FeatureSettings
+	clock    clock.Clock
+	dates    temporal.Service
+	calendar schedule.Calendar
+	recorder *observability.Recorder
+}
+
+// Time provides the application's clock and timezone-bound date helpers.
+func (s Services) Time() temporal.Service { return s.dates }
+
+// Calendar constructs schedule declarations inheriting the application timezone.
+func (s Services) Calendar() schedule.Calendar { return s.calendar }
+
+// Image returns the image engine, or a missing fault if image processing is unconfigured.
+func (s Services) Image() (*imaging.Engine, error) {
+	if s.image == nil {
+		return nil, safeerror.NewFault(fault.Missing, "image processing is not configured")
+	}
+	return s.image, nil
+}
+
+// FromResolver provides constructor services bound to this active resolver.
+// Custom provider factories use it while constructing concrete domain handles.
+// Retaining constructor services does not extend the resolver's lifetime;
+// App.Resources uses the application's frozen runtime resolver instead.
+func FromResolver(r foundation.Resolver) (Services, error) {
+	services, err := foundation.Resolve(r, servicesKey)
+	if err != nil {
+		return Services{}, err
+	}
+	services.resolver = r
+	return services, nil
+}
+
+// Resolve resolves a typed service from the application's resolver.
+func Resolve[T any](s Services, key foundation.Key[T]) (T, error) {
+	return foundation.Resolve(s.resolver, key)
+}
+
+// App retains the existing lifecycle and kernel contract. Each Build constructs
+// independent resources. HTTPReady reports the actual bound listener address.
+type App struct {
+	queryObserver database.QueryObserver
+	*foundation.App
+	resources  Services
+	server     *http.Server
+	migrations []applicationMigrationGroup
+	databases  infrastructure.DatabaseSettings
+	// encryption is the parsed application key ring that every database pool,
+	// including RunDatabaseCommand's, uses for encrypted model fields.
+	encryption *encryption.Keyring
+	models     []slots.Declaration
+}
+
+// Models returns the model extension declarations registered with
+// Builder.Models, for declaration inspection. The slice is an owned copy.
+func (a *App) Models() []slots.Declaration {
+	if a == nil {
+		return nil
+	}
+	return slices.Clone(a.models)
+}
+
+// Resources returns the application's service accessors.
+func (a *App) Resources() Services { return a.resources }
+
+// HTTPReady waits for the HTTP server's ready address, returning a missing fault when HTTP is
+// unavailable.
+func (a *App) HTTPReady(ctx context.Context) (string, error) {
+	if a == nil || a.server == nil {
+		return "", safeerror.NewFault(fault.Missing, "HTTP is not configured")
+	}
+	return a.server.Ready(ctx)
+}
+
+// Migrations returns runnable targets, grouped by physical database and schema.
+// Definitions contain only executable SQL and carry immutable disabled-history
+// metadata understood by migrate.New. Boot never applies migrations.
+func (a *App) Migrations() []infrastructure.MigrationTarget {
+	if a == nil {
+		return nil
+	}
+	var targets []infrastructure.MigrationTarget
+	for _, group := range a.migrations {
+		definitions := group.registry.RunnableDefinitions()
+		if len(definitions) != 0 {
+			targets = append(targets, infrastructure.MigrationTarget{Connection: group.Connections[0], Schema: group.Schema, Definitions: definitions})
+		}
+	}
+	return targets
+}
+
+// MigrationHistory returns owned snapshots of every declared physical target,
+// including schemas with only disabled definitions. RunDatabaseCommand uses
+// this complete history for status, up, show and rollback.
+func (a *App) MigrationHistory() []infrastructure.MigrationGroup {
+	if a == nil {
+		return nil
+	}
+	groups := make([]infrastructure.MigrationGroup, len(a.migrations))
+	for i, group := range a.migrations {
+		groups[i] = infrastructure.MigrationGroup{Connections: slices.Clone(group.Connections), Schema: group.Schema}
+		for _, entry := range group.registry.Entries() {
+			definition, _ := group.registry.Definition(entry.Key)
+			groups[i].Definitions = append(groups[i].Definitions, definition)
+		}
+	}
+	return groups
+}
+
+// Format writes a fixed label without exposing service values.
+func (Services) Format(s fmt.State, _ rune) { _, _ = s.Write([]byte("application services")) }
+
+// LogValue returns a fixed log label without exposing service values.
+func (Services) LogValue() slog.Value { return slog.StringValue("application services") }
+
+// Observability returns the application's observability recorder, which may be nil.
+func (s Services) Observability() *observability.Recorder { return s.recorder }

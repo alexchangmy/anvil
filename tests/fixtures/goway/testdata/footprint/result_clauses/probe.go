@@ -1,0 +1,39 @@
+package result_clauses
+
+import (
+	"anvil.test/goway/models"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/database/orm/rows"
+)
+
+type alias struct{}
+
+func Grouped() orm.Query[models.User] {
+	q := models.Users.Query()
+	count := expr.Count[models.User]()
+	scalar := rows.SelectScalar(rows.From(q), expr.AsSelected(count))
+	scalar = rows.DistinctScalar(rows.HavingScalar(rows.GroupByScalar(scalar, expr.Group(expr.Value(models.Users.ID))), expr.GtValue(count, 0)))
+	byValue := rows.DistinctOnScalarValues(scalar, expr.Key(expr.AsSelected(count)))
+	return expr.Where(q, rows.ExistsQuery(rows.From(q), scalar), rows.ExistsQuery(rows.From(q), byValue))
+}
+
+func On() orm.Query[models.User] {
+	q := models.Users.Query()
+	scalar := rows.DistinctOnScalar(rows.SelectScalar(rows.From(q), expr.AsSelected(expr.Row(expr.Value(models.Users.Age)))), expr.Group(expr.Value(models.Users.ID)))
+	return expr.Where(q, rows.ExistsQuery(rows.From(q), scalar))
+}
+
+func Records() orm.Query[models.User] {
+	q := models.Users.Query()
+	record := rows.DistinctRecord(rows.SelectRecord(rows.From(q), rows.ModelScope(q)))
+	combined := rows.DistinctSet(rows.UnionAll(record, record))
+	return expr.Where(q, rows.ExistsQuery(rows.From(q), rows.AsRecord[alias](combined, "unique_people")))
+}
+
+func Values() orm.Query[models.User] {
+	q := models.Users.Query()
+	scalar := rows.Values(rows.SelectScalar(rows.From(q), expr.AsSelected(expr.Row(expr.Value(models.Users.Nickname)))))
+	combined := rows.DistinctValues(rows.UnionAllValues(scalar, scalar))
+	return expr.Where(q, rows.ExistsQuery(rows.From(q), combined))
+}

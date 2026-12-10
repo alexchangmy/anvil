@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_notifications\".\"id\", \"anvil_notifications\".\"recipient\", \"anvil_notifications\".\"scope\", \"anvil_notifications\".\"subject_key\", \"anvil_notifications\".\"identity\", \"anvil_notifications\".\"origin\", \"anvil_notifications\".\"name\", \"anvil_notifications\".\"version\", \"anvil_notifications\".\"payload\", \"anvil_notifications\".\"fingerprint\", \"anvil_notifications\".\"created_at\" FROM \"anvil_notifications\" WHERE (\"anvil_notifications\".\"id\" = $1) ORDER BY \"anvil_notifications\".\"id\" ASC LIMIT $2",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "f6568eea45bdeb0233414aa114fc364020319e93efc916c90ac22af1fd275728"
+}

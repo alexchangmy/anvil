@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    "ledger_anvil.gen.go": "0325ed2bc9b14dcf63f16b209fa15f1ae1605140345c279446120d73fd227444",
+    "level_anvil.gen.go": "4deea2d25c20b2496598c25d49122d3b904cd1ab34b5db10cfdb84e68e50ba7d",
+    "location_anvil.gen.go": "7f8a5fe42598eb2276abdc7e27217c9a6b780fc8575eee9801858da9d5fa263f",
+    "measurement_anvil.gen.go": "3046f3b4acf8f8f40612f621a2554beb5e066a56cc147e9a749925e0a996e394",
+    "membership_anvil.gen.go": "b2db6a7b709e0a592924b6f1a4ef771279dfe8f5bb6203bc0c9e89c49b0d769a",
+    "models_anvil.gen.go": "2a17eca93095772a78ec229cfe85ec27063649034caade0aed7566fc5b52e577",
+    "status_anvil.gen.go": "09221722745a301edc5a301285f40ab66a8eaefffecc43808b4d69d670430063",
+    "write_record_anvil.gen.go": "8ee921f1ad48f7da4eb13f974863eac36d9a141944436456b787015cf3a163f6"
+  }
+}

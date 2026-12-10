@@ -1,0 +1,78 @@
+package memory
+
+import (
+	"context"
+	"time"
+
+	"github.com/alexchangmy/anvil/cache"
+	"github.com/alexchangmy/anvil/internal/cacheint"
+)
+
+var _ cache.CounterBackend = (*Backend)(nil)
+
+// Increment changes the same entry used by the other cache operations, under the
+// same mutex. Existing expiry is preserved and failures leave its data unchanged.
+func (b *Backend) Increment(ctx context.Context, key cache.EntryKey, delta int64, initialTTL cache.TTL) (int64, error) {
+	if err := b.validate(ctx, key); err != nil {
+		return 0, err
+	}
+	if err := initialTTL.Validate(); err != nil {
+		return 0, err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err := b.active(ctx); err != nil {
+		return 0, err
+	}
+	now := b.clock.Now()
+	return b.incrementEntry(ctx, key, delta, initialTTL, now, nil)
+}
+func (b *Backend) incrementEntry(ctx context.Context, key cache.EntryKey, delta int64, initialTTL cache.TTL, now time.Time, tags *tagState) (int64, error) {
+	previous := b.lookup(key, now)
+	var value int64
+	// Stale or unusable tagged storage starts a new counter at zero.
+	if previous != nil && tags != nil {
+		item := previous.Value.(*entry)
+		if item.kind != taggedEntry || item.fingerprint != tags.key.Fingerprint() {
+			previous = nil
+		}
+	}
+	if previous != nil {
+		var err error
+		value, err = cacheint.Decode(previous.Value.(*entry).data)
+		if err != nil {
+			return 0, err
+		}
+	}
+	value, err := cacheint.Add(value, delta)
+	if err != nil {
+		return 0, err
+	}
+	data := cacheint.Encode(value)
+	cost, err := b.entryCost(key, len(data))
+	if tags != nil {
+		cost, err = b.taggedCost(key, len(data))
+	}
+	if err != nil {
+		return 0, err
+	}
+	if tags != nil {
+		if err := b.tagBudget(tags, cost); err != nil {
+			return 0, err
+		}
+	}
+	item := makeEntry(key, data, cost, initialTTL, now)
+	if tags != nil {
+		item.kind = taggedEntry
+		item.fingerprint = tags.key.Fingerprint()
+	}
+	if previous != nil {
+		stored := previous.Value.(*entry)
+		item.expires, item.persistent = stored.expires, stored.persistent
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	b.retain(item, now, tags)
+	return value, nil
+}

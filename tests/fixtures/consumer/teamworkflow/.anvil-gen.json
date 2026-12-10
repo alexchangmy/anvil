@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "files": {
+    "action_anvil.gen.go": "616517105845b131f71599b51e0ac75f0119ae197d628393b0b11dc2665b2855",
+    "catalogue_filters_anvil.gen.go": "79d0b8b465a039a3595678ea0d18f42a26e2c3caad9e29cafc0a3a675f4b0344",
+    "catalogue_item_anvil.gen.go": "9efe213d1baa341587d42ede5febf1498ea1945fcc8b9593c2c91312905a7cf0",
+    "form_input_anvil.gen.go": "4ae0d73388c1d6c595fbc560f7a6ad83a0e1c87bca5529e952924890dde5471a",
+    "models_anvil.gen.go": "ed61a8fc6ecda9a83b0de770a9cd1734d83358cc8b33863998a303b1dc35bbef",
+    "multipart_input_anvil.gen.go": "3e6a37dc94e22c71f68795fe5a24029328af88e8747b4c9665e5ee1e90b5a735",
+    "patch_anvil.gen.go": "ed4ef731ba76941711187a0e1343b802d41554f1b5d808ee34bfa5eca76ab18f",
+    "project_path_anvil.gen.go": "0850d7401a7f2e002ab7e43ea25484ae4f70f26c633b87f8efd719e9d14c1d00",
+    "project_view_anvil.gen.go": "19af5fae626a4a02a8bf65dcaf5ddd3196d1cf16065bf11d5ce4b6a50e7e0ebd",
+    "rule_reply_anvil.gen.go": "6f7f5956ddf47f7ca29de794af369cdad4c2eb5c7e380abaeae1aeea985c100d",
+    "submission_input_anvil.gen.go": "d1ee43273e7f7e37cbda75e58782dd9f3b86352e04730772c10c7587f729e399",
+    "submission_path_anvil.gen.go": "8dab01e4e5980545bc7c5b8290d23f1515e73a7e8e2fbd86b10d569fe8f641bc",
+    "submission_view_anvil.gen.go": "12e2224e0968438d24c79c3b664ee3bb4b3874bb73d8cea532daf68fa9a92215"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    "access_token_response_anvil.gen.go": "bb601dbaa52fb76744322f9785cdd82752e12e36d27599195d397f9ad2bfff63",
+    "mfa_enrollment_response_anvil.gen.go": "99939776308a9859c0a2d48ec2d93769ee1b4748e334b845cd3745adedb2754e",
+    "mfa_recovery_request_anvil.gen.go": "0e576f64144212c02f6478a8cf337a5fe70f0a3cdd00d3adfdb8bcceeac3d2b5",
+    "mfa_recovery_response_anvil.gen.go": "284ba05e887e5c1128429a0c1e3bb4e75bf1a11bd77732cf8f8947840733aa66",
+    "mfatotp_request_anvil.gen.go": "b82631b28b7aa18a7db99c042b9e7d60df51fe968046ddcb6a0ba47717d3e591",
+    "refresh_request_anvil.gen.go": "d98606cd8bf7106378399d17658e3ff6876f5a9036317948d5e89f6bce186dfb",
+    "ticket_response_anvil.gen.go": "af6fc0c4741f59854674e924c9720db9aa46c546efdd6173b4de80f01e77945f",
+    "token_response_anvil.gen.go": "52671d11c542fba920847be989a4dc185a087652867b7e96afb9179badc92619"
+  }
+}

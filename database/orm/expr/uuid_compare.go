@@ -1,0 +1,75 @@
+package expr
+
+import (
+	"github.com/alexchangmy/anvil/internal/safeerror"
+
+	"github.com/alexchangmy/anvil/database/codec"
+	"github.com/alexchangmy/anvil/internal/ormcore"
+	"github.com/alexchangmy/anvil/internal/querycore"
+	"github.com/alexchangmy/anvil/model"
+	"github.com/alexchangmy/anvil/value"
+)
+
+func uuidRowComparison[S, V any](input RowValue[S, V], op querycore.Operator, values ...V) Predicate[S] {
+	d := rowInput(input).data
+	if d.column.Kind != codec.TypeUUID {
+		d.core.Err = safeerror.Join("operation failed", d.core.Err, ormcore.Invalid("UUID comparison requires a UUID codec"))
+	}
+	return Predicate[S]{core: rowCompare(d, op, values...)}
+}
+
+// UUIDLess retains expression scope and UUID ownership.
+//
+// Example: expr.UUIDLess(input, v)
+func UUIDLess[S, T any](input RowValue[S, model.ID[T]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.Less, v)
+}
+
+// UUIDLessNullable compares a present UUID, leaving SQL NULL unmatched.
+//
+// Example: expr.UUIDLessNullable(input, v)
+func UUIDLessNullable[S, T any](input RowValue[S, value.Nullable[model.ID[T]]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.Less, value.Of(v))
+}
+
+// UUIDLessOrEqual retains expression scope and UUID ownership.
+//
+// Example: expr.UUIDLessOrEqual(input, v)
+func UUIDLessOrEqual[S, T any](input RowValue[S, model.ID[T]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.LessOrEqual, v)
+}
+
+// UUIDLessOrEqualNullable compares a present UUID, leaving SQL NULL unmatched.
+//
+// Example: expr.UUIDLessOrEqualNullable(input, v)
+func UUIDLessOrEqualNullable[S, T any](input RowValue[S, value.Nullable[model.ID[T]]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.LessOrEqual, value.Of(v))
+}
+
+// UUIDGreater retains expression scope and UUID ownership.
+//
+// Example: expr.UUIDGreater(input, v)
+func UUIDGreater[S, T any](input RowValue[S, model.ID[T]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.Greater, v)
+}
+
+// UUIDGreaterNullable compares a present UUID, leaving SQL NULL unmatched.
+//
+// Example: expr.UUIDGreaterNullable(input, v)
+func UUIDGreaterNullable[S, T any](input RowValue[S, value.Nullable[model.ID[T]]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.Greater, value.Of(v))
+}
+
+// UUIDGreaterOrEqual retains expression scope and UUID ownership.
+//
+// Example: expr.UUIDGreaterOrEqual(input, v)
+func UUIDGreaterOrEqual[S, T any](input RowValue[S, model.ID[T]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.GreaterOrEqual, v)
+}
+
+// UUIDGreaterOrEqualNullable compares a present UUID, leaving SQL NULL unmatched.
+//
+// Example: expr.UUIDGreaterOrEqualNullable(input, v)
+func UUIDGreaterOrEqualNullable[S, T any](input RowValue[S, value.Nullable[model.ID[T]]], v model.ID[T]) Predicate[S] {
+	return uuidRowComparison(input, querycore.GreaterOrEqual, value.Of(v))
+}

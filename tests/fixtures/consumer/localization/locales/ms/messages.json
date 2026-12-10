@@ -1,0 +1,7 @@
+{
+  "welcome": "Helo {{name}}",
+  "cart": {"items": {"$plural": {"other": "{{name}} mempunyai {{count}} item"}}},
+  "fields": {"name": "Nama"},
+  "permissions": {"manage": "Urus akaun"},
+  "enum": {"localization": {"status": {"draft": "Draf", "ready": "Sedia"}}}
+}

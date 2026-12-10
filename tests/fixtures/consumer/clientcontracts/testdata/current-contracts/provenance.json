@@ -1,0 +1,124 @@
+{
+  "base_commit": "8ed197fc8d52bee0e644a6f2aaf271e4a573df12",
+  "command": "make publish-client-contracts",
+  "source_sha256": {
+    "client_publication_test.go": "5aab318d21117a1d7883dfe1c1ad4d1c47a42dfae0abd1c1da6fb52af6cc2a41",
+    "contracts.go": "daf368bd449f975850d0202cc749dfbfcb52e55fb2bbbdea0d7991e663a9f239",
+    "error_shapes.go": "9a4654d936257e1a53b7b50271b5bc077228b70d16d62e7117d3c37b82c6382d",
+    "member_create.go": "0180a46531d63342c11ffe30ac128ad15d96d4a39880bc8220a0704e1538eb20",
+    "reporting_contracts_test.go": "fd0ae0567bb3ab75046a910d27e22965ad6c1d9cc1fba0f9ac02b7fe4084b020",
+    "request_headers.go": "c3feecf35ffa3db0751646d905ebb58d2a98be6d18fef5a7cefe6af9f5b53a3b",
+    "work_requests.go": "68952660a2d729aef8352b80681d158a968762c5952bc6b089f628721999e56b",
+    "work_requests_test.go": "fed661ad76315c3d35a81c9f26786879df4bdb8dd9044e9da39573c4c57f9ed8"
+  },
+  "artifacts": {
+    "client/.anvil-gen.json": {
+      "old_sha256": "7f27bde4da273db10fae61f3fc63f5676a3d8833d39d197133ddcc4b5ac45acf",
+      "new_sha256": "f3809e638cecb12e7f0d4194ba800a0f447d982a203d769dae53ec2a92f3d4a3"
+    },
+    "client/contracts_anvil.gen.ts": {
+      "old_sha256": "dbb040908e7785b4589233e506dbbba151c48964bcd14f8a0d254eebb1d492e8",
+      "new_sha256": "d2fa1ce0749ee43af6ac145424300a048fe6b05df6c806db0160c4ec9c5eec9d"
+    },
+    "client/contracts_browser_anvil.gen.ts": {
+      "old_sha256": "2f8854ab8b88151482c77e0c555d2d9d87ef985ee0eabf94673044cda3823960",
+      "new_sha256": "d0e0417102a91eac773b46ae2d577ecf430a033cf4eab6ee3b809c5c82989c1c"
+    },
+    "client/contracts_live_anvil.gen.ts": {
+      "old_sha256": "4f827125a71b235ba7dda960f344b36f7d380a014183f4c6bd3e91055331f91b",
+      "new_sha256": "d60f2239ccb541324b03eca4e3268e49e652dbe01821b6f19b135b3c0fa12693"
+    },
+    "client/contracts_manifest_anvil.gen.json": {
+      "old_sha256": "7ddd18ae8389f09d5a0da8985718a5c113316944ebb8bf7721e398205a35005b",
+      "new_sha256": "4ffc0ed8063507738f76b998da7621635800d4ae3a7a6048ba61c257fa58842c"
+    },
+    "client/contracts_members_anvil.gen.ts": {
+      "old_sha256": "c00284890f690b10b5b083bd18273e2ad27967c2fd59daf71091fd177a338e8c",
+      "new_sha256": "cbd00383e019e255e35b8359c96360450ce0a1bde87f65ba469a94b93d483e4f"
+    },
+    "client/contracts_openapi_anvil.gen.json": {
+      "old_sha256": "99e5397c1f77a5486d6c030baff3bd88f9063832c914b9357aac4c880f4ec2fc",
+      "new_sha256": "53f102bd6291382b098122ef26cb7d303b51c7c52e0942b0b6122d74e84f7598"
+    },
+    "client/contracts_runtime_anvil.gen.ts": {
+      "old_sha256": "9294e2b7a137ef8cbab99b2dc9ddbdcd7d12f6fc9323b62f11ce37da895a2e4b",
+      "new_sha256": "9294e2b7a137ef8cbab99b2dc9ddbdcd7d12f6fc9323b62f11ce37da895a2e4b"
+    },
+    "client/contracts_runtime_auth_anvil.gen.ts": {
+      "old_sha256": "01a3047f4b4910c8254cc852c87cdd66ddabb9f72c49f3b643a981a466e8c1af",
+      "new_sha256": "01a3047f4b4910c8254cc852c87cdd66ddabb9f72c49f3b643a981a466e8c1af"
+    },
+    "client/contracts_runtime_realtime_anvil.gen.ts": {
+      "old_sha256": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712",
+      "new_sha256": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712"
+    },
+    "reporting/.anvil-gen.json": {
+      "old_sha256": "4957e392b64425834134980422bb3ea3617f1adc5c6db3840b72327e9a18cc1d",
+      "new_sha256": "232263f874279ed5e9ee84b00a81bfce9a35702716d1d4dd84c2283f14a7f2f7"
+    },
+    "reporting/contracts_anvil.gen.ts": {
+      "old_sha256": "bd6e7f82ce8d5eb337c830d0648957a947ed12c1b998dd2f209a58795427451b",
+      "new_sha256": "0609d6f4a040a45e63c84dafac6416f1cd48c93f21457583ca62e84a74366778"
+    },
+    "reporting/contracts_exports_anvil.gen.ts": {
+      "old_sha256": "45f6c1cbc1b941c6ed114181784bb35e479cfda9eeb6d102fa0502cbefa2431d",
+      "new_sha256": "81c80a5636bb703f8d4a142b96bf68f298a0bc10ca3bb657c6eda611fe7af911"
+    },
+    "reporting/contracts_manifest_anvil.gen.json": {
+      "old_sha256": "1eedc61f5cb71482e5ac728647c5a292ac9e00198f5ac0fbb6bab16a1544dfff",
+      "new_sha256": "b6f080a72306d4e91ae6425750f0c05c7f320604c623a283aa3e3deced78ba20"
+    },
+    "reporting/contracts_openapi_anvil.gen.json": {
+      "old_sha256": "36e46d18988b668e36b99cdc15895d33070b0aef49a3a534ffb75db57715e0ee",
+      "new_sha256": "10f40e00aeb4f6b69e0be1992f25adbb11a48a0e93102d4d7b53e655dc427f13"
+    },
+    "reporting/contracts_reports_anvil.gen.ts": {
+      "old_sha256": "bd360f5389b803c1d3ed8b966ceeede2fbea6a2cfa5778d957d24cec1f1ce817",
+      "new_sha256": "cc8a90ad00908f3a38e6b5a598f0e66c7dd36309feb95237fb347481e92ef964"
+    },
+    "reporting/contracts_runtime_anvil.gen.ts": {
+      "old_sha256": "9294e2b7a137ef8cbab99b2dc9ddbdcd7d12f6fc9323b62f11ce37da895a2e4b",
+      "new_sha256": "9294e2b7a137ef8cbab99b2dc9ddbdcd7d12f6fc9323b62f11ce37da895a2e4b"
+    },
+    "reporting/contracts_runtime_realtime_anvil.gen.ts": {
+      "old_sha256": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712",
+      "new_sha256": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712"
+    },
+    "work/.anvil-gen.json": {
+      "old_sha256": "f0975f80239aa2c3cfe00bc7619818b754d739372964bec39c57981c870665ae",
+      "new_sha256": "2be1b2942a313c3fd2a16c9146de0ee145c2c871c0c673852301e6c41b45f4b4"
+    },
+    "work/contracts_anvil.gen.ts": {
+      "old_sha256": "01fd38f8765ed8f5a8cbb126b142c12a63d93d644fe1ad3c5cc522dce7bf79d1",
+      "new_sha256": "ae9cf880ec3d9f5bce608f72c8ef088a9c8b7b79bcab066c50f3f7215a7a08a9"
+    },
+    "work/contracts_applications_anvil.gen.ts": {
+      "old_sha256": "c0f790a12b2705eb08a46f3e6a23506a92a1eb2d0f87a89508b91f9b0321b9b1",
+      "new_sha256": "79a025b4771e87c585f0413d176b26af912ddf62b69268ddded54789b2adbdf9"
+    },
+    "work/contracts_manifest_anvil.gen.json": {
+      "old_sha256": "77e44b3ca51645bdeb12f75e759c01fbba892d82bdedbfa120c0d007d8c0c54a",
+      "new_sha256": "e2a2c1817961a26bb3bb40dfc2afab6dca9fb232d4b7fd1ef11355196919220b"
+    },
+    "work/contracts_openapi_anvil.gen.json": {
+      "old_sha256": "9c25b87bd6117579bee79774a80c16629df30f87c1bb2062eb1e479c859d86dd",
+      "new_sha256": "9c25b87bd6117579bee79774a80c16629df30f87c1bb2062eb1e479c859d86dd"
+    },
+    "work/contracts_queue_anvil.gen.ts": {
+      "old_sha256": "96937bba731e5de22adb3a1d917b613cdb6e7cb860c024f9fb7b17124ed6ffad",
+      "new_sha256": "3b46f61e5d2d35b067890fe1e05d055c8917ecb5de8a0d2862c9736bde2ece93"
+    },
+    "work/contracts_runtime_anvil.gen.ts": {
+      "old_sha256": "de2f0d7b841c1e8a2199c572625f5f5f19ef2ec96bcf70753b56ab4a0c206cb0",
+      "new_sha256": "de2f0d7b841c1e8a2199c572625f5f5f19ef2ec96bcf70753b56ab4a0c206cb0"
+    },
+    "work/contracts_runtime_realtime_anvil.gen.ts": {
+      "old_sha256": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712",
+      "new_sha256": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712"
+    },
+    "work/contracts_service_anvil.gen.ts": {
+      "old_sha256": "18aa810cc602750b43e5e2824b187ab78b1bcb12ab9cb40051e2873012964ebd",
+      "new_sha256": "e2cd23676abcbc93e1622308f6e6c242c697292ab3a1ff69a88854af4d6e3085"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+package consumer_test
+
+import (
+	"errors"
+	"testing"
+
+	"anvil.test/consumer/models"
+	"github.com/alexchangmy/anvil/database/codec"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/decimal"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/value"
+)
+
+func TestConsumerCodecsReuseEnumRulesAndPreserveNamedTypes(t *testing.T) {
+	status := models.StatusCodec()
+	if _, err := status.Bind(models.Status("not-declared")); !errors.Is(err, fault.Invalid) {
+		t.Fatal("persistence skipped generated enum validation")
+	}
+	if _, err := codec.Nullable(status).Decode("not-declared"); !errors.Is(err, fault.Invalid) {
+		t.Fatal("nullable persistence skipped generated enum validation")
+	}
+	if decoded, err := codec.Nullable(status).Decode(nil); err != nil || decoded != value.Null[models.Status]() {
+		t.Fatal("SQL NULL was confused with an invalid enum member")
+	}
+	var country models.CountryCode
+	if err := codec.String[models.CountryCode]().Scan(&country).Scan("MY"); err != nil || country != models.CountryCode("MY") {
+		t.Fatal("natural key type did not survive scanning")
+	}
+	amount, err := decimal.Parse("9007199254740993.100000000000000001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inspectInsertAssignments(t, models.LedgerEntries.Table, []orm.Assignment[models.LedgerEntry]{orm.Set(models.LedgerEntries.Amount, amount)}, func(write *orm.Write[models.LedgerEntry]) {
+		if v, ok := orm.WriteGet(write, func() func(arg0 decimal.Decimal) orm.Assignment[models.LedgerEntry] {
+			receiver := models.LedgerEntries.Amount
+			return func(arg0 decimal.Decimal) orm.Assignment[models.LedgerEntry] { return orm.Set(receiver, arg0) }
+		}()).Get(); !ok || v != amount {
+			t.Error("decimal assignment changed exact value")
+		}
+	})
+	statement, err := orm.Compile(models.LedgerEntries.Query().Where(orm.Gte(models.LedgerEntries.Amount, amount), orm.IsNull(models.LedgerEntries.Balance)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if args := statement.Arguments(); len(args) != 1 || args[0] != amount.String() {
+		t.Fatal("decimal binding changed exact value")
+	}
+}

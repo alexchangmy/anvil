@@ -1,0 +1,203 @@
+package expr
+
+import (
+	"database/sql"
+	"database/sql/driver"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+
+	"github.com/alexchangmy/anvil/database/codec"
+	"github.com/alexchangmy/anvil/decimal"
+	"github.com/alexchangmy/anvil/internal/ormcore"
+	"github.com/alexchangmy/anvil/internal/querycore"
+	"github.com/alexchangmy/anvil/temporal"
+	"github.com/alexchangmy/anvil/value"
+)
+
+// A concrete RowExpression prevents donor embeddings from supplying capabilities.
+// The field's own metadata, not its Go underlying type, authorizes aggregation.
+func aggregateRowData[S, V any](input RowExpression[S, V], kind querycore.AggregateKind, cast querycore.AggregateCast, ordered bool) rowData[V] {
+	data := input.data
+	data.core.Err = safeerror.Join("operation failed", data.core.Err, data.column.Err)
+	if ordered && !data.column.AggregateInput {
+		data.core.Err = safeerror.Join("operation failed", data.core.Err, ormcore.Invalid("aggregate requires an ordered declared result field"))
+	}
+	data.core.Sensitive = data.core.Sensitive || data.column.Sensitive
+	data.core = ormcore.Aggregate(data.core, kind, cast)
+	return data
+}
+
+func nullableRowAggregate[S, V any, R orderedScalar](input RowExpression[S, V], kind querycore.AggregateKind, cast querycore.AggregateCast, result ormcore.Column[R]) NullableOrderedAggregate[S, R] {
+	data := aggregateRowData(input, kind, cast, true)
+	output := nullableData(rowData[R]{core: data.core, column: result})
+	return NullableOrderedAggregate[S, R]{data: output, present: result}
+}
+
+// SumRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.SumRow(input)
+func SumRow[S any, V exactNumber](input RowExpression[S, V]) NullableOrderedAggregate[S, decimal.Decimal] {
+	return nullableRowAggregate(input, querycore.SumValues, querycore.ExactNumberCast, columnCodec(codec.Decimal()))
+}
+
+// SumNullableRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.SumNullableRow(input)
+func SumNullableRow[S any, V exactNumber](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, decimal.Decimal] {
+	return nullableRowAggregate(input, querycore.SumValues, querycore.ExactNumberCast, columnCodec(codec.Decimal()))
+}
+
+// AvgRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.AvgRow(input)
+func AvgRow[S any, V exactNumber](input RowExpression[S, V]) NullableOrderedAggregate[S, decimal.Decimal] {
+	return nullableRowAggregate(input, querycore.AverageValues, querycore.ExactNumberCast, columnCodec(codec.Decimal()))
+}
+
+// AvgNullableRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.AvgNullableRow(input)
+func AvgNullableRow[S any, V exactNumber](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, decimal.Decimal] {
+	return nullableRowAggregate(input, querycore.AverageValues, querycore.ExactNumberCast, columnCodec(codec.Decimal()))
+}
+
+// SumFloatRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.SumFloatRow(input)
+func SumFloatRow[S any, V interface{ ~float32 | ~float64 }](input RowExpression[S, V]) NullableOrderedAggregate[S, float64] {
+	return nullableRowAggregate(input, querycore.SumValues, querycore.FloatNumberCast, columnCodec(codec.Float[float64]()))
+}
+
+// SumFloatNullableRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.SumFloatNullableRow(input)
+func SumFloatNullableRow[S any, V interface{ ~float32 | ~float64 }](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, float64] {
+	return nullableRowAggregate(input, querycore.SumValues, querycore.FloatNumberCast, columnCodec(codec.Float[float64]()))
+}
+
+// AvgFloatRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.AvgFloatRow(input)
+func AvgFloatRow[S any, V interface{ ~float32 | ~float64 }](input RowExpression[S, V]) NullableOrderedAggregate[S, float64] {
+	return nullableRowAggregate(input, querycore.AverageValues, querycore.FloatNumberCast, columnCodec(codec.Float[float64]()))
+}
+
+// AvgFloatNullableRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.AvgFloatNullableRow(input)
+func AvgFloatNullableRow[S any, V interface{ ~float32 | ~float64 }](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, float64] {
+	return nullableRowAggregate(input, querycore.AverageValues, querycore.FloatNumberCast, columnCodec(codec.Float[float64]()))
+}
+
+// SumIntervalRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.SumIntervalRow(input)
+func SumIntervalRow[S any, V temporal.Interval](input RowExpression[S, V]) NullableOrderedAggregate[S, temporal.Interval] {
+	return nullableRowAggregate(input, querycore.SumValues, querycore.IntervalValueCast, columnCodec(codec.Interval()))
+}
+
+// SumIntervalNullableRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.SumIntervalNullableRow(input)
+func SumIntervalNullableRow[S any, V temporal.Interval](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, temporal.Interval] {
+	return nullableRowAggregate(input, querycore.SumValues, querycore.IntervalValueCast, columnCodec(codec.Interval()))
+}
+
+// AvgIntervalRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.AvgIntervalRow(input)
+func AvgIntervalRow[S any, V temporal.Interval](input RowExpression[S, V]) NullableOrderedAggregate[S, temporal.Interval] {
+	return nullableRowAggregate(input, querycore.AverageValues, querycore.IntervalValueCast, columnCodec(codec.Interval()))
+}
+
+// AvgIntervalNullableRow aggregates a declared derived field; empty/all-NULL input remains NULL.
+//
+// Example: expr.AvgIntervalNullableRow(input)
+func AvgIntervalNullableRow[S any, V temporal.Interval](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, temporal.Interval] {
+	return nullableRowAggregate(input, querycore.AverageValues, querycore.IntervalValueCast, columnCodec(codec.Interval()))
+}
+
+// MinRow retains the input codec with exactly one nullable layer.
+//
+// Example: expr.MinRow(input)
+func MinRow[S any, V orderedScalar](input RowExpression[S, V]) NullableOrderedAggregate[S, V] {
+	return nullableRowAggregate(input, querycore.MinimumValue, querycore.NativeNumber, input.data.column)
+}
+
+// MinNullableRow retains the input codec with exactly one nullable layer.
+//
+// Example: expr.MinNullableRow(input)
+func MinNullableRow[S any, V orderedScalar](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, V] {
+	data := aggregateRowData(input, querycore.MinimumValue, querycore.NativeNumber, true)
+	return NullableOrderedAggregate[S, V]{data: data, present: presentAggregateColumn(data.column)}
+}
+
+// MaxRow retains the input codec with exactly one nullable layer.
+//
+// Example: expr.MaxRow(input)
+func MaxRow[S any, V orderedScalar](input RowExpression[S, V]) NullableOrderedAggregate[S, V] {
+	return nullableRowAggregate(input, querycore.MaximumValue, querycore.NativeNumber, input.data.column)
+}
+
+// MaxNullableRow retains the input codec with exactly one nullable layer.
+//
+// Example: expr.MaxNullableRow(input)
+func MaxNullableRow[S any, V orderedScalar](input RowExpression[S, value.Nullable[V]]) NullableOrderedAggregate[S, V] {
+	data := aggregateRowData(input, querycore.MaximumValue, querycore.NativeNumber, true)
+	return NullableOrderedAggregate[S, V]{data: data, present: presentAggregateColumn(data.column)}
+}
+
+// CountRow counts non-NULL derived field values, returning zero for empty input.
+//
+// Example: expr.CountRow(input)
+func CountRow[S, V any](input RowExpression[S, V]) OrderedAggregate[S, int64] {
+	data := aggregateRowData(input, querycore.CountValues, querycore.NativeNumber, false)
+	return OrderedAggregate[S, int64]{data: rowData[int64]{core: data.core, column: columnCodec(codec.Signed[int64]())}}
+}
+
+// CountDistinctRow counts non-NULL derived field values, returning zero for empty input.
+//
+// Example: expr.CountDistinctRow(input)
+func CountDistinctRow[S, V any](input RowExpression[S, V]) OrderedAggregate[S, int64] {
+	data := aggregateRowData(input, querycore.CountDistinct, querycore.NativeNumber, false)
+	return OrderedAggregate[S, int64]{data: rowData[int64]{core: data.core, column: columnCodec(codec.Signed[int64]())}}
+}
+
+// Preserve a nullable input's custom codec for MIN/MAX and present fallback Params.
+func presentAggregateColumn[V any](c ormcore.Column[value.Nullable[V]]) ormcore.Column[V] {
+	out := ormcore.Column[V]{Text: c.Text, Collatable: c.Collatable, Kind: c.Kind, Sensitive: c.Sensitive, Check: c.Check, Err: c.Err}
+	out.Bind = func(v V) (driver.Value, error) {
+		if c.Bind == nil {
+			return nil, ormcore.Invalid("uninitialized aggregate codec")
+		}
+		return c.Bind(value.Of(v))
+	}
+	out.Clone = func(v V) V {
+		if c.Clone == nil {
+			return v
+		}
+		result, _ := c.Clone(value.Of(v)).Get()
+		return result
+	}
+	out.Scan = func(dst *V) any {
+		return ormcore.ScannerFunc(func(src any) error {
+			if c.Scan == nil || dst == nil {
+				return ormcore.Invalid("uninitialized aggregate codec")
+			}
+			var item value.Nullable[V]
+			scanner, ok := c.Scan(&item).(sql.Scanner)
+			if !ok {
+				return ormcore.Invalid("invalid aggregate scanner")
+			}
+			if err := scanner.Scan(src); err != nil {
+				return err
+			}
+			result, ok := item.Get()
+			if !ok {
+				return ormcore.Invalid("required aggregate fallback is NULL")
+			}
+			*dst = result
+			return nil
+		})
+	}
+	return out
+}

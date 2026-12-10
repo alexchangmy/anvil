@@ -1,0 +1,8 @@
+package invalid
+
+import (
+	j "anvil.test/goway/models/joined"
+	"github.com/alexchangmy/anvil/database/orm"
+)
+
+var _ = orm.ManyToManyOf(j.Parents.Peers, orm.JoinKeys(j.Parents.ID, j.Pivots.ParentID), orm.JoinKeys(j.Parents.ID, j.Targets.ID))

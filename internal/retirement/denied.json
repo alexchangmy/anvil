@@ -1,0 +1,3114 @@
+{
+  "attachments": [
+    {
+      "name": "AddFiles",
+      "replacement": "attachments.AddFilesTo"
+    },
+    {
+      "name": "Collection.Matching",
+      "replacement": "attachments.Matching"
+    },
+    {
+      "name": "DefineMany",
+      "replacement": "attachments.ManyOf with extensions.BindSlot"
+    },
+    {
+      "name": "DefineOne",
+      "replacement": "attachments.OneOf with extensions.BindSlot"
+    },
+    {
+      "name": "ManySlot",
+      "replacement": "attachments.ManyHandle"
+    },
+    {
+      "name": "ManySlot.Add",
+      "replacement": "attachments.ManyHandle.Add"
+    },
+    {
+      "name": "ManySlot.AddFile",
+      "replacement": "attachments.ManyHandle.AddFile"
+    },
+    {
+      "name": "ManySlot.AddIn",
+      "replacement": "attachments.ManyHandle.AddIn"
+    },
+    {
+      "name": "ManySlot.Format",
+      "replacement": "attachments.ManyHandle.Format"
+    },
+    {
+      "name": "ManySlot.From",
+      "replacement": "attachments.ManyHandle.From"
+    },
+    {
+      "name": "ManySlot.PublicURLs",
+      "replacement": "attachments.ManyHandle.PublicURLs"
+    },
+    {
+      "name": "ManySlot.Reorder",
+      "replacement": "attachments.ManyHandle.Reorder"
+    },
+    {
+      "name": "OneSlot",
+      "replacement": "attachments.OneHandle"
+    },
+    {
+      "name": "OneSlot.Format",
+      "replacement": "attachments.OneHandle.Format"
+    },
+    {
+      "name": "OneSlot.From",
+      "replacement": "attachments.OneHandle.From"
+    },
+    {
+      "name": "OneSlot.PublicURL",
+      "replacement": "attachments.OneHandle.PublicURL"
+    },
+    {
+      "name": "MaxUploadBytes",
+      "replacement": "attachments.MaxBufferedBytes"
+    }
+  ],
+  "database/orm": [
+    {
+      "name": "DeclarationSnapshot",
+      "noReplacement": true
+    },
+    {
+      "name": "DeclarationSlot",
+      "noReplacement": true
+    },
+    {
+      "name": "DeclarationOwner",
+      "noReplacement": true
+    },
+    {
+      "name": "AnvilCompareDeclarationSnapshots",
+      "noReplacement": true
+    },
+    {
+      "name": "AnvilExplainDeclarationSnapshots",
+      "noReplacement": true
+    },
+    {
+      "name": "Extension",
+      "replacement": "the bound extension handle’s From(manager).Relation(slot)"
+    },
+    {
+      "name": "LegacyIdentityScope",
+      "replacement": "orm.ModelIdentity.Scope on a validated identity"
+    },
+    {
+      "name": "Predicate.Not",
+      "replacement": "orm.Not(predicate)"
+    },
+    {
+      "name": "Load",
+      "replacement": "orm.LoadFrom(ctx, executor, a query with relations, parents)"
+    },
+    {
+      "name": "LoadMissing",
+      "replacement": "orm.LoadMissingFrom(ctx, executor, a query with relations, parents)"
+    },
+    {
+      "name": "MorphName",
+      "replacement": "model.MorphName"
+    },
+    {
+      "name": "Morphable",
+      "replacement": "model.Morphable"
+    },
+    {
+      "name": "Mutate",
+      "replacement": "a model Mutate<Field> method and a typed input declaration such as orm.InputTextOf"
+    },
+    {
+      "name": "DoesntHave",
+      "replacement": "orm.Not(orm.Has(relation, predicates...))"
+    },
+    {
+      "name": "Query.ForUpdate",
+      "noReplacement": true
+    },
+    {
+      "name": "EnumDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputColumnDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputColumnNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "InputEnumAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputEnumDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputEnumIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputEnumNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputEnumNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "InputIntervalAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputIntervalBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "InputIntervalDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputIntervalEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputIntervalGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "InputIntervalGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "InputIntervalIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputIntervalLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "InputIntervalLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "InputIntervalNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputIntervalNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "InputJSONAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputJSONDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputJSONEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputJSONIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputJSONNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputJSONNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "InputKeyAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputKeyDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputKeyIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputKeyNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputKeyNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "InputNumberBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "InputNumberDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputNumberGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "InputNumberIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputNumberLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "InputNumberLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "InputNumberNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputNumberNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "InputTextBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "InputTextDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputTextEndsWith",
+      "replacement": "orm.EndsWith"
+    },
+    {
+      "name": "InputTextGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "InputTextGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "InputTextIContains",
+      "replacement": "orm.IContains"
+    },
+    {
+      "name": "InputTextIEndsWith",
+      "replacement": "orm.IEndsWith"
+    },
+    {
+      "name": "InputTextILike",
+      "replacement": "orm.ILike"
+    },
+    {
+      "name": "InputTextIStartsWith",
+      "replacement": "orm.IStartsWith"
+    },
+    {
+      "name": "InputTextIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputTextLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "InputTextLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "InputTextNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "InputTextStartsWith",
+      "replacement": "orm.StartsWith"
+    },
+    {
+      "name": "InputTimeAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputTimeBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "InputTimeDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "InputTimeEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputTimeGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "InputTimeGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "InputTimeIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputTimeLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "InputTimeLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "InputTimeNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputTimeNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "KeyColumnEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableEnumAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableEnumDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableEnumIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableEnumNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableInputColumnAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableInputColumnDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableInputColumnEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableInputColumnIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableInputColumnIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableInputColumnNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableInputColumnNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableInputEnumAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableInputEnumDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableInputEnumEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableInputEnumIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableInputEnumIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableInputEnumIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableInputEnumNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableInputEnumNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableInputIntervalAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableInputIntervalBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableInputIntervalDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableInputIntervalEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableInputIntervalGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableInputIntervalGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableInputIntervalIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableInputIntervalIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableInputIntervalIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableInputIntervalLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableInputIntervalLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableInputIntervalNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableInputIntervalNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableInputJSONAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableInputJSONDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableInputJSONEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableInputJSONIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableInputJSONIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableInputJSONIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableInputJSONNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableInputJSONNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableInputNumberAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableInputNumberBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableInputNumberDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableInputNumberEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableInputNumberGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableInputNumberGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableInputNumberIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableInputNumberIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableInputNumberIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableInputNumberLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableInputNumberLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableInputNumberNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableInputNumberNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableInputTextAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableInputTextBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableInputTextDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableInputTextEndsWith",
+      "replacement": "orm.EndsWith"
+    },
+    {
+      "name": "NullableInputTextEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableInputTextGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableInputTextGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableInputTextIContains",
+      "replacement": "orm.IContains"
+    },
+    {
+      "name": "NullableInputTextIEndsWith",
+      "replacement": "orm.IEndsWith"
+    },
+    {
+      "name": "NullableInputTextILike",
+      "replacement": "orm.ILike"
+    },
+    {
+      "name": "NullableInputTextIStartsWith",
+      "replacement": "orm.IStartsWith"
+    },
+    {
+      "name": "NullableInputTextIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableInputTextIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableInputTextIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableInputTextLike",
+      "replacement": "orm.Like"
+    },
+    {
+      "name": "NullableInputTextLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableInputTextLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableInputTextNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableInputTextNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableInputTextStartsWith",
+      "replacement": "orm.StartsWith"
+    },
+    {
+      "name": "NullableInputTimeAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableInputTimeBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableInputTimeDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableInputTimeEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableInputTimeGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableInputTimeGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableInputTimeIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableInputTimeIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableInputTimeIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableInputTimeLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableInputTimeLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableInputTimeNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableInputTimeNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableNumberBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableNumberIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableNumberLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableNumberLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableNumberNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableNumberNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableTextBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableTextGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableTextGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableTextLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableTextLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableTextNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableTimeBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableTimeEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableTimeIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableTimeNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableTimeNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NumberKeyDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NumberKeyIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NumberKeyNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NumberKeyNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "TextBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "TextGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "TextLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "TextLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "TimeNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "TimeNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "AuditEncryptedField",
+      "replacement": "orm.AuditField"
+    },
+    {
+      "name": "AuditNullableEncryptedField",
+      "replacement": "orm.AuditField"
+    },
+    {
+      "name": "AuditReadEncrypted",
+      "replacement": "orm.AuditRead"
+    },
+    {
+      "name": "AuditReadNullableEncrypted",
+      "replacement": "orm.AuditReadNullable"
+    },
+    {
+      "name": "ColumnAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "ColumnAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "ColumnDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "ColumnEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "ColumnExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "ColumnIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "ColumnNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "ColumnNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "ColumnSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "EncryptedAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "EncryptedChangeOf",
+      "replacement": "orm.ChangeOf"
+    },
+    {
+      "name": "EncryptedExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "EncryptedSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "EnumAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "EnumAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "EnumEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "EnumExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "EnumIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "EnumNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "EnumNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "EnumSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "ExpressionColumn",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputColumnAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputColumnAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputColumnEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputColumnExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputColumnIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "InputColumnNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputColumnSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InputEnumAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputEnumEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputEnumExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputEnumSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InputIntervalAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputIntervalExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputIntervalSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InputJSONAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputJSONContainedBy",
+      "replacement": "orm.ContainedByDocument"
+    },
+    {
+      "name": "InputJSONContains",
+      "replacement": "orm.ContainsDocument"
+    },
+    {
+      "name": "InputJSONExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputJSONIsJSONNull",
+      "replacement": "orm.IsJSONNull"
+    },
+    {
+      "name": "InputJSONSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InputKeyAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputKeyEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputKeyExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputKeySet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InputNumberAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputNumberAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputNumberEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputNumberExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputNumberGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "InputNumberSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InputTextAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputTextAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "InputTextContains",
+      "replacement": "orm.Contains"
+    },
+    {
+      "name": "InputTextEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "InputTextExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputTextLike",
+      "replacement": "orm.Like"
+    },
+    {
+      "name": "InputTextNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "InputTextSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InputTimeAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "InputTimeExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "InputTimeSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "InsertTarget",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "IntervalAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "IntervalAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "IntervalBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "IntervalDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "IntervalEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "IntervalExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "IntervalGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "IntervalGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "IntervalIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "IntervalLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "IntervalLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "IntervalNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "IntervalNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "IntervalSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "JSONAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "JSONAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "JSONContainedBy",
+      "replacement": "orm.ContainedByDocument"
+    },
+    {
+      "name": "JSONContains",
+      "replacement": "orm.ContainsDocument"
+    },
+    {
+      "name": "JSONDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "JSONEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "JSONExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "JSONIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "JSONIsJSONNull",
+      "replacement": "orm.IsJSONNull"
+    },
+    {
+      "name": "JSONNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "JSONNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "JSONSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "KeyAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "KeyColumn",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "KeyColumnNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "KeyDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "KeyEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "KeyExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "KeyIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "KeyNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "KeyNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "KeySet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableColumnAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableColumnAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableColumnDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableColumnEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableColumnExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableColumnIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableColumnIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableColumnIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableColumnNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableColumnNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableColumnSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableColumnSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableEncryptedAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableEncryptedChangeOf",
+      "replacement": "orm.NullableChangeOf"
+    },
+    {
+      "name": "NullableEncryptedExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableEncryptedIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableEncryptedIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableEncryptedSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableEncryptedSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableEnumAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableEnumEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableEnumExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableEnumIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableEnumIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableEnumNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableEnumSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableEnumSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableInputColumnAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableInputColumnExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableInputColumnIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableInputColumnSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableInputColumnSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableInputEnumAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableInputEnumExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableInputEnumSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableInputEnumSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableInputIntervalAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableInputIntervalExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableInputIntervalSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableInputIntervalSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableInputJSONAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableInputJSONContainedBy",
+      "replacement": "orm.ContainedByDocument"
+    },
+    {
+      "name": "NullableInputJSONContains",
+      "replacement": "orm.ContainsDocument"
+    },
+    {
+      "name": "NullableInputJSONExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableInputJSONIsJSONNull",
+      "replacement": "orm.IsJSONNull"
+    },
+    {
+      "name": "NullableInputJSONSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableInputJSONSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableInputNumberAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableInputNumberExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableInputNumberSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableInputNumberSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableInputTextAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableInputTextContains",
+      "replacement": "orm.Contains"
+    },
+    {
+      "name": "NullableInputTextExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableInputTextSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableInputTextSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableInputTimeAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableInputTimeExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableInputTimeSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableInputTimeSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableIntervalAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableIntervalAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableIntervalBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NullableIntervalDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableIntervalEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableIntervalExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableIntervalGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableIntervalGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableIntervalIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableIntervalIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableIntervalIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableIntervalLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableIntervalLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableIntervalNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableIntervalNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableIntervalSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableIntervalSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableJSONAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableJSONAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableJSONContainedBy",
+      "replacement": "orm.ContainedByDocument"
+    },
+    {
+      "name": "NullableJSONContains",
+      "replacement": "orm.ContainsDocument"
+    },
+    {
+      "name": "NullableJSONDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableJSONEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableJSONExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableJSONIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableJSONIsJSONNull",
+      "replacement": "orm.IsJSONNull"
+    },
+    {
+      "name": "NullableJSONIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableJSONIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableJSONNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableJSONNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NullableJSONSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableJSONSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableNumberAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableNumberAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableNumberDecrement",
+      "replacement": "orm.Decrement"
+    },
+    {
+      "name": "NullableNumberDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableNumberEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableNumberExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableNumberGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableNumberGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableNumberIncrement",
+      "replacement": "orm.Increment"
+    },
+    {
+      "name": "NullableNumberIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableNumberIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableNumberSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableNumberSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableTextAdapter",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "NullableTextAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableTextContains",
+      "replacement": "orm.Contains"
+    },
+    {
+      "name": "NullableTextDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableTextEndsWith",
+      "replacement": "orm.EndsWith"
+    },
+    {
+      "name": "NullableTextEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NullableTextExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableTextIContains",
+      "replacement": "orm.IContains"
+    },
+    {
+      "name": "NullableTextIEndsWith",
+      "replacement": "orm.IEndsWith"
+    },
+    {
+      "name": "NullableTextILike",
+      "replacement": "orm.ILike"
+    },
+    {
+      "name": "NullableTextIStartsWith",
+      "replacement": "orm.IStartsWith"
+    },
+    {
+      "name": "NullableTextIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NullableTextIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableTextIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableTextLike",
+      "replacement": "orm.Like"
+    },
+    {
+      "name": "NullableTextNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NullableTextSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableTextSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NullableTextStartsWith",
+      "replacement": "orm.StartsWith"
+    },
+    {
+      "name": "NullableTimeAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NullableTimeDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NullableTimeExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NullableTimeGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NullableTimeGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NullableTimeIsNotNull",
+      "replacement": "orm.IsNotNull"
+    },
+    {
+      "name": "NullableTimeIsNull",
+      "replacement": "orm.IsNull"
+    },
+    {
+      "name": "NullableTimeLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NullableTimeLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NullableTimeSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NullableTimeSetNull",
+      "replacement": "orm.SetNull"
+    },
+    {
+      "name": "NumberAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NumberBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NumberDecrement",
+      "replacement": "orm.Decrement"
+    },
+    {
+      "name": "NumberDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "NumberEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NumberExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NumberGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NumberGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NumberIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "NumberIncrement",
+      "replacement": "orm.Increment"
+    },
+    {
+      "name": "NumberKeyAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "NumberKeyBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "NumberKeyEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "NumberKeyExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "NumberKeyGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "NumberKeyGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "NumberKeyLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NumberKeyLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NumberKeySet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "NumberLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "NumberLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "NumberNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "NumberNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "NumberSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "OrderedExpressionColumn",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "TextAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "TextContains",
+      "replacement": "orm.Contains"
+    },
+    {
+      "name": "TextDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "TextEndsWith",
+      "replacement": "orm.EndsWith"
+    },
+    {
+      "name": "TextEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "TextExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "TextExpressionColumn",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "TextGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "TextIContains",
+      "replacement": "orm.IContains"
+    },
+    {
+      "name": "TextIEndsWith",
+      "replacement": "orm.IEndsWith"
+    },
+    {
+      "name": "TextILike",
+      "replacement": "orm.ILike"
+    },
+    {
+      "name": "TextIStartsWith",
+      "replacement": "orm.IStartsWith"
+    },
+    {
+      "name": "TextIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "TextLike",
+      "replacement": "orm.Like"
+    },
+    {
+      "name": "TextNe",
+      "replacement": "orm.Ne"
+    },
+    {
+      "name": "TextNotIn",
+      "replacement": "orm.NotIn"
+    },
+    {
+      "name": "TextSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "TextStartsWith",
+      "replacement": "orm.StartsWith"
+    },
+    {
+      "name": "TimeAsc",
+      "replacement": "orm.Asc"
+    },
+    {
+      "name": "TimeBetween",
+      "replacement": "orm.Between"
+    },
+    {
+      "name": "TimeDesc",
+      "replacement": "orm.Desc"
+    },
+    {
+      "name": "TimeEq",
+      "replacement": "orm.Eq"
+    },
+    {
+      "name": "TimeExpr",
+      "replacement": "pass the column directly; there is no wrapper"
+    },
+    {
+      "name": "TimeGt",
+      "replacement": "orm.Gt"
+    },
+    {
+      "name": "TimeGte",
+      "replacement": "orm.Gte"
+    },
+    {
+      "name": "TimeIn",
+      "replacement": "orm.In"
+    },
+    {
+      "name": "TimeLt",
+      "replacement": "orm.Lt"
+    },
+    {
+      "name": "TimeLte",
+      "replacement": "orm.Lte"
+    },
+    {
+      "name": "TimeSet",
+      "replacement": "orm.Set or orm.SetIfPresent"
+    },
+    {
+      "name": "UpdateTarget",
+      "replacement": "pass the column directly; there is no adapter"
+    },
+    {
+      "name": "AnvilColumn",
+      "noReplacement": true
+    }
+  ],
+  "database/prune": [
+    {
+      "name": "Model",
+      "replacement": "prune.ORMModel or prune.ORMSoftModel"
+    }
+  ],
+  "extensions": [
+    {
+      "name": "DefineOwner",
+      "replacement": "extensions.DefineORMOwner with the generated identity and OwnerOptions"
+    },
+    {
+      "name": "DefineOwnerWith",
+      "replacement": "extensions.DefineORMOwner with explicit OwnerOptions"
+    },
+    {
+      "name": "Owner.QueryScope",
+      "replacement": "extensions.ORMIdentity(owner).Scope(keys...)"
+    },
+    {
+      "name": "Scope",
+      "replacement": "extensions.ORMIdentity(owner).Scope"
+    },
+    {
+      "name": "Owner.ModelName",
+      "replacement": "extensions.ORMIdentity(owner).ModelName"
+    },
+    {
+      "name": "Owner.Reference",
+      "replacement": "extensions.ORMIdentity(owner).Reference"
+    },
+    {
+      "name": "Owner.Active",
+      "replacement": "extensions.Owner.ActiveSubjects (discard the ordered-key result when unused)"
+    }
+  ],
+  "http/modelbinding": [
+    {
+      "name": "ByField",
+      "replacement": "modelbinding.ByColumn"
+    },
+    {
+      "name": "Through",
+      "replacement": "modelbinding.ThroughRelation"
+    },
+    {
+      "name": "ThroughSelected",
+      "replacement": "modelbinding.ThroughSelectedRelation"
+    },
+    {
+      "name": "Endpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "Endpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "Endpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "Endpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "Endpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithMiddleware",
+      "noReplacement": true
+    }
+  ],
+  "metadata": [
+    {
+      "name": "DefineValue",
+      "replacement": "metadata.ValueOf with extensions.BindSlot"
+    },
+    {
+      "name": "Key.Matching",
+      "replacement": "metadata.Matching"
+    },
+    {
+      "name": "ValueSlot",
+      "replacement": "metadata.ValueHandle"
+    },
+    {
+      "name": "ValueSlot.Describe",
+      "replacement": "metadata.ValueHandle.Describe"
+    },
+    {
+      "name": "ValueSlot.Forget",
+      "replacement": "metadata.ValueHandle.Forget"
+    },
+    {
+      "name": "ValueSlot.ForgetIn",
+      "replacement": "metadata.ValueHandle.ForgetIn"
+    },
+    {
+      "name": "ValueSlot.Format",
+      "replacement": "metadata.ValueHandle.Format"
+    },
+    {
+      "name": "ValueSlot.From",
+      "replacement": "metadata.ValueHandle.From"
+    },
+    {
+      "name": "ValueSlot.Key",
+      "replacement": "metadata.Define for a standalone key; a bound handle retains its descriptor privately"
+    },
+    {
+      "name": "ValueSlot.Name",
+      "replacement": "metadata.ValueHandle.Name"
+    },
+    {
+      "name": "ValueSlot.Registration",
+      "replacement": "metadata.ValueHandle.Registration"
+    },
+    {
+      "name": "ValueSlot.Save",
+      "replacement": "metadata.ValueHandle.Save"
+    },
+    {
+      "name": "ValueSlot.SaveIn",
+      "replacement": "metadata.ValueHandle.SaveIn"
+    },
+    {
+      "name": "ValueSlot.Validate",
+      "replacement": "metadata.ValueHandle.Validate"
+    }
+  ],
+  "testkit/factory": [
+    {
+      "name": "Model",
+      "replacement": "factory.Define with a typed table and assignments"
+    },
+    {
+      "name": "New",
+      "replacement": "factory.Define"
+    }
+  ],
+  "translations": [
+    {
+      "name": "DefineText",
+      "replacement": "translations.TextOf with extensions.BindSlot"
+    },
+    {
+      "name": "Field.Matching",
+      "replacement": "translations.Matching"
+    },
+    {
+      "name": "TextSlot",
+      "replacement": "translations.TextHandle"
+    },
+    {
+      "name": "TextSlot.Clear",
+      "replacement": "translations.TextHandle.Clear"
+    },
+    {
+      "name": "TextSlot.ClearIn",
+      "replacement": "translations.TextHandle.ClearIn"
+    },
+    {
+      "name": "TextSlot.Describe",
+      "replacement": "translations.TextHandle.Describe"
+    },
+    {
+      "name": "TextSlot.Field",
+      "replacement": "translations.Define for a standalone field; a bound handle retains its descriptor privately"
+    },
+    {
+      "name": "TextSlot.Forget",
+      "replacement": "translations.TextHandle.Forget"
+    },
+    {
+      "name": "TextSlot.ForgetIn",
+      "replacement": "translations.TextHandle.ForgetIn"
+    },
+    {
+      "name": "TextSlot.Format",
+      "replacement": "translations.TextHandle.Format"
+    },
+    {
+      "name": "TextSlot.From",
+      "replacement": "translations.TextHandle.From"
+    },
+    {
+      "name": "TextSlot.MergeRule",
+      "replacement": "translations.TextHandle.MergeRule"
+    },
+    {
+      "name": "TextSlot.Name",
+      "replacement": "translations.TextHandle.Name"
+    },
+    {
+      "name": "TextSlot.Options",
+      "replacement": "translations.TextHandle.Options"
+    },
+    {
+      "name": "TextSlot.Registration",
+      "replacement": "translations.TextHandle.Registration"
+    },
+    {
+      "name": "TextSlot.Rule",
+      "replacement": "translations.TextHandle.Rule"
+    },
+    {
+      "name": "TextSlot.Save",
+      "replacement": "translations.TextHandle.Save"
+    },
+    {
+      "name": "TextSlot.SaveIn",
+      "replacement": "translations.TextHandle.SaveIn"
+    },
+    {
+      "name": "TextSlot.Sync",
+      "replacement": "translations.TextHandle.Sync"
+    },
+    {
+      "name": "TextSlot.SyncIn",
+      "replacement": "translations.TextHandle.SyncIn"
+    },
+    {
+      "name": "TextSlot.Validate",
+      "replacement": "translations.TextHandle.Validate"
+    }
+  ],
+  "database/orm/rows": [
+    {
+      "name": "Count",
+      "replacement": "rows.Read(query).Count(ctx, executor)"
+    },
+    {
+      "name": "Compile",
+      "replacement": "rows.CompileRead"
+    },
+    {
+      "name": "Preflight",
+      "replacement": "rows.PreflightRead"
+    },
+    {
+      "name": "Each",
+      "replacement": "rows.EachRead"
+    },
+    {
+      "name": "Query.All",
+      "replacement": "rows.Read(query).All"
+    },
+    {
+      "name": "RecordRead.All",
+      "replacement": "rows.ReadRecord(record).All"
+    },
+    {
+      "name": "SetQuery.All",
+      "replacement": "rows.ReadSet(set).All"
+    },
+    {
+      "name": "ValueSetQuery.All",
+      "replacement": "rows.ReadValues(values).All"
+    },
+    {
+      "name": "ValueCursorQuery.Key",
+      "replacement": "expr.Group on the cursor’s Value() expression"
+    },
+    {
+      "name": "Paginate",
+      "replacement": "rows.Read(query).Paginate"
+    },
+    {
+      "name": "SimplePaginate",
+      "replacement": "rows.Read(query).SimplePaginate"
+    },
+    {
+      "name": "Query.OrderBy",
+      "replacement": "rows.OrderBy(query, orders...)"
+    },
+    {
+      "name": "ExplainLocked",
+      "replacement": "rows.ExplainTransaction"
+    },
+    {
+      "name": "ExplainAnalyzeLocked",
+      "replacement": "rows.ExplainAnalyzeTransaction"
+    },
+    {
+      "name": "ScalarQuery",
+      "replacement": "expr.AsSelected(rows.ScalarRowQuery(...))"
+    },
+    {
+      "name": "ScalarNullableQuery",
+      "replacement": "expr.AsSelected(rows.ScalarNullableRowQuery(...))"
+    },
+    {
+      "name": "CorrelatedScalarQuery",
+      "replacement": "expr.AsSelected(rows.CorrelatedScalarRowQuery(...))"
+    },
+    {
+      "name": "CorrelatedScalarNullableQuery",
+      "replacement": "expr.AsSelected(rows.CorrelatedScalarNullableRowQuery(...))"
+    },
+    {
+      "name": "TransactionScalarQuery",
+      "replacement": "expr.AsSelected(rows.TransactionScalarRowQuery(...))"
+    },
+    {
+      "name": "TransactionScalarNullableQuery",
+      "replacement": "expr.AsSelected(rows.TransactionScalarNullableRowQuery(...))"
+    },
+    {
+      "name": "TransactionCorrelatedScalarQuery",
+      "replacement": "expr.AsSelected(rows.TransactionCorrelatedScalarRowQuery(...))"
+    },
+    {
+      "name": "TransactionCorrelatedScalarNullableQuery",
+      "replacement": "expr.AsSelected(rows.TransactionCorrelatedScalarNullableRowQuery(...))"
+    }
+  ],
+  "database/orm/expr": [
+    {
+      "name": "Select",
+      "replacement": "expr.AsSelected(row); expr.AsSelected(aggregate)"
+    },
+    {
+      "name": "JSONKind",
+      "replacement": "database.JSONKind"
+    },
+    {
+      "name": "JSONObject",
+      "replacement": "database.JSONObject"
+    },
+    {
+      "name": "JSONArray",
+      "replacement": "database.JSONArray"
+    },
+    {
+      "name": "JSONString",
+      "replacement": "database.JSONString"
+    },
+    {
+      "name": "JSONNumber",
+      "replacement": "database.JSONNumber"
+    },
+    {
+      "name": "JSONBoolean",
+      "replacement": "database.JSONBoolean"
+    },
+    {
+      "name": "JSONNull",
+      "replacement": "database.JSONNull"
+    },
+    {
+      "name": "JSONPath.Kind",
+      "replacement": "expr.JSONTypeNullable on the path’s JSON() expression"
+    },
+    {
+      "name": "JSONPath.Length",
+      "replacement": "expr.JSONLengthNullable on the path’s JSON() expression"
+    },
+    {
+      "name": "JSONPath.Exists",
+      "replacement": "expr.IsNotNull on the path’s JSON() expression"
+    },
+    {
+      "name": "JSONPath.IsMissing",
+      "replacement": "expr.IsNull on the path’s JSON() expression"
+    },
+    {
+      "name": "JSONPath.IsJSONNull",
+      "replacement": "expr.JSONTypeNullable on the path’s JSON() expression compared with database.JSONNull"
+    },
+    {
+      "name": "JSONPath.Contains",
+      "replacement": "expr.JSONContainsNullable on the path’s JSON() expression and operand"
+    },
+    {
+      "name": "JSONOrderedScalar",
+      "replacement": "expr.OrderNullableRow(expr.JSONScalar(path, codec))"
+    },
+    {
+      "name": "NullFor",
+      "replacement": "expr.ParamOf(expr.NullableRow(v), value.Null[T]())"
+    }
+  ],
+  "datatable": [
+    {
+      "name": "RouteOption",
+      "replacement": "datatable.ReadOption from datatable.ReadAccess and datatable.ExportOption from datatable.ExportAccess; each takes an http.AccessRule"
+    },
+    {
+      "name": "Config.DownloadTimeout",
+      "replacement": "datatable.Manager.DownloadTimeout (including a nil manager)"
+    },
+    {
+      "name": "Cell.FormatWith",
+      "noReplacement": true
+    },
+    {
+      "name": "DefineColumn",
+      "replacement": "datatable.Column; use datatable.Text, datatable.Number or another typed constructor for a direct model column"
+    }
+  ],
+  "model": [
+    {
+      "name": "NewID",
+      "replacement": "model.NewIDAt"
+    }
+  ],
+  "jobs": [
+    {
+      "name": "LegacyEnvelope",
+      "replacement": "jobs.CurrentEnvelopeVersion; format 3 only (convert retained formats 1/2 before activation)"
+    },
+    {
+      "name": "DefaultOverlapOptions",
+      "noReplacement": true
+    }
+  ],
+  "http": [
+    {
+      "name": "Endpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "RequireAuthentication",
+      "replacement": "http.BindGuard once, then http.Authenticated(endpoint, binding, rule)"
+    },
+    {
+      "name": "RequireRouteAuthentication",
+      "replacement": "http.BindGuard once, then http.RouteAuthenticated(route, binding, rule)"
+    },
+    {
+      "name": "OptionalAuthentication",
+      "replacement": "http.BindGuard once, then http.OptionallyAuthenticated(endpoint, binding)"
+    },
+    {
+      "name": "OptionalRouteAuthentication",
+      "replacement": "http.BindGuard once, then http.RouteOptionallyAuthenticated(route, binding)"
+    },
+    {
+      "name": "GuardOption",
+      "replacement": "http.AccessRule for the access rule of http.Authenticated (http.AllOf, http.AnyOf or the guard binding's AnyActor method); http.ActorOption for http.ConfigureAuthenticated"
+    },
+    {
+      "name": "Endpoint.WithScopes",
+      "replacement": "http.Authenticated(endpoint, binding, http.AllOf(http.Scopes(scopes)))"
+    },
+    {
+      "name": "Endpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "Endpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "Endpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "OptionalAuthenticationEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "OptionalAuthenticationEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "OptionalAuthenticationEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "OptionalAuthenticationEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "OptionalAuthenticationEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedAuthenticatedEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedAuthenticatedEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedAuthenticatedEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedAuthenticatedEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "SignedAuthenticatedEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "TicketEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "TicketEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "TicketEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "TicketEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "TicketEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "IdempotentEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithBodyValidation",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedIdempotentEndpoint.WithMiddleware",
+      "noReplacement": true
+    },
+    {
+      "name": "CSPReportSample",
+      "noReplacement": true
+    },
+    {
+      "name": "CSPSHA384",
+      "noReplacement": true
+    },
+    {
+      "name": "CSPSHA512",
+      "noReplacement": true
+    },
+    {
+      "name": "CSPUnsafeEval",
+      "noReplacement": true
+    },
+    {
+      "name": "CSPUnsafeHashes",
+      "noReplacement": true
+    },
+    {
+      "name": "Events.WithConfig",
+      "noReplacement": true
+    },
+    {
+      "name": "FloatCookie",
+      "noReplacement": true
+    },
+    {
+      "name": "OriginPattern.Wildcard",
+      "noReplacement": true
+    }
+  ],
+  "validation": [
+    {
+      "name": "Field.Rules",
+      "noReplacement": true
+    },
+    {
+      "name": "Rule.Check",
+      "noReplacement": true
+    },
+    {
+      "name": "AfterField",
+      "noReplacement": true
+    },
+    {
+      "name": "AfterOrEqualNow",
+      "noReplacement": true
+    },
+    {
+      "name": "BeforeOrEqualField",
+      "noReplacement": true
+    }
+  ],
+  "http/pagination": [
+    {
+      "name": "AuthenticatedNumberedEndpoint.WithScopes",
+      "replacement": "pagination.Authenticated(endpoint, binding, http.AllOf(http.Scopes(scopes)))"
+    },
+    {
+      "name": "AuthenticatedNumberedEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedNumberedEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedSimpleEndpoint.WithScopes",
+      "replacement": "pagination.Authenticated(endpoint, binding, http.AllOf(http.Scopes(scopes)))"
+    },
+    {
+      "name": "AuthenticatedSimpleEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedSimpleEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedCursorEndpoint.WithScopes",
+      "replacement": "pagination.Authenticated(endpoint, binding, http.AllOf(http.Scopes(scopes)))"
+    },
+    {
+      "name": "AuthenticatedCursorEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "AuthenticatedCursorEndpoint.WithAuthorization",
+      "noReplacement": true
+    },
+    {
+      "name": "authenticatedPageEndpoint.WithScopes",
+      "noReplacement": true
+    },
+    {
+      "name": "authenticatedPageEndpoint.WithPermissions",
+      "noReplacement": true
+    },
+    {
+      "name": "authenticatedPageEndpoint.WithAuthorization",
+      "noReplacement": true
+    }
+  ],
+  "application": [
+    {
+      "name": "WithErrorReporter",
+      "noReplacement": true
+    },
+    {
+      "name": "WithLogHandler",
+      "noReplacement": true
+    },
+    {
+      "name": "WithTraceBatchExporter",
+      "noReplacement": true
+    },
+    {
+      "name": "WithTraceExporter",
+      "noReplacement": true
+    }
+  ],
+  "audit": [
+    {
+      "name": "ParseModelID",
+      "noReplacement": true
+    }
+  ],
+  "deployment": [
+    {
+      "name": "Bindings.DeploymentSHA256",
+      "noReplacement": true
+    }
+  ],
+  "imaging": [
+    {
+      "name": "Format.CanDecode",
+      "noReplacement": true
+    }
+  ],
+  "redis": [
+    {
+      "name": "JobKeys",
+      "noReplacement": true
+    },
+    {
+      "name": "WebSocketBackend.WebSocketAppend",
+      "replacement": "redis.WebSocketBackend.WebSocketPublish"
+    }
+  ],
+  "redis/data": [
+    {
+      "name": "AllScores",
+      "noReplacement": true
+    }
+  ],
+  "redis/raw": [
+    {
+      "name": "DecodeBytes",
+      "noReplacement": true
+    }
+  ],
+  "schedule": [
+    {
+      "name": "Weekends",
+      "noReplacement": true
+    }
+  ],
+  "storage": [
+    {
+      "name": "DeletePrefixOptions",
+      "noReplacement": true
+    },
+    {
+      "name": "DeletePrefixResult",
+      "noReplacement": true
+    },
+    {
+      "name": "Disk.DeletePrefix",
+      "noReplacement": true
+    }
+  ],
+  "typescript": [
+    {
+      "name": "Options.React",
+      "noReplacement": true
+    },
+    {
+      "name": "Options.Vue",
+      "noReplacement": true
+    }
+  ],
+  "database/query": [
+    {
+      "name": "package",
+      "replacement": "database/orm declarations and reads; orm/expr expressions; orm/rows projections, sets and CTEs"
+    },
+    {
+      "name": "PageRequest",
+      "replacement": "orm.PageRequest"
+    },
+    {
+      "name": "Page",
+      "replacement": "orm.PageResult"
+    },
+    {
+      "name": "SimplePage",
+      "replacement": "orm.SimplePage"
+    },
+    {
+      "name": "CursorRequest",
+      "replacement": "orm.CursorRequest"
+    },
+    {
+      "name": "CursorPage",
+      "replacement": "orm.CursorPage"
+    },
+    {
+      "name": "Cursor",
+      "replacement": "orm.Cursor"
+    },
+    {
+      "name": "ParseCursor",
+      "replacement": "orm.ParseCursor"
+    },
+    {
+      "name": "CursorInputError",
+      "replacement": "orm.CursorInputError"
+    },
+    {
+      "name": "Plan",
+      "replacement": "orm.Plan"
+    },
+    {
+      "name": "PlanNode",
+      "replacement": "orm.PlanNode"
+    },
+    {
+      "name": "Statement",
+      "replacement": "orm.Statement"
+    },
+    {
+      "name": "WriteError",
+      "replacement": "orm.WriteError"
+    },
+    {
+      "name": "RelationLimits",
+      "replacement": "orm.RelationLimits"
+    },
+    {
+      "name": "DefaultRelationLimits",
+      "replacement": "orm.DefaultRelationLimits"
+    },
+    {
+      "name": "MaxExpressionDepth",
+      "replacement": "orm.MaxExpressionDepth"
+    },
+    {
+      "name": "MaxExpressionNodes",
+      "replacement": "orm.MaxExpressionNodes"
+    },
+    {
+      "name": "MaxParameters",
+      "replacement": "orm.MaxParameters"
+    },
+    {
+      "name": "MaxMembershipValues",
+      "replacement": "orm.MaxMembershipValues"
+    },
+    {
+      "name": "MaxScalarSQLBytes",
+      "replacement": "orm.MaxScalarSQLBytes"
+    },
+    {
+      "name": "MaxPageSize",
+      "replacement": "orm.MaxPageSize"
+    },
+    {
+      "name": "MaxCursorBytes",
+      "replacement": "orm.MaxCursorBytes"
+    },
+    {
+      "name": "MaxCursorFields",
+      "replacement": "orm.MaxCursorFields"
+    },
+    {
+      "name": "MaxInsertRows",
+      "replacement": "orm.MaxInsertRows"
+    },
+    {
+      "name": "MaxPerModelWriteRows",
+      "replacement": "orm.MaxPerModelWriteRows"
+    },
+    {
+      "name": "MaxRelationWriteRows",
+      "replacement": "orm.MaxRelationWriteRows"
+    },
+    {
+      "name": "MaxIdentityBatch",
+      "replacement": "orm.MaxIdentityBatch"
+    },
+    {
+      "name": "MaxChunkSize",
+      "replacement": "orm.MaxChunkSize"
+    },
+    {
+      "name": "DefaultChunkSize",
+      "replacement": "orm.DefaultChunkSize"
+    },
+    {
+      "name": "JSONKind",
+      "replacement": "database.JSONKind"
+    },
+    {
+      "name": "JSONNull",
+      "replacement": "database.JSONNull"
+    },
+    {
+      "name": "JSONBoolean",
+      "replacement": "database.JSONBoolean"
+    },
+    {
+      "name": "JSONNumber",
+      "replacement": "database.JSONNumber"
+    },
+    {
+      "name": "JSONString",
+      "replacement": "database.JSONString"
+    },
+    {
+      "name": "JSONArray",
+      "replacement": "database.JSONArray"
+    },
+    {
+      "name": "JSONObject",
+      "replacement": "database.JSONObject"
+    },
+    {
+      "name": "MorphName",
+      "replacement": "model.MorphName"
+    },
+    {
+      "name": "Morphable",
+      "replacement": "model.Morphable"
+    },
+    {
+      "name": "DateUnit",
+      "replacement": "expr.DateUnit"
+    },
+    {
+      "name": "TimestampUnit",
+      "replacement": "expr.TimestampUnit"
+    },
+    {
+      "name": "TimeZone",
+      "replacement": "expr.TimeZone"
+    },
+    {
+      "name": "LocalResolution",
+      "replacement": "expr.LocalResolution"
+    },
+    {
+      "name": "GeographicPoint",
+      "replacement": "expr.GeographicPoint"
+    },
+    {
+      "name": "MaxPlanBytes",
+      "noReplacement": true
+    },
+    {
+      "name": "MaxPlanNodes",
+      "noReplacement": true
+    },
+    {
+      "name": "MaxPlanDepth",
+      "noReplacement": true
+    },
+    {
+      "name": "MaxLifecycleDepth",
+      "noReplacement": true
+    },
+    {
+      "name": "ModelField",
+      "replacement": "rows.Field and typed projection columns"
+    },
+    {
+      "name": "RecordField",
+      "replacement": "rows.Field and typed projection columns"
+    },
+    {
+      "name": "ConflictValueField",
+      "replacement": "orm conflict expressions and typed assignments"
+    },
+    {
+      "name": "ModelValueField",
+      "replacement": "orm conflict expressions and typed assignments"
+    },
+    {
+      "name": "ModelScope",
+      "replacement": "rows.As or rows.Scope"
+    },
+    {
+      "name": "RecordScope",
+      "replacement": "rows.As or rows.Scope"
+    },
+    {
+      "name": "NullableModelScope",
+      "replacement": "outer-join nullable row scopes"
+    },
+    {
+      "name": "NullableRecordScope",
+      "replacement": "outer-join nullable row scopes"
+    }
+  ],
+  "infrastructure": [
+    {
+      "name": "RealtimeConnectionSettingsClusterConfigKeySet.ExcludeRemoteConnections",
+      "noReplacement": true
+    }
+  ],
+  "websocket": [
+    {
+      "name": "ClusterBackend.WebSocketAppend",
+      "replacement": "websocket.ClusterBackend.WebSocketPublish"
+    },
+    {
+      "name": "ClusterConfig.ExcludeRemoteConnections",
+      "noReplacement": true
+    }
+  ],
+  "websocket/plain": [
+    {
+      "name": "Conn.SetDeadline",
+      "replacement": "plain.Conn.ExpireAfter"
+    }
+  ]
+}

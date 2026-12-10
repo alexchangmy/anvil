@@ -1,0 +1,24 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "UPDATE \"anvil_countries\" SET \"name\" = $1, \"updated_at\" = $2 WHERE (\"anvil_countries\".\"iso2\" = $3) RETURNING \"anvil_countries\".\"iso2\", \"anvil_countries\".\"iso3\", \"anvil_countries\".\"iso_numeric\", \"anvil_countries\".\"name\", \"anvil_countries\".\"official_name\", \"anvil_countries\".\"capital\", \"anvil_countries\".\"region\", \"anvil_countries\".\"subregion\", \"anvil_countries\".\"currencies\", \"anvil_countries\".\"primary_currency_code\", \"anvil_countries\".\"calling_code\", \"anvil_countries\".\"calling_root\", \"anvil_countries\".\"calling_suffixes\", \"anvil_countries\".\"tlds\", \"anvil_countries\".\"timezones\", \"anvil_countries\".\"latitude\", \"anvil_countries\".\"longitude\", \"anvil_countries\".\"independent\", \"anvil_countries\".\"un_member\", \"anvil_countries\".\"flag_emoji\", \"anvil_countries\".\"status\", \"anvil_countries\".\"conversion_rate\", \"anvil_countries\".\"is_default\", \"anvil_countries\".\"reference_version\", \"anvil_countries\".\"created_at\", \"anvil_countries\".\"updated_at\"",
+      "Args": [
+        "updated",
+        "2026-10-24T00:00:00Z",
+        "MY"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "5231c3afa5af2225c01565f75a6f31485a1720ab4fb6183be6a7e2d3ddc0639e"
+}

@@ -1,0 +1,130 @@
+name: Set up Anvil verification
+description: Install the root Go toolchain and the tools and services needed by each gate.
+inputs:
+  profile:
+    description: Required gate profile (verify, backends, or security).
+    required: true
+  cache-shard:
+    description: Optional shard identifier for an independent build cache.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Validate profile
+      shell: bash
+      env:
+        ANVIL_SETUP_PROFILE: ${{ inputs.profile }}
+      run: |
+        case "$ANVIL_SETUP_PROFILE" in
+          verify|backends|security) ;;
+          *) echo 'Unknown Anvil setup profile' >&2; exit 1 ;;
+        esac
+    - name: Free runner disk for race builds
+      # A core-package change rebuilds every race-instrumented test binary on top
+      # of the restored cache, which can exhaust the macOS runner's disk.
+      if: ${{ runner.os == 'macOS' && inputs.profile == 'backends' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        df -h / | tail -1
+        sudo rm -rf "$HOME/Library/Android" /Users/runner/hostedtoolcache/CodeQL /Users/runner/hostedtoolcache/Ruby /Users/runner/hostedtoolcache/PyPy
+        current="$(cd "$(xcode-select -p)/../.." && pwd -P)"
+        for app in /Applications/Xcode*.app; do
+          [ -L "$app" ] && continue
+          [ "$(cd "$app" && pwd -P)" = "$current" ] && continue
+          sudo rm -rf "$app"
+        done
+        xcrun --find clang >/dev/null
+        df -h / | tail -1
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      env:
+        GOTOOLCHAIN: auto
+      with:
+        go-version-file: go.mod
+        cache: false
+    - name: Locate Go caches
+      shell: bash
+      env:
+        ANVIL_SETUP_PROFILE: ${{ inputs.profile }}
+        ANVIL_CACHE_SHARD: ${{ inputs.cache-shard }}
+      run: |
+        set -euo pipefail
+        prefix="go-$RUNNER_OS-$RUNNER_ARCH-$ANVIL_SETUP_PROFILE-"
+        if [ -n "$ANVIL_CACHE_SHARD" ]; then
+          [[ "$ANVIL_CACHE_SHARD" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo 'Invalid cache shard' >&2; exit 1; }
+          prefix="${prefix}shard-$ANVIL_CACHE_SHARD-"
+        fi
+        {
+          echo "ANVIL_CACHE_STARTED=$(date +%s)"
+          echo "ANVIL_CACHE_PREFIX=$prefix"
+          echo "ANVIL_CACHE_KEY=$prefix$GITHUB_SHA"
+          echo "ANVIL_BUILD_CACHE=$(go env GOCACHE)"
+          echo "ANVIL_MODULE_CACHE=$(go env GOMODCACHE)"
+        } >> "$GITHUB_ENV"
+    - id: go-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ env.ANVIL_BUILD_CACHE }}
+          ${{ env.ANVIL_MODULE_CACHE }}
+        key: ${{ env.ANVIL_CACHE_KEY }}
+        restore-keys: ${{ env.ANVIL_CACHE_PREFIX }}
+    - name: Decide whether this job saves the Go caches
+      # Only main saves, so pull requests and tags cannot evict its caches from
+      # the repository's 10 GB cache budget. An exact hit has nothing new to save.
+      shell: bash
+      env:
+        ANVIL_CACHE_HIT: ${{ steps.go-cache.outputs.cache-hit }}
+      run: |
+        set -euo pipefail
+        save=false
+        if [ "$GITHUB_REF" = refs/heads/main ] && [ "$ANVIL_CACHE_HIT" != true ]; then
+          save=true
+        fi
+        echo "ANVIL_CACHE_SAVE=$save" >> "$GITHUB_ENV"
+    - name: Check installed Go toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        expected="$(awk '$1 == "toolchain" { print $2 }' go.mod)"
+        test -n "$expected"
+        test "$(GOTOOLCHAIN=local go env GOVERSION)" = "$expected"
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: tools/typescript/package-lock.json
+    - name: Prepare isolated runner services
+      if: ${{ inputs.profile != 'security' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        brew list postgresql@18 >/dev/null 2>&1 || brew install postgresql@18
+        brew list redis >/dev/null 2>&1 || brew install redis
+        brew services start postgresql@18
+        brew services start redis
+        pg_bin="$(brew --prefix postgresql@18)/bin"
+        for attempt in {1..30}; do "$pg_bin/pg_isready" -h 127.0.0.1 && break; sleep 1; done
+        "$pg_bin/pg_isready" -h 127.0.0.1
+        "$pg_bin/createdb" -h 127.0.0.1 anvil_ci
+        redis-cli -h 127.0.0.1 ping
+        echo "ANVIL_TEST_POSTGRES_URL=postgres://$(whoami)@127.0.0.1:5432/anvil_ci?sslmode=disable" >> "$GITHUB_ENV"
+    - name: Prepare editor and TypeScript tools
+      shell: bash
+      run: |
+        set -euo pipefail
+        npm ci --prefix tools/typescript --ignore-scripts
+        make gopls-install
+        {
+          echo "ANVIL_TEST_GOPLS=$PWD/bin/gopls"
+          echo "ANVIL_TEST_NODE=$(command -v node)"
+          echo "ANVIL_TEST_NPM=$(command -v npm)"
+          echo "ANVIL_TEST_TYPESCRIPT=$PWD/tools/typescript/node_modules/typescript/lib/tsc.js"
+        } >> "$GITHUB_ENV"
+    - name: Prepare vulnerability scanner
+      if: ${{ inputs.profile == 'security' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        GOBIN="$PWD/bin" go install "golang.org/x/vuln/cmd/govulncheck@$(cat tools/govulncheck.version)"
+        echo "ANVIL_TEST_GOVULNCHECK=$PWD/bin/govulncheck" >> "$GITHUB_ENV"

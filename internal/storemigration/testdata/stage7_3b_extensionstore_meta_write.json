@@ -1,0 +1,24 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "UPDATE \"anvil_model_metadata\" SET \"owner\" = $1, \"updated_at\" = $2 WHERE (\"anvil_model_metadata\".\"key\" = $3) RETURNING \"anvil_model_metadata\".\"key\", \"anvil_model_metadata\".\"owner\", \"anvil_model_metadata\".\"scope\", \"anvil_model_metadata\".\"subject_key\", \"anvil_model_metadata\".\"identity\", \"anvil_model_metadata\".\"name\", \"anvil_model_metadata\".\"version\", \"anvil_model_metadata\".\"value\", \"anvil_model_metadata\".\"created_at\", \"anvil_model_metadata\".\"updated_at\"",
+      "Args": [
+        "updated",
+        "2026-10-24T00:00:00Z",
+        "stored"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "ddfac32ecf0363493c897e93e2ebf9815d381bd1130411edf2bb47d60b1208ec"
+}

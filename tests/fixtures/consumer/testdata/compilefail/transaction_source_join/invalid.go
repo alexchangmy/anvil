@@ -1,0 +1,22 @@
+package invalid
+
+import orm "github.com/alexchangmy/anvil/database/orm"
+
+import (
+	f "anvil.test/consumer/transactionqueries"
+	"context"
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/database/orm/rows"
+)
+
+type a struct{}
+type b struct{}
+
+var source = rows.AsTransaction[a](rows.TransactionCTE("claimed", rows.LockedRecord(orm.Lock(f.Records.Query()))), "claim")
+var selected = rows.SelectTransactionRecord(source, rows.TransactionScope(source))
+var _ context.Context
+var _ *database.Tx
+
+var other = rows.AsTransaction[b](rows.TransactionOf(rows.ModelRecord(f.Records.Query())), "other")
+var _ = rows.InnerJoin(source, other, rows.OnEqual(expr.At(rows.TransactionScope(source), f.Records.ID), expr.At(rows.TransactionScope(other), f.Records.ID)))

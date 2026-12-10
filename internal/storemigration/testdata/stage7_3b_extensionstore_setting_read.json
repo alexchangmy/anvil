@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_settings\".\"name\", \"anvil_settings\".\"version\", \"anvil_settings\".\"value\", \"anvil_settings\".\"kind\", \"anvil_settings\".\"parameters\", \"anvil_settings\".\"group_name\", \"anvil_settings\".\"label\", \"anvil_settings\".\"description\", \"anvil_settings\".\"sort_order\", \"anvil_settings\".\"is_public\", \"anvil_settings\".\"presentation_declared\", \"anvil_settings\".\"created_at\", \"anvil_settings\".\"updated_at\" FROM \"anvil_settings\" WHERE (\"anvil_settings\".\"name\" = $1) ORDER BY \"anvil_settings\".\"name\" ASC LIMIT $2",
+      "Args": [
+        "stored",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "0a94abb35058dcf63d90e5bbba65b72551fc7d1fbb16d74c68c2a2d241065efe"
+}

@@ -1,0 +1,21 @@
+package extension_matching_old
+
+import (
+	"context"
+
+	an "anvil.test/goway/models/extensions"
+	"github.com/alexchangmy/anvil/attachments"
+	"github.com/alexchangmy/anvil/database/query"
+	"github.com/alexchangmy/anvil/metadata"
+	"github.com/alexchangmy/anvil/translations"
+)
+
+func Files(ctx context.Context, m *attachments.Manager, c attachments.Collection[a.Article, int64]) (query.Predicate[a.Article], error) {
+	return c.Matching(ctx, m)
+}
+func Text(ctx context.Context, m *translations.Manager, f translations.Field[a.Article, int64]) (query.Predicate[a.Article], error) {
+	return f.Matching(ctx, m, "en", "x")
+}
+func Meta(ctx context.Context, m *metadata.Manager, k metadata.Key[a.Article, int64, string]) (query.Predicate[a.Article], error) {
+	return k.Matching(ctx, m, "x")
+}

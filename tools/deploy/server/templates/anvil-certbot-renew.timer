@@ -1,0 +1,11 @@
+# Anvil owned DNS-01 renewal
+[Unit]
+Description=Anvil certificate renewal timer
+
+[Timer]
+OnCalendar=*-*-* 00,12:00:00 UTC
+RandomizedDelaySec=3600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

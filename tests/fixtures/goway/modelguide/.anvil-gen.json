@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": {
+    "account_anvil.gen.go": "e96d6a448207efe02bf068ab4ae46fdb450baaee0a16d063f830bb2213398b9b",
+    "archive_anvil.gen.go": "9af61813c562fa68e774a7e217642451b3d5597ac06a15ab054796c460930573",
+    "article_anvil.gen.go": "976cd826839ee74d347133fb40cf5511d4f8551f28654b461310510b94f186b7",
+    "event_anvil.gen.go": "21df9231d9ffac67de0a434ac756b775f6d32479fb9acf9fe192a3d6a84fab02",
+    "product_anvil.gen.go": "2fcaa13527dc042a60b4c538d5b7cc5f13c08006ca414b58c8ddac35f7ef13d0",
+    "widget_model_anvil.gen.go": "e4f05d6cc871de7afac665f5d0a610d8d7799a4c21ae0149f7e173796c619841"
+  }
+}

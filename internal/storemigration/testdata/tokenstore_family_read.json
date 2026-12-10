@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_token_families\".\"id\", \"anvil_token_families\".\"scope\", \"anvil_token_families\".\"subject_key\", \"anvil_token_families\".\"name\", \"anvil_token_families\".\"scopes\", \"anvil_token_families\".\"mode\", \"anvil_token_families\".\"assurance\", \"anvil_token_families\".\"access_nanos\", \"anvil_token_families\".\"refresh_idle_nanos\", \"anvil_token_families\".\"rotation_limit\", \"anvil_token_families\".\"generation\", \"anvil_token_families\".\"created_at\", \"anvil_token_families\".\"expires_at\", \"anvil_token_families\".\"client_ip\", \"anvil_token_families\".\"user_agent\" FROM \"anvil_token_families\" WHERE (\"anvil_token_families\".\"id\" = $1) ORDER BY \"anvil_token_families\".\"id\" ASC LIMIT $2",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "388b5978affb91ae3cc1253dc1894f05070f33d6f637d97fb033daf884ea1c44"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "files": {
+    "contracts_anvil.gen.ts": "0609d6f4a040a45e63c84dafac6416f1cd48c93f21457583ca62e84a74366778",
+    "contracts_exports_anvil.gen.ts": "81c80a5636bb703f8d4a142b96bf68f298a0bc10ca3bb657c6eda611fe7af911",
+    "contracts_manifest_anvil.gen.json": "b6f080a72306d4e91ae6425750f0c05c7f320604c623a283aa3e3deced78ba20",
+    "contracts_openapi_anvil.gen.json": "10f40e00aeb4f6b69e0be1992f25adbb11a48a0e93102d4d7b53e655dc427f13",
+    "contracts_reports_anvil.gen.ts": "cc8a90ad00908f3a38e6b5a598f0e66c7dd36309feb95237fb347481e92ef964",
+    "contracts_runtime_anvil.gen.ts": "9294e2b7a137ef8cbab99b2dc9ddbdcd7d12f6fc9323b62f11ce37da895a2e4b",
+    "contracts_runtime_realtime_anvil.gen.ts": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712"
+  }
+}

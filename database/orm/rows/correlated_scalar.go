@@ -1,0 +1,79 @@
+package rows
+
+import (
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/internal/ormcore"
+	"github.com/alexchangmy/anvil/internal/sqlowner"
+	"github.com/alexchangmy/anvil/value"
+)
+
+// CorrelatedScalar keeps one value bound to its enclosing scope. Example: rows.SelectCorrelatedScalar(c,expr.AsSelected(expr.Row(childID))).
+type CorrelatedScalar[O, I, V any] struct {
+	_      [0]*O
+	_      [0]*I
+	_      [0]*V
+	core   ormcore.Correlation
+	column ormcore.Column[V]
+}
+
+// SelectCorrelatedScalar selects one lifted value without an execution escape. Example: rows.SelectCorrelatedScalar(c,expr.AsSelected(expr.Count[rows.Correlation[User, Order]]())).
+func SelectCorrelatedScalar[O, I, V any](c CorrelatedSource[O, I], v expr.Selected[Correlation[O, I], V]) CorrelatedScalar[O, I, V] {
+	s := SelectScalar(selectionAdapter[Correlation[O, I]]{c.core.Source}, v)
+	c.core.Source = s.source
+	return CorrelatedScalar[O, I, V]{core: c.core, column: s.column}
+}
+
+// Where filters the inner SELECT with lifted predicates. Example: selected.Where(expr.Equal(childID,parentID)).
+func (s CorrelatedScalar[O, I, V]) Where(ps ...expr.Predicate[Correlation[O, I]]) CorrelatedScalar[O, I, V] {
+	s.core.Source = whereSource(s.core.Source, ps)
+	return s
+}
+
+// OrderBy appends inner ordering. Example: selected.OrderBy(expr.Desc(childID)).
+func (s CorrelatedScalar[O, I, V]) OrderBy(os ...expr.Order[Correlation[O, I]]) CorrelatedScalar[O, I, V] {
+	s.core.Source = orderSource(s.core.Source, os)
+	return s
+}
+
+// Limit retains an explicit inner limit. Example: selected.Limit(1).
+func (s CorrelatedScalar[O, I, V]) Limit(n int) CorrelatedScalar[O, I, V] {
+	s.core.Source.Node.Limit = value.Set(n)
+	return s
+}
+
+// Offset retains an explicit inner offset. Example: selected.Offset(1).
+func (s CorrelatedScalar[O, I, V]) Offset(n int) CorrelatedScalar[O, I, V] {
+	s.core.Source.Node.Offset = n
+	return s
+}
+
+// Exists tests the selected result in the enclosing scope. Example: selected.Limit(0).Exists().
+func (s CorrelatedScalar[O, I, V]) Exists() expr.Predicate[O] {
+	return expr.AnvilPredicateValue[O](ormcore.CorrelatedExists(s.core), sqlowner.Expressions())
+}
+
+// CorrelatedScalarRowQuery exposes a correlated scalar in row expressions. Example: expr.GreaterNullable(age,rows.CorrelatedScalarRowQuery(selected)).
+func CorrelatedScalarRowQuery[O, I, V any](s CorrelatedScalar[O, I, V]) expr.RowExpression[O, value.Nullable[V]] {
+	v := expr.Nullable(expr.AnvilSelectedValue[O](ormcore.CorrelatedScalarExpression(s.core), s.column, sqlowner.Expressions()))
+	return expr.AnvilRowExpression[O](expr.AnvilSelected(v, sqlowner.Expressions()), expr.AnvilSelectedColumn(v, sqlowner.Expressions()), sqlowner.Expressions())
+}
+
+// CorrelatedScalarNullableRowQuery preserves nullable row-expression results. Example: rows.CorrelatedScalarNullableRowQuery(selected).
+func CorrelatedScalarNullableRowQuery[O, I, V any](s CorrelatedScalar[O, I, value.Nullable[V]]) expr.RowExpression[O, value.Nullable[V]] {
+	v := expr.AnvilSelectedValue[O](ormcore.CorrelatedScalarExpression(s.core), s.column, sqlowner.Expressions())
+	return expr.AnvilRowExpression[O](expr.AnvilSelected(v, sqlowner.Expressions()), expr.AnvilSelectedColumn(v, sqlowner.Expressions()), sqlowner.Expressions())
+}
+
+// InCorrelatedQuery requires exact enclosing scope and value type. Example: rows.InCorrelatedQuery(userID,selected).
+func InCorrelatedQuery[O, I, V any](v expr.RowValue[O, V], s CorrelatedScalar[O, I, V]) expr.Predicate[O] {
+	return expr.AnvilPredicateValue[O](ormcore.CorrelatedMembership(expr.AnvilRowValue(v, sqlowner.Expressions()), s.core), sqlowner.Expressions())
+}
+
+// InNullableCorrelatedQuery admits nullable inner values with SQL NULL semantics. Example: rows.InNullableCorrelatedQuery(userID,nullableIDs).
+func InNullableCorrelatedQuery[O, I, V any](v expr.RowValue[O, V], s CorrelatedScalar[O, I, value.Nullable[V]]) expr.Predicate[O] {
+	return expr.AnvilPredicateValue[O](ormcore.CorrelatedMembership(expr.AnvilRowValue(v, sqlowner.Expressions()), s.core), sqlowner.Expressions())
+}
+
+type selectionAdapter[S any] struct{ source ormcore.Source }
+
+func (s selectionAdapter[S]) rowSource(*S) ormcore.Source { return s.source }

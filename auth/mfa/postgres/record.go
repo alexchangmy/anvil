@@ -1,0 +1,106 @@
+package postgres
+
+import (
+	"github.com/alexchangmy/anvil/auth/mfa"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/encryption"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/mfastore"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/model"
+	"github.com/alexchangmy/anvil/value"
+)
+
+func decode(address mfa.Address, row mfastore.Factor) (mfa.Record, error) {
+	identity, err := row.Identity.Decode()
+	if err != nil {
+		return mfa.Record{}, err
+	}
+	scope, err := address.Key()
+	if err != nil {
+		return mfa.Record{}, err
+	}
+	key, err := address.SubjectKey(identity)
+	if err != nil {
+		return mfa.Record{}, err
+	}
+	if row.Scope != scope || row.Key != key {
+		return mfa.Record{}, safeerror.NewFault(fault.Invalid, "stored MFA factor belongs to a different subject")
+	}
+	ciphertext, err := encryption.ParseCiphertext(row.Ciphertext)
+	if err != nil {
+		return mfa.Record{}, err
+	}
+	hashes, err := row.RecoveryHashes.Decode()
+	if err != nil {
+		return mfa.Record{}, err
+	}
+	if len(hashes) > mfa.MaxRecoveryCodes {
+		return mfa.Record{}, safeerror.NewFault(fault.Invalid, "stored MFA recovery capacity exceeded")
+	}
+	record := mfa.Record{ID: model.IDFromBytes[mfa.Record](row.Generation.Bytes()), Address: address, Subject: identity, Ciphertext: ciphertext, CreatedAt: row.CreatedAt, RecoveryHashes: make([]mfa.RecoveryHash, len(hashes))}
+	for i, hash := range hashes {
+		record.RecoveryHashes[i], err = mfa.ParseRecoveryHash(hash)
+		if err != nil {
+			return mfa.Record{}, err
+		}
+	}
+	if v, ok := row.PendingUntil.Get(); ok {
+		record.PendingUntil = value.Set(v)
+	}
+	if v, ok := row.ConfirmedAt.Get(); ok {
+		record.ConfirmedAt = value.Set(v)
+	}
+	if v, ok := row.LastStep.Get(); ok {
+		record.LastStep = value.Set(v)
+	}
+	return record, record.Validate(address, identity)
+}
+func encode(record mfa.Record) ([]orm.Assignment[mfastore.Factor], error) {
+	if err := record.Validate(record.Address, record.Subject); err != nil {
+		return nil, err
+	}
+	_, err := record.Address.SubjectKey(record.Subject)
+	if err != nil {
+		return nil, err
+	}
+	scope, err := record.Address.Key()
+	if err != nil {
+		return nil, err
+	}
+	identity, err := value.NewJSON(record.Subject)
+	if err != nil {
+		return nil, err
+	}
+	hashes := make([]string, len(record.RecoveryHashes))
+	for i, hash := range record.RecoveryHashes {
+		hashes[i] = hash.Encoded()
+	}
+	stored, err := value.NewJSON(hashes)
+	if err != nil {
+		return nil, err
+	}
+	draft := []orm.Assignment[mfastore.Factor]{
+		orm.Set(mfastore.Factors.Scope, scope),
+		orm.Set(mfastore.Factors.Identity, identity),
+		orm.Set(mfastore.Factors.Generation, model.IDFromBytes[mfastore.Factor](record.ID.Bytes())),
+		orm.Set(mfastore.Factors.Ciphertext, record.Ciphertext.Encoded()),
+		orm.Set(mfastore.Factors.CreatedAt, record.CreatedAt),
+	}
+	if v, ok := record.PendingUntil.Get(); ok {
+		draft = append(draft, orm.Set(mfastore.Factors.PendingUntil, v))
+	} else {
+		draft = append(draft, orm.SetNull(mfastore.Factors.PendingUntil))
+	}
+	if v, ok := record.ConfirmedAt.Get(); ok {
+		draft = append(draft, orm.Set(mfastore.Factors.ConfirmedAt, v))
+	} else {
+		draft = append(draft, orm.SetNull(mfastore.Factors.ConfirmedAt))
+	}
+	if v, ok := record.LastStep.Get(); ok {
+		draft = append(draft, orm.Set(mfastore.Factors.LastStep, v))
+	} else {
+		draft = append(draft, orm.SetNull(mfastore.Factors.LastStep))
+	}
+	return append(draft, orm.Set(mfastore.Factors.RecoveryHashes, stored)), nil
+}

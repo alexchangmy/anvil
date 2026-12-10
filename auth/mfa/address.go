@@ -1,0 +1,35 @@
+package mfa
+
+import (
+	"github.com/alexchangmy/anvil/auth"
+	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/keyspace"
+	"github.com/alexchangmy/anvil/model"
+)
+
+// Address is the persistence boundary. A model/provider shares one TOTP factor
+// across its guards; guard names do not create independent factor enrollments.
+type Address struct {
+	Namespace keyspace.Namespace
+	Provider  auth.ProviderName
+	Model     string
+}
+
+// Validate checks the namespace, provider and model address components.
+func (a Address) Validate() error {
+	return credential.ValidateAddress(a.Namespace, "mfa.totp", string(a.Provider), a.Model)
+}
+
+// Key validates the address and returns its opaque TOTP persistence scope.
+func (a Address) Key() (string, error) {
+	return credential.AddressKey(a.Namespace, "mfa.totp", string(a.Provider), a.Model)
+}
+
+// SubjectKey returns the subject's opaque key within the validated MFA address.
+func (a Address) SubjectKey(identity model.Identity) (string, error) {
+	scope, err := a.Key()
+	if err != nil {
+		return "", err
+	}
+	return credential.SubjectKey(scope, a.Model, identity)
+}

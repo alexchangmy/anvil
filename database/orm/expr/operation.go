@@ -1,0 +1,49 @@
+package expr
+
+import (
+	"database/sql/driver"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"time"
+
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/decimal"
+	"github.com/alexchangmy/anvil/internal/ormcore"
+	"github.com/alexchangmy/anvil/internal/querycore"
+	"github.com/alexchangmy/anvil/temporal"
+	"github.com/alexchangmy/anvil/value"
+)
+
+type exactNumber interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | decimal.Decimal
+}
+type numericValue interface{ orm.NumberValue }
+type orderedScalar interface {
+	numericValue | ~string | time.Time | temporal.Date | temporal.Time | temporal.DateTime | temporal.LocalDateTime | temporal.Interval
+}
+
+func operationArg[S, V any](e Selected[S, V]) ormcore.OperationArgument {
+	return ormcore.OperationArgument{Value: e.data.core, Kind: e.data.column.Kind}
+}
+func operationValue[S, V any](op querycore.ScalarOperation, c ormcore.Column[V], args ...ormcore.OperationArgument) Selected[S, V] {
+	core := ormcore.Operation(op, c.Kind, args...)
+	core.Err = safeerror.Join("operation failed", core.Err, c.Err)
+	return Selected[S, V]{data: rowData[V]{core: core, column: c}}
+}
+func rowCompare[V any](d rowData[V], op querycore.Operator, values ...V) ormcore.Predicate {
+	err := d.core.Err
+	if d.core.Node == nil || d.column.Bind == nil || d.column.Clone == nil {
+		return ormcore.Predicate{Err: safeerror.Join("operation failed", err, ormcore.Invalid("uninitialized expression"))}
+	}
+	captured := make([]any, len(values))
+	for i, v := range values {
+		captured[i] = d.column.Clone(v)
+	}
+	return ormcore.Predicate{Node: querycore.Comparison{Operand: d.core.Node, Operator: op, Values: querycore.RetainComparisonValues(captured), Text: d.column.Text, Kind: d.column.Kind, Bind: func(v any) (driver.Value, error) { return d.column.Bind(v.(V)) }}, Refs: d.core.Refs, ReferenceFree: d.core.ReferenceFree, Err: err}
+}
+func presentValues[V any](vs []V) []value.Nullable[V] {
+	out := make([]value.Nullable[V], len(vs))
+	for i, v := range vs {
+		out[i] = value.Of(v)
+	}
+	return out
+}

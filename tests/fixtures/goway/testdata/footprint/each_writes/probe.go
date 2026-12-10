@@ -1,0 +1,19 @@
+package each_writes
+
+import (
+	"context"
+
+	"anvil.test/goway/models"
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/database/orm"
+)
+
+func Run(ctx context.Context, db database.Transactor) ([]models.WriteRecord, error) {
+	q := models.WriteRecords.Query().Where(orm.Eq(models.WriteRecords.Enabled, false))
+	if _, err := orm.UpdateEach(ctx, db, q, 100, func(context.Context, *database.Tx, models.WriteRecord) ([]orm.Assignment[models.WriteRecord], error) {
+		return []orm.Assignment[models.WriteRecord]{orm.Set(models.WriteRecords.Name, "updated")}, nil
+	}); err != nil {
+		return nil, err
+	}
+	return orm.DeleteEach(ctx, db, q, 100)
+}

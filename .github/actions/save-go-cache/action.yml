@@ -1,0 +1,24 @@
+name: Save Anvil Go caches
+description: Keep only the Go build cache entries this job used, then save the profile and shard caches selected by setup-anvil.
+runs:
+  using: composite
+  steps:
+    - name: Drop Go build cache entries this job did not use
+      if: ${{ env.ANVIL_CACHE_SAVE == 'true' }}
+      # Go refreshes an entry's mtime on use once the mtime is an hour old, so an
+      # entry older than an hour before this job started went unused.
+      shell: bash
+      run: |
+        set -euo pipefail
+        minutes=$(( ($(date +%s) - ANVIL_CACHE_STARTED) / 60 + 61 ))
+        du -sh "$ANVIL_BUILD_CACHE"
+        find "$ANVIL_BUILD_CACHE" -mindepth 2 -type f -mmin "+$minutes" -delete
+        du -sh "$ANVIL_BUILD_CACHE"
+    - if: ${{ env.ANVIL_CACHE_SAVE == 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ env.ANVIL_BUILD_CACHE }}
+          ${{ env.ANVIL_MODULE_CACHE }}
+        # Reuse the exact restore key, including setup-anvil's optional shard.
+        key: ${{ env.ANVIL_CACHE_KEY }}

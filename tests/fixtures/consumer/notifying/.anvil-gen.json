@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "order_card_anvil.gen.go": "2e9dd2bc14095e3c8d53b0fb565a42079465f88383123ad4a8c436fe6f729f6e",
+    "order_placed_anvil.gen.go": "7e5f087a92eed5dc8d95fb84eaf5d473a2501e2b53c6221c31042a4f38708a93"
+  }
+}

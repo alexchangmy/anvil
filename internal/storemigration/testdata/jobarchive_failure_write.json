@@ -1,0 +1,23 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "UPDATE \"anvil_failed_jobs\" SET \"reason\" = $1 WHERE (\"anvil_failed_jobs\".\"id\" = $2) RETURNING \"anvil_failed_jobs\".\"id\", \"anvil_failed_jobs\".\"execution\", \"anvil_failed_jobs\".\"queue\", \"anvil_failed_jobs\".\"name\", \"anvil_failed_jobs\".\"version\", \"anvil_failed_jobs\".\"envelope\", \"anvil_failed_jobs\".\"reason\", \"anvil_failed_jobs\".\"attempts\", \"anvil_failed_jobs\".\"exceptions\", \"anvil_failed_jobs\".\"retries\", \"anvil_failed_jobs\".\"failed_at\", \"anvil_failed_jobs\".\"retried_at\"",
+      "Args": [
+        "updated",
+        "01890f47-1a00-7000-8000-000000000001"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "13f5767e9a420edd6fd629787f7d9cf75dd9fc21e5f6e264c8b7d820f988890f"
+}

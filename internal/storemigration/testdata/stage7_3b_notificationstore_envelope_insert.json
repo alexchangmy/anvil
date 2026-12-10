@@ -1,0 +1,32 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "INSERT INTO \"anvil_notifications\" (\"id\", \"recipient\", \"scope\", \"subject_key\", \"identity\", \"origin\", \"name\", \"version\", \"payload\", \"fingerprint\", \"created_at\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING \"anvil_notifications\".\"id\", \"anvil_notifications\".\"recipient\", \"anvil_notifications\".\"scope\", \"anvil_notifications\".\"subject_key\", \"anvil_notifications\".\"identity\", \"anvil_notifications\".\"origin\", \"anvil_notifications\".\"name\", \"anvil_notifications\".\"version\", \"anvil_notifications\".\"payload\", \"anvil_notifications\".\"fingerprint\", \"anvil_notifications\".\"created_at\"",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        "inserted",
+        "inserted",
+        "inserted",
+        "{\"key\":{\"k\":\"int\",\"t\":\"7\"},\"model\":\"subjects\"}",
+        "{\"request\":{},\"system\":\"migration\"}",
+        "inserted",
+        1,
+        "{}",
+        "inserted",
+        "2026-10-23T23:00:00Z"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "f6568eea45bdeb0233414aa114fc364020319e93efc916c90ac22af1fd275728"
+}

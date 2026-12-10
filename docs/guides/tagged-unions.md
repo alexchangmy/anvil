@@ -1,0 +1,98 @@
+# Tagged payload unions
+
+These recipes need no application model; the transport and helper types they use are declared or described on this page.
+
+Declare ordinary payload DTOs and list their Go types once:
+
+<!-- compiled-source: tests/fixtures/consumer/unions/payment/payment.go#payment-variants -->
+```go
+// CardDTO carries a payment-provider token.
+//
+//anvil:dto
+type CardDTO struct {
+	Token string `json:"token"`
+}
+
+// BankDTO carries the bank transfer reference.
+//
+//anvil:dto
+type BankDTO struct {
+	Reference string `json:"reference"`
+}
+
+// PaymentMethodVariants closes the set of supported checkout methods.
+//
+//anvil:union name=PaymentMethod discriminator=kind
+type PaymentMethodVariants struct {
+	Card CardDTO `union:"card"`
+	Bank BankDTO `union:"bank_transfer"`
+}
+```
+
+`PaymentMethodVariants` is the generator declaration. Endpoints and application
+code use the generated `PaymentMethod`. Payload fields and tags come from the DTOs;
+there is no separately maintained JSON or TypeScript schema. Generation rejects
+duplicate tags, payload fields named `kind`, invalid payloads and symbol collisions.
+Payloads may be concrete instances of generic DTOs. Ordinary scalar enums remain
+separate. The union is an internally tagged JSON object.
+
+Inputs: `useToken func(string)`.
+
+<!-- compiled-source: tests/fixtures/consumer/unions/payment/payment.go#tagged-unions-2 -->
+```go
+method, err := PaymentMethodFromCard(CardDTO{Token: "provider-token"})
+if err != nil {
+	return "", err
+}
+card, selected := method.Card()
+if selected {
+	useToken(card.Token)
+}
+return MatchPaymentMethod(method,
+	func(card CardDTO) (string, error) { return card.Token, nil },
+	func(bank BankDTO) (string, error) { return bank.Reference, nil },
+)
+```
+
+Constructors validate and capture an immutable JSON snapshot, following the existing
+`value.JSON` ownership model. Accessors return fresh typed payloads; retain the
+result if using several fields. This costs encoding at construction and decoding
+at access, while response encoding reuses the captured wire value. There is no
+mutable map or type assertion in consumer code, no schema reflection per request,
+and no constructor-payload alias that can alter later responses. Custom field
+codecs retain their existing deterministic, bounded, concurrency-safe contract.
+
+Every callback is a required argument to `MatchPaymentMethod`, including branches
+not selected at runtime. Missing arguments or wrong payload types fail compilation;
+nil callbacks return an error. Adding a variant changes this signature. Ordinary
+Go switches are not compiler-exhaustive. The zero/unset union is invalid; use
+`value.Optional[PaymentMethod]` and `value.Nullable[PaymentMethod]` for absence/null.
+
+Use `PaymentMethodJSON()` with existing typed HTTP bodies/responses and
+`EnvelopeJSON(PaymentMethodJSON())`. Generated DTOs can contain unions, arrays of
+unions, recursive object references and presence wrappers. The
+[public consumer](../../tests/fixtures/consumer/unions/payment.go) demonstrates the
+complete API and typed handlers.
+
+The shared graph rejects missing/unknown/non-string or duplicate tags, mixed
+variant fields and malformed payloads. Nested errors name wire fields such as
+`/body/method/kind`. Parser byte/depth/node limits and graph work limits still apply.
+Generated native codecs also enforce the shared maximum bounds for direct
+`encoding/json` use. Invalid response values fail before success headers are sent.
+
+OpenAPI uses `oneOf`, required literal discriminators and explicit mappings to
+derived tagged components. TypeScript emits a closed discriminated union, preserves
+wide numbers and exact optional properties, and validates both requests and responses.
+Manifest normalization accepts only the version declared in
+[`contract/manifest/document.go`](../../contract/manifest/document.go).
+Regenerate manifests, OpenAPI and TypeScript together with the matching framework
+version.
+
+A new variant is a compatibility event for exhaustive clients. Release consumers
+that understand the new tag before producing it for those clients, or version the
+operation. A client generated without the variant rejects its unknown tag.
+
+`BenchmarkUnionDispatch` (`contract/json_union_test.go`) and `BenchmarkUnionLifecycle`
+(`tests/fixtures/consumer/unions/payment_test.go`) measure strict dispatch and the
+owned-variant lifecycle. Their figures depend on the host and are not
+application-wide throughput claims.

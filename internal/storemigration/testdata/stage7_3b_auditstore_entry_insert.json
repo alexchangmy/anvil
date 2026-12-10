@@ -1,0 +1,34 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "INSERT INTO \"anvil_audit\" (\"id\", \"area\", \"operation\", \"action\", \"version\", \"subject\", \"payload\", \"redacted\", \"redaction\", \"origin\", \"correlation\", \"request_method\", \"request_route\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING \"anvil_audit\".\"id\", \"anvil_audit\".\"sequence\", \"anvil_audit\".\"area\", \"anvil_audit\".\"operation\", \"anvil_audit\".\"action\", \"anvil_audit\".\"version\", \"anvil_audit\".\"subject\", \"anvil_audit\".\"subject_key\", \"anvil_audit\".\"payload\", \"anvil_audit\".\"redacted\", \"anvil_audit\".\"redaction\", \"anvil_audit\".\"origin\", \"anvil_audit\".\"actor_key\", \"anvil_audit\".\"correlation\", \"anvil_audit\".\"request_method\", \"anvil_audit\".\"request_route\", \"anvil_audit\".\"created_at\"",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        "inserted",
+        1,
+        "inserted",
+        1,
+        null,
+        "{}",
+        true,
+        1,
+        "{\"request\":{},\"system\":\"migration\"}",
+        null,
+        "inserted",
+        "inserted"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "56c6a13fb89c6f6c1d4fbcbfa1aee28d6746bff5868f58880f592611bc630f39"
+}

@@ -1,0 +1,393 @@
+# Application HTTP errors
+
+<a id="agent-entry"></a>
+## Agent entry
+
+- Configure: [Scope error presentation](#recipe-strict-error-policy)
+- Declare: [Public structured failures](#recipe-error-details)
+- Handle: [Client error narrowing](#recipe-client-narrowing)
+
+## Declare a scope error DTO
+
+Declare one exported field of type `http.ErrorCode` with an explicit JSON name.
+The generator emits the ordinary JSON descriptor and a typed error-shape helper.
+The helper keeps the concrete DTO type when passed to `http.DefineErrorPolicy`.
+The field name becomes the property clients receive.
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/error_shapes.go#strict-error-dtos -->
+
+```go
+//anvil:dto http=error
+type ServiceFailure struct {
+	Code anvilhttp.ErrorCode `json:"code"`
+}
+
+//anvil:dto http=error
+type QueueFailure struct {
+	Reason anvilhttp.ErrorCode `json:"reason"`
+}
+```
+
+<a id="recipe-strict-error-policy"></a>
+## Apply an error policy to a scope
+
+A scope can specify the complete JSON failure body for its typed operations.
+Declare each source once in `MapFailures(target, firstSource, ...)`. Map all 17
+built-in HTTP codes and the five idempotency codes in every policy. Use `IdempotencySource` for a canonical idempotency
+code on either side of a mapping. The target may also be a built-in HTTP code or
+a plain application declaration. Built-in and idempotency spellings are reserved.
+
+The service policy below uses the same wire code for quota denial, internal
+failure and service unavailability. In each case the client receives exactly
+`{"code":"temporarily_unavailable"}`, without a trailing newline. The HTTP
+statuses remain 429, 500 and 503 respectively. The original failure
+continues to determine diagnostics, challenges and retry headers.
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/work_requests.go#strict-service-policy -->
+```go
+var notAuthorized = anvilhttp.DefineError("not_authorized", 403, "Not authorized.")
+var approvalDenied = anvilhttp.DefineError("approval_denied", 403, "An external reviewer owns this approval.")
+var alreadyApproved = anvilhttp.DefineError("already_approved", 409, "Reservation already approved.")
+var purposeMismatch = anvilhttp.DefineError("purpose_mismatch", 409, "The work belongs to a different purpose.")
+var unknownReservation = anvilhttp.DefineError("reservation_unknown", 409, "Unknown reservation.")
+var reservationConflict = anvilhttp.DefineError("reservation_conflict", 409, "Reservation conflict.")
+var approvalRequired = anvilhttp.DefineError("approval_required", 409, "Approval required.")
+var temporarilyUnavailable = anvilhttp.DefineError("temporarily_unavailable", 429, "Temporarily unavailable.")
+var requestTooLarge = anvilhttp.DefineError("too_large", 413, "Request too large.")
+var unsupportedContent = anvilhttp.DefineError("content_type", 415, "Unsupported content type.")
+
+func workServiceScope(parent anvilhttp.Scope) anvilhttp.Scope {
+	id := anvilhttp.IdempotencySource
+	return anvilhttp.DefineScope("/service", "service").Within(parent).WithNoStore().WithErrorPolicy(
+		anvilhttp.DefineErrorPolicy(ServiceFailureErrorShape(),
+			anvilhttp.MapFailures(invalidInput, anvilhttp.BadRequest, anvilhttp.ValidationFailed, id(idem.BadKey)),
+			anvilhttp.MapFailures(requestTooLarge, anvilhttp.PayloadTooLarge),
+			anvilhttp.MapFailures(unsupportedContent, anvilhttp.UnsupportedMediaType),
+			anvilhttp.MapFailures(temporarilyUnavailable, anvilhttp.RateLimited, anvilhttp.InternalError, anvilhttp.Unavailable,
+				id(idem.Capacity), id(idem.Unavailable)),
+			anvilhttp.MapFailures(notAuthorized, anvilhttp.Unauthenticated, anvilhttp.Forbidden, anvilhttp.MFARequired),
+			anvilhttp.MapFailures(invalidInput, anvilhttp.NotFound, anvilhttp.MethodNotAllowed, anvilhttp.NotAcceptable,
+				anvilhttp.RequestTimeout, anvilhttp.PreconditionFailed, anvilhttp.RangeNotSatisfiable),
+			anvilhttp.MapFailures(reservationConflict, anvilhttp.Conflict, id(idem.Mismatch), id(idem.InProgress)),
+		))
+}
+```
+
+Declare each directly returnable application failure with `Errors(...)` on the
+endpoint that admits it. Returning that declaration preserves its status and
+code. Framework input validation keeps status 422 even when it maps to
+`invalid_request` alongside malformed-input 400. Returning a mapping-only target,
+an undeclared application error, or the same code with different metadata produces the mapped internal 500. This also
+applies to errors returned by an early locale or rate-key callback. A returned
+declaration may retain a private cause. For instance, an admitted business 409
+with `idempotency.Capacity` as its cause remains that 409. The store's own quota
+decision produces a 429.
+
+The queue scope uses a different one-field DTO. Its probe declares `queue_busy`
+as a direct 409. The policy uses `invalid_request` only as a mapping target.
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/error_shapes.go#strict-queue-policy -->
+```go
+var queueBusy = anvilhttp.DefineError("queue_busy", 409, "Queue is busy.")
+var invalidInput = anvilhttp.DefineError("invalid_request", 400, "Invalid request.")
+
+func queueScope(parent anvilhttp.Scope) anvilhttp.Scope {
+	id := anvilhttp.IdempotencySource
+	return anvilhttp.DefineScope("/queues", "queues").Within(parent).WithErrorPolicy(
+		anvilhttp.DefineErrorPolicy(QueueFailureErrorShape(),
+			anvilhttp.MapFailures(invalidInput, anvilhttp.BadRequest, anvilhttp.Conflict,
+				anvilhttp.Forbidden, anvilhttp.MethodNotAllowed, anvilhttp.MFARequired,
+				anvilhttp.NotAcceptable, anvilhttp.NotFound, anvilhttp.PayloadTooLarge,
+				anvilhttp.PreconditionFailed, anvilhttp.RangeNotSatisfiable, anvilhttp.RequestTimeout,
+				anvilhttp.Unauthenticated, anvilhttp.UnsupportedMediaType, anvilhttp.ValidationFailed,
+				id(idempotency.BadKey), id(idempotency.Mismatch)),
+			anvilhttp.MapFailures(anvilhttp.RateLimited, anvilhttp.RateLimited, id(idempotency.Capacity)),
+			anvilhttp.MapFailures(anvilhttp.Unavailable, anvilhttp.InternalError, anvilhttp.Unavailable, id(idempotency.Unavailable)),
+			anvilhttp.MapFailures(id(idempotency.InProgress), id(idempotency.InProgress)),
+		))
+}
+
+func queueRegistration(parent anvilhttp.Scope) anvilhttp.RouteRegistration {
+	route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{ID: "probe", Method: anvilhttp.GET, Access: anvilhttp.Public}, anvilhttp.StaticPath("/probe"))
+	endpoint := anvilhttp.DefineEndpoint(route, anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(), QueueStatusResponse(200),
+		anvilhttp.Within(queueScope(parent)), anvilhttp.Errors(queueBusy))
+	return endpoint.Handle(func(context.Context, anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, anvilhttp.NoBody]) (QueueStatus, error) {
+		return QueueStatus{}, queueBusy
+	})
+}
+```
+
+A child inherits its parent's policy and can replace it once with a complete
+policy of its own. Inherited `WithNoStore()` survives replacement. It requires
+an effective policy on the concrete operation and can be specified before or
+after the policy. It pins `Cache-Control: no-store` on success, errors, HEAD
+and idempotent replays. A public cache header supplied by the endpoint cannot
+make a conditional GET eligible for 304.
+
+Register plain WebSocket routes in a scope without an effective error policy because their HTTP upgrade uses a raw route.
+
+Apply per-operation authorization, direct declarations, quotas and input limits
+alongside the scope. These remain properties of each concrete route. The example
+also tightens its success-response budget. Registration validates every distinct
+mapped and directly declared error against that operation's response limits.
+Keep endpoints that transmit typed details or use the shared envelope on an
+ordinary scope. Routes outside the configured scopes retain their existing
+presentation.
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/work_requests.go#work-request-options -->
+```go
+type workRoute struct {
+	name    anvilhttp.RouteID
+	query   anvilhttp.Query[workHeaders]
+	path    string
+	bodyMax int64
+	ip      ratelimit.Declaration[netip.Addr]
+}
+
+func defineWorkRoute(name anvilhttp.RouteID, query anvilhttp.Query[workHeaders], path string, bodyMax int64) workRoute {
+	return workRoute{name, query, path, bodyMax, ratelimit.Define(ratelimit.Name("work-"+string(name)), keyspace.TextKeys[netip.Addr](), ratelimit.PerMinute(32))}
+}
+
+func (r workRoute) register(scope anvilhttp.Scope, store *ratelimit.Store, limits anvilhttp.EndpointLimits,
+	handle workHandler, direct ...anvilhttp.ErrorDeclarationOption) anvilhttp.RouteRegistration {
+	limiter, err := r.ip.Bind(store)
+	if err != nil {
+		return anvilhttp.InvalidRouteRegistration(err)
+	}
+	route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{ID: r.name, Method: anvilhttp.POST, Access: anvilhttp.Public}, anvilhttp.StaticPath(r.path))
+	endpoint := anvilhttp.DefineEndpoint(route, r.query, anvilhttp.JSONBody(contract.StringJSON[string]()), QueueStatusResponse(200),
+		anvilhttp.Within(scope), anvilhttp.Use(anvilhttp.RateLimitByIP(limiter)), anvilhttp.BodyLimit(r.bodyMax), anvilhttp.Limits(limits), anvilhttp.Errors(direct...))
+	return anvilhttp.ValidateBody(endpoint, validation.NonBlank[string]()).Handle(handle)
+}
+```
+
+Each complete, body-bearing failure Anvil writes for a selected strict
+operation uses the declared JSON shape and identity encoding. HEAD sends only
+headers. A disconnect, hijack or write failure can leave the body incomplete.
+After a commitment attempt Anvil ends a failed response without appending a
+second document. Logs and observers retain their existing source and route
+attribution. When the kernel has assigned a request ID it remains available
+in the usual header.
+
+## Overview
+
+Further reading: [Localized messages](validation-messages.md).
+
+Declare a public error once and reuse the value in the endpoint and handler. The declaration owns a semantic `ErrorCode`, a status from 400 through
+599, and static public text. This is the same metadata the router exports.
+
+The application owns `models.User`, the string-backed enum `localization.Status` (the state of a member; any application enum works) and its service. The transport and helper types the recipes use are declared or described on this page.
+
+Framework imports from `github.com/alexchangmy/anvil`: `http` as `anvilhttp`, `model`.
+
+<!-- compiled-source: tests/fixtures/consumer/httpendpoints/errors.go#declared-seat-error -->
+```go
+var SeatUnavailable = anvilhttp.DefineError("seats.unavailable", 409, "The selected seat is no longer available.")
+
+var Reserve = func() anvilhttp.Endpoint[anvilhttp.NoPath, anvilhttp.NoQuery, anvilhttp.NoBody, anvilhttp.NoContent] {
+	seatsReserveRoute := anvilhttp.DefineRoute(anvilhttp.RouteSpec{ID: "seats.reserve", Method: anvilhttp.POST, Access: anvilhttp.Public}, anvilhttp.StaticPath("/seats/reserve"))
+	seatsReserveEndpoint := anvilhttp.DefineEndpoint(
+		seatsReserveRoute,
+		anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(), anvilhttp.EmptyResponse(204),
+	)
+	return anvilhttp.ConfigureEndpoint(seatsReserveEndpoint, anvilhttp.Errors(SeatUnavailable))
+}()
+```
+
+A thin handler calls a service. At the HTTP boundary, return `SeatUnavailable`
+directly, or `SeatUnavailable.WithCause(err)` to retain an internal cause.
+`errors.Is(err, SeatUnavailable)` checks the declaration and ordinary
+`errors.As`/`errors.Is` can inspect wrapped causes. A cause's text never supplies
+the public response message. Declarations and their wrapping errors format only
+the public code. Wrapping and joining retain the existing outer/first
+classification rules. Prefer declaration values over string comparisons.
+
+A typed endpoint exposes only its declared application errors. An undeclared
+custom error, including the same code with different metadata, becomes a safe
+internal failure and is diagnosed in the request logger. The same check covers
+middleware registered on that route. Built-in errors remain available through
+[the shared error catalog](http-requests.md); they need no `Errors` entry.
+`ErrorCode("seats.unavailable")` alone does not create a declaration.
+
+`anvilhttp.InspectEndpoint(endpoint)` and `Router.Endpoints()` include application error
+metadata. `Router.ErrorDefinitions()` returns a deterministic catalog containing
+built-in and endpoint-declared errors, plus the applicable targets of strict
+policies. Returned metadata is owned; editing a
+snapshot cannot change runtime behavior. Duplicate codes in one endpoint and
+conflicting definitions across endpoints reject router assembly. Multiple
+endpoints can reuse the same declaration. [OpenAPI and TypeScript exporters](client-contracts.md) publish these registered error contracts.
+
+In locale-enabled applications, a declared error's public message can be
+translated. `SeatUnavailable.MessageDefinition()` returns its parameter-free
+catalog signature, `http.error.seats.unavailable`; add it to
+`application.FeatureDeclarations.Messages` and supply translations in `Catalog`,
+as for the built-in `http.error.<code>` keys described in
+[validation messages](validation-messages.md). Locales without a translation keep
+the declared message. Code, status and exported metadata never change.
+
+Zero/invalid declarations reject assembly and produce safe internal failures if
+passed directly to `WriteError`. Public text must be nonblank, valid UTF-8,
+NUL-free and at most 16KiB. Built-in codes are reserved. Declare only text that
+is appropriate to expose, including for explicitly declared 5xx failures.
+Arbitrary internal Go errors still use the generic internal-error response.
+[Localized error messages](localization.md) resolve declared message keys through the request locale and shared catalog.
+
+Raw handlers may call `WriteError` explicitly with a valid **plain** declaration.
+Raw handlers and external native wrappers own their responses. Anvil selects
+strict presentation before a supported global middleware chain on a matched
+typed operation. Pass the strict `*http.Router` itself to `ApplyMiddleware` or server
+assembly. A struct embedding that router is refused because its `ServeHTTP`
+can start another dispatch. Forwarding through `http.HandlerFunc(router.ServeHTTP)` or
+`struct{ http.Handler }` hides the router from outer middleware. With identity encoding
+refused, outer compression can send a shared-envelope 406 where direct registration
+sends the shaped 409. Model and private-cause values never become fields in the public failure envelope.
+
+The ordinary HTTP adapter preserves HEAD behavior, correlation and policy
+headers, safe cache defaults, and ownership of custom error methods. Error
+classification contains panic and `runtime.Goexit` before committing a response.
+It waits for the custom method to finish and never formats an application cause.
+
+<a id="recipe-error-details"></a>
+## Typed details
+
+Use a concrete DTO for a failure that needs public structured data. Its root
+must be directly a non-nullable object. Alias, scalar, array, map, dynamic
+and nullable roots are refused. A details type cannot be the error envelope
+itself. Nested fields retain the normal DTO rules.
+
+`MemberExistsDetails` and `MemberConflictState` are `//anvil:dto` structs, so `anvil generate` produces the `MemberExistsDetailsJSON` descriptor used below. The block also uses `errors` and `context` from the standard library, `localization.Status` and `models.User`.
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/member_create.go#http-application-errors-member-exists-details -->
+```go
+//anvil:dto
+type MemberExistsDetails struct {
+	ExistingMemberID model.ID[models.User] `json:"existing_member_id"`
+	Existing         MemberConflictState   `json:"existing"`
+}
+
+//anvil:dto
+type MemberConflictState struct {
+	Name  string              `json:"name"`
+	State localization.Status `json:"state"`
+}
+
+var MemberExists = anvilhttp.DefineErrorDetails(
+	"member_exists", 409, "The member already exists.", MemberExistsDetailsJSON(),
+)
+var RegistrationClosed = anvilhttp.DefineError(
+	"registration_closed", 409, "Registration is closed.",
+)
+```
+
+Run the normal [generator](flat-routes.md#generated-helpers) to produce the descriptor.
+`CreateMember` is the application's request body (`//anvil:dto http=body` with a `Name string`), `MemberCreated` its response (`//anvil:dto http=response` with an `ID model.ID[models.User]`), and `CreateMemberBody` and `MemberCreatedResponse` their generated descriptors. The exact error declarations belong to the endpoint's error contract:
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/member_create.go#declare-error-endpoint -->
+```go
+var MemberCreate = func() anvilhttp.Endpoint[anvilhttp.NoPath, anvilhttp.NoQuery, CreateMember, MemberCreated] {
+	membersCreateRoute := anvilhttp.DefineRoute(anvilhttp.RouteSpec{ID: "members.create", Method: anvilhttp.POST, Access: anvilhttp.Public}, anvilhttp.StaticPath("/members"))
+	return anvilhttp.DefineEndpoint(
+		membersCreateRoute,
+		anvilhttp.EmptyQuery(), CreateMemberBody(), MemberCreatedResponse(201),
+		anvilhttp.Errors(MemberExists, RegistrationClosed),
+	)
+}()
+```
+
+Map service errors at the HTTP boundary. `createMember(name)` is the application's service call: it returns `*existingMember` (with `ID`, `Name` and `State` fields) when the name exists and `registrationClosed` when registration is closed, both domain errors that know nothing of HTTP. The entries in this example are public; applications check current resource authorization before disclosing details.
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/member_create.go#map-domain-errors -->
+```go
+func HandleMemberCreate(_ context.Context, in anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, CreateMember]) (MemberCreated, error) {
+	id, err := createMember(in.Body.Name)
+	var existing *existingMember
+	if errors.As(err, &existing) {
+		// These entries are public. Real handlers check current resource
+		// authorization before exposing an existing member's identity or state.
+		return MemberCreated{}, MemberExists.New(MemberExistsDetails{ExistingMemberID: existing.ID, Existing: MemberConflictState{Name: existing.Name, State: existing.State}}).WithCause(err)
+	}
+	if errors.Is(err, registrationClosed) {
+		return MemberCreated{}, RegistrationClosed.WithCause(err)
+	}
+	return MemberCreated{ID: id}, err
+}
+```
+
+`MemberExists.New` requires the declared payload type; the declaration itself is not an error.
+Do not mutate a bound payload before the response is written.
+
+`MemberExists.Matches(err)` identifies this exact declaration and schema through
+wrappers. It does not extract the payload. `errors.Is` and `errors.As` still find
+the cause. Formatting and server diagnostics never expose payload or cause text;
+the response contains only declared public text and successfully encoded details.
+`Validate`, `Description` and `MessageDefinition` work as for plain declarations.
+
+Services should return domain errors. Map them to these declarations at the HTTP
+boundary, as `HandleMemberCreate` does with `errors.As`. This keeps a service usable
+from commands, jobs or MCP without depending on HTTP status codes or requiring a
+transport payload extraction API. A model-owned identifier prevents mixing Go
+owners; it does **not** authorize disclosure. Check current resource and tenant
+authorization before exposing the existing record's identifier or state.
+
+A typed endpoint or a plain WebSocket admission can send details only when it declares that exact
+code, status, message, details type and schema. An undeclared or mismatched error,
+an unmatched request, or a raw route without declared admission errors fails closed to `internal_error` without
+details. Encoding failures, panics, and whole-envelope size or depth overruns do
+the same and are reported as server failures. Encoding runs once and is independent
+of request cancellation, so a canceled context does not turn a valid 409 into 500.
+Outer classification still wins: `http.Conflict.WithCause(detailed)` returns
+409 `conflict` without details.
+
+Router assembly refuses details on status 401, details on HEAD endpoints,
+password output in details, and conflicting definitions or schemas for one code.
+A plain declaration and a detailed declaration for the same code conflict.
+Assembly also refuses response byte, node or depth limits below the declared
+error's static floor: its envelope with empty details and the depth required by
+the details schema. Larger payloads and localized messages can still exceed the
+limits at runtime. The encoder reserves envelope work from the shared Steps budget.
+Manifest readers repeat the relevant checks, including for hand-made documents.
+Status 401 cannot carry details. The authenticated TypeScript transport may
+discard a 401 body and replay the request when it receives a bare `Bearer`
+challenge in `WWW-Authenticate`. Keep authentication failures separate from
+business conflicts.
+
+<a id="recipe-client-narrowing"></a>
+## Client narrowing
+
+A client whose manifest includes detailed errors exports correlated unions at
+`Operations["membersCreate"]["error"]`. The operation guard checks operation
+membership, status and code; narrowing the code then selects the payload.
+Plain variants have no `details` property. Full and portal entries use the same
+`APIError` class and their own projected operations and codes. A portal with no
+detailed errors or strict operations generates no `isOperationError`, so code shared across portals
+cannot assume that export exists.
+
+<!-- compiled-source: tests/fixtures/consumer/clientcontracts/testdata/error-details.ts#http-application-errors-example-2 -->
+```typescript
+export async function createMember(api: sdk.API, name: string) {
+  try {
+    return (await api.membersCreate({ body: { name } })).id;
+  } catch (error) {
+    if (sdk.isOperationError("membersCreate", error) && error.code === sdk.ErrorCode.MemberExists) {
+      return error.response.details.existing_member_id;
+    }
+    throw error;
+  }
+}
+```
+
+`sdk` is the generated client entry, and the operation name `membersCreate` and its codes belong to the example application: they stand for the operations and codes of your own client. A form's submit action catches the same
+narrowable error. Missing or malformed required details produce
+`ResponseContractError`; tolerant enum decoding preserves newer server cases as
+`UnknownEnumValue`. The guard validates the current received envelope each time.
+Status alone cannot identify a business outcome; keep other failures explicit and never cast an
+unknown response into a declared error. See [form outcomes](client-forms.md#recipe-form-outcomes)
+for response-contract failures and uncertain mutation results.
+`APIError` remains extensible for application metadata, causes and stack traces.
+
+A rejected idempotent operation is not replayed. A detailed 409 from inside the
+[idempotent runner](idempotent-operations.md) rolls back the business write, outbox entry
+and claim. It consumes no retained-outcome quota. A same-key retry executes
+against current state and can return different current details. Only a successful
+committed result is stored for replay; do not treat a rejection as a durable
+cached answer.

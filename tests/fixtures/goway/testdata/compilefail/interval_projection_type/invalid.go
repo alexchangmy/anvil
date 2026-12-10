@@ -1,0 +1,32 @@
+package invalid
+
+import (
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/database/orm/rows"
+	"github.com/alexchangmy/anvil/temporal"
+)
+
+type input struct {
+	ID    int64
+	Value temporal.Interval
+}
+type fields struct {
+	orm.Table[input, int64]
+	Value orm.Interval[input]
+}
+
+var table = orm.Define("samples", func(b orm.Builder[input], r *input) fields {
+	return fields{orm.TableOf(b, &r.ID), orm.IntervalOf(b, &r.Value)}
+})
+
+type output struct{ Value int64 }
+type resultFields struct {
+	rows.Row[output]
+	Value rows.Field[output, int64]
+}
+
+var result = rows.Define(func(b rows.Builder[output], r *output) resultFields {
+	return resultFields{b.Row(), rows.NumberOf(b, &r.Value)}
+})
+var invalid = rows.MapSelected(result.Value, expr.AsSelected(expr.SumInterval(table.Value)))

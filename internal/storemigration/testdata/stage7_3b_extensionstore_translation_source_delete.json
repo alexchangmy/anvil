@@ -1,0 +1,24 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "WITH \"anvil_write_source\" (\"anvil_source_key\") AS MATERIALIZED (SELECT \"anvil_model_translations\".\"key\" AS \"anvil_source_key\" FROM \"anvil_model_translations\" WHERE (\"anvil_model_translations\".\"scope\" = $1) ORDER BY \"anvil_model_translations\".\"key\" ASC LIMIT $2) DELETE FROM \"anvil_model_translations\" USING \"anvil_write_source\" WHERE (\"anvil_model_translations\".\"scope\" = $3) AND (\"anvil_model_translations\".\"key\" = \"anvil_write_source\".\"anvil_source_key\")",
+      "Args": [
+        "scope",
+        3,
+        "scope"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+}

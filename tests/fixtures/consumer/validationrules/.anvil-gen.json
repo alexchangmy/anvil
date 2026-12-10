@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "files": {
+    "availability_window_anvil.gen.go": "613c3e6288f05a378cf4cff05cce7d7bd216202a5f018ddfd8b08485bbcd1696",
+    "organization_kind_anvil.gen.go": "757f15e62400b09f96981506f02c7e64fe309cf1a80c53ada6b7c0507b9d8761",
+    "presence_input_anvil.gen.go": "8523f042c9b3dd449775f14e225ab98a84a9544004328190ccdc95736bc169e9",
+    "profile_preferences_anvil.gen.go": "2cd293859e9897d07201f20984803d0d43140a4e8d228d1cdcbae3940b914229",
+    "registration_anvil.gen.go": "2c472a6a04815d2a6da5d99b190330be6b39fd13c7eb82c195743adf6e508ae7",
+    "username_args_anvil.gen.go": "f6243cf43b2b9406790df0eeb78b662c314f24d1b38ba0640cacf3994d11a6ba",
+    "website_input_anvil.gen.go": "e69c8e48954bad94e7c02c5602dff9591483f8feacf4daab2f15a345fdb0b2c1"
+  }
+}

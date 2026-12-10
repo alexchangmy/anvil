@@ -1,0 +1,23 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "UPDATE \"anvil_token_generations\" SET \"access_hash\" = $1 WHERE (\"anvil_token_generations\".\"id\" = $2) RETURNING \"anvil_token_generations\".\"id\", \"anvil_token_generations\".\"scope\", \"anvil_token_generations\".\"family_id\", \"anvil_token_generations\".\"generation\", \"anvil_token_generations\".\"access_hash\", \"anvil_token_generations\".\"refresh_hash\", \"anvil_token_generations\".\"issued_at\", \"anvil_token_generations\".\"last_seen_at\", \"anvil_token_generations\".\"access_expires_at\", \"anvil_token_generations\".\"refresh_expires_at\"",
+      "Args": [
+        "updated",
+        "01890f47-1a00-7000-8000-000000000001"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "f7d9a3c8706e0a37732846a5df3cf81cde6084ac722f493d68511ac7968901fc"
+}

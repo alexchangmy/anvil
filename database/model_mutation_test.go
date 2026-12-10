@@ -1,0 +1,218 @@
+package database_test
+
+import (
+	"context"
+	"database/sql/driver"
+	"errors"
+	"fmt"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/fault"
+)
+
+type mutationRecord struct {
+	ID   int64 `anvil:"default=database"`
+	Name string
+}
+
+type mutationTable struct {
+	orm.Table[mutationRecord, int64]
+	Name orm.Text[mutationRecord, string]
+}
+
+func mutationDefinition(opts ...orm.Option) mutationTable {
+	return orm.Define("records", func(b orm.Builder[mutationRecord], m *mutationRecord) mutationTable {
+		return mutationTable{orm.TableOf(b, &m.ID), orm.TextOf(b, &m.Name)}
+	}, opts...)
+}
+
+var mutationFields = mutationDefinition()
+
+func mutationModel() orm.Query[mutationRecord] { return mutationFields.Query() }
+
+func mutationValues() []orm.Assignment[mutationRecord] {
+	return []orm.Assignment[mutationRecord]{orm.Set(mutationFields.Name, "private record name")}
+}
+
+func mutationDriver(values [][]driver.Value) *driverState {
+	state := &driverState{}
+	state.query = func(context.Context, string, []driver.NamedValue) (driver.Rows, error) {
+		return &resultRows{state: state, columns: []string{"id", "name"}, values: values}, nil
+	}
+	return state
+}
+
+// transactionOnly hides the pool's sealed capabilities, so writes take the
+// ordinary transactional path of an application Transactor wrapper.
+type transactionOnly struct{ db *database.DB }
+
+func (w transactionOnly) Transaction(ctx context.Context, fn func(*database.Tx) error, options ...database.TxOptions) error {
+	return w.db.Transaction(ctx, fn, options...)
+}
+
+func TestModelMutationReturnsOnlyOneHydratedModel(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		rows     [][]driver.Value
+		expected error
+	}{
+		{"one", [][]driver.Value{{int64(42), "private record name"}}, nil},
+		{"missing", nil, database.NotFound},
+		{"multiple", [][]driver.Value{{int64(42), "first"}, {int64(43), "second"}}, database.TooManyRows},
+		{"invalid hydration", [][]driver.Value{{"overflow", "partial"}}, fault.Invalid},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			state := mutationDriver(test.rows)
+			db := open(t, state, nil)
+			model, err := orm.Insert(t.Context(), transactionOnly{db}, mutationFields.Table, mutationValues()...)
+			if test.expected == nil {
+				if err != nil || model.ID != 42 || state.committed.Load() != 1 {
+					t.Fatalf("write failed: %v", err)
+				}
+			} else if !errors.Is(err, test.expected) || model != (mutationRecord{}) || state.committed.Load() != 0 || state.rolledBack.Load() != 1 {
+				t.Fatalf("write failure leaked state: %v", err)
+			}
+		})
+	}
+}
+
+// A hook-free insert on an exact pool owner is one autocommit statement. Any
+// failure after sending cannot prove the implicit commit absent, so it reports
+// Unknown and keeps a hydrated candidate for reconciliation.
+func TestModelInsertOnPoolRunsOneAutocommitStatement(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		rows      [][]driver.Value
+		expected  error
+		candidate bool
+	}{
+		{"one", [][]driver.Value{{int64(42), "private record name"}}, nil, false},
+		{"missing", nil, database.NotFound, false},
+		{"multiple", [][]driver.Value{{int64(42), "first"}, {int64(43), "second"}}, database.TooManyRows, true},
+		{"invalid hydration", [][]driver.Value{{"overflow", "partial"}}, fault.Invalid, false},
+	} {
+		for _, pinned := range []bool{false, true} {
+			t.Run(fmt.Sprint(test.name, pinned), func(t *testing.T) {
+				state := mutationDriver(test.rows)
+				var begins atomic.Int64
+				state.begin = func(context.Context, driver.TxOptions) (driver.Tx, error) {
+					begins.Add(1)
+					return transaction{state}, nil
+				}
+				db := open(t, state, nil)
+				var writer database.Transactor = db
+				if pinned {
+					writer = db.Primary()
+				}
+				model, err := orm.Insert(t.Context(), writer, mutationFields.Table, mutationValues()...)
+				if begins.Load() != 0 || db.Stats().Owners != 0 || db.Stats().InUse != 0 {
+					t.Fatal("autocommit insert opened a transaction or retained its connection")
+				}
+				if test.expected == nil {
+					if err != nil || model.ID != 42 {
+						t.Fatalf("write failed: %v", err)
+					}
+					return
+				}
+				var classified *database.Error
+				var candidate *orm.WriteError[mutationRecord]
+				if !errors.Is(err, test.expected) || !errors.Is(err, database.CommitUnknown) || !errors.As(err, &classified) || classified.Outcome() != database.Unknown || model != (mutationRecord{}) || errors.As(err, &candidate) != test.candidate {
+					t.Fatalf("post-send failure not reported as unknown: %v", err)
+				}
+				if test.candidate && candidate.Candidate().ID != 42 {
+					t.Fatal("reconciliation candidate lost")
+				}
+			})
+		}
+	}
+	state := mutationDriver(nil)
+	state.query = func(context.Context, string, []driver.NamedValue) (driver.Rows, error) {
+		return nil, driver.ErrBadConn
+	}
+	db := open(t, state, nil)
+	var classified *database.Error
+	if _, err := orm.Insert(t.Context(), db, mutationFields.Table, mutationValues()...); !errors.As(err, &classified) || classified.Outcome() != database.NoCommit {
+		t.Fatal("unsent autocommit statement was not reported as NoCommit", err)
+	}
+}
+
+func TestModelMutationUnknownCommitRetainsTypedReconciliationCandidate(t *testing.T) {
+	state := mutationDriver([][]driver.Value{{int64(42), "private record name"}})
+	state.commitError = errors.New("commit response lost")
+	db := open(t, state, nil)
+	model, err := orm.Insert(t.Context(), transactionOnly{db}, mutationFields.Table, mutationValues()...)
+	var writeError *orm.WriteError[mutationRecord]
+	var databaseError *database.Error
+	if model != (mutationRecord{}) || !errors.Is(err, database.CommitUnknown) || !errors.As(err, &writeError) || !errors.As(err, &databaseError) || databaseError.Outcome() != database.Unknown || writeError.Candidate().ID != 42 {
+		t.Fatalf("uncertain commit lost reconciliation information: %v", err)
+	}
+	for _, format := range []string{"%v", "%+v", "%#v"} {
+		if strings.Contains(fmt.Sprintf(format, err), "private record name") {
+			t.Fatal("write error exposed model fields")
+		}
+	}
+	if state.connected.Load() != 1 || state.committed.Load() != 1 || state.closed.Load() != 1 {
+		t.Fatal("uncertain write retried or retained its physical connection")
+	}
+}
+
+func TestModelMutationNestedScopeAndValidationBeforeTransaction(t *testing.T) {
+	state := mutationDriver([][]driver.Value{{int64(42), "private record name"}})
+	var begins atomic.Int64
+	state.begin = func(context.Context, driver.TxOptions) (driver.Tx, error) {
+		begins.Add(1)
+		return transaction{state}, nil
+	}
+	db := open(t, state, nil)
+	if _, err := orm.Insert(t.Context(), db, mutationFields.Table); !errors.Is(err, fault.Missing) || begins.Load() != 0 {
+		t.Fatal("missing field bypassed validation")
+	}
+	err := db.Transaction(t.Context(), func(tx *database.Tx) error {
+		if err := tx.Transaction(t.Context(), func(*database.Tx) error { return nil }, database.TxOptions{}); !errors.Is(err, fault.Invalid) {
+			return errors.New("nested isolation options were accepted")
+		}
+		if _, err := orm.Insert(t.Context(), tx, mutationFields.Table, mutationValues()...); err != nil {
+			return err
+		}
+		if state.committed.Load() != 0 {
+			return errors.New("nested model write committed its outer transaction")
+		}
+		return nil
+	})
+	if err != nil || state.committed.Load() != 1 || begins.Load() != 1 {
+		t.Fatalf("nested model scope failed: %v", err)
+	}
+}
+
+type afterCommitTransactor struct {
+	db    *database.DB
+	cause error
+}
+
+func (w afterCommitTransactor) Transaction(ctx context.Context, fn func(*database.Tx) error, options ...database.TxOptions) error {
+	return w.db.Transaction(ctx, func(tx *database.Tx) error {
+		if err := fn(tx); err != nil {
+			return err
+		}
+		return tx.AfterCommit(func(context.Context) error { return w.cause })
+	}, options...)
+}
+
+func TestModelMutationAfterCommitFailurePreservesCommittedCandidate(t *testing.T) {
+	state := mutationDriver([][]driver.Value{{int64(42), "private record name"}})
+	db := open(t, state, nil)
+	cause := errors.New("notification failed")
+	model, err := orm.Insert(t.Context(), afterCommitTransactor{db, cause}, mutationFields.Table, mutationValues()...)
+	var writeError *orm.WriteError[mutationRecord]
+	var databaseError *database.Error
+	if model != (mutationRecord{}) || !errors.Is(err, database.AfterCommitFailed) || !errors.Is(err, cause) || !errors.As(err, &writeError) || !errors.As(err, &databaseError) || databaseError.Outcome() != database.Committed || writeError.Candidate().ID != 42 {
+		t.Fatalf("committed write lost its outcome or reconciliation data: %v", err)
+	}
+	if state.committed.Load() != 1 || state.rolledBack.Load() != 0 {
+		t.Fatal("after-commit failure retried or rolled back a committed write")
+	}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    "inventory_response_anvil.gen.go": "2027d0037be194d349309301a0ecbae89f9bc10ab3c552daa30d0f83771549df",
+    "order_response_anvil.gen.go": "5963d1fc57808797322dd9d397debad1c48707839b756719c780ce18aacdf210",
+    "profile_tags_anvil.gen.go": "e76c61d06b01233b8b8fb813b9218660445e8b8f0db63aa861c015038964f020",
+    "stream_response_anvil.gen.go": "7b88f990fb04063277fe7c938ccd479b6b3ffa23a837f2f765245a685ea75caf",
+    "tracking_response_anvil.gen.go": "eadd4b0dec0294ab76cd1532437c2eeebc0eb043caba6379c8a41db6f046123b",
+    "update_profile_anvil.gen.go": "c074188ed4e2af36314a797f5d302b4ff6e762f5f8d7fa2b803f9f1f39e411b5",
+    "update_user_anvil.gen.go": "a94bf574f867bf8b92e251542586a3241f9248222c85032352c7814bacde3931",
+    "user_response_anvil.gen.go": "cee9103558d4eaae36e77720a513d6f010e65fb8978c5e5bd23776d5ed062810"
+  }
+}

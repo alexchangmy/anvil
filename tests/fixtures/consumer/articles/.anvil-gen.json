@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "files": {
+    "article_anvil.gen.go": "42004533bc904911c7caf00d3fd749c0a5f02e418051775ee44f949c366cedce",
+    "article_input_anvil.gen.go": "cccf9ea6881078614759e7e39c5994be159bb968d7e2c51da8946d92ee23fc27",
+    "article_list_anvil.gen.go": "afd018e66432a4344eacbd1968206386eb90ece761ab39afb089ffc0b67aeb75",
+    "article_media_anvil.gen.go": "d12c54dbfe0e7434681790e275ee67b2f37ef36e8c51af2f34ed980d7329f2ab",
+    "article_media_path_anvil.gen.go": "04c10a4a1807185133eac6267f0d82003aa9edf3f710a167ec0d2f9f2023c2d8",
+    "article_path_anvil.gen.go": "e6ab2e48dc860bd8b674da2e4dd93b9e0f392ba5f2d3f8f36a5827993256b8c0",
+    "article_view_anvil.gen.go": "989beac53a0eb0a6ddea6fc3898507577d655769664b02f67764de58ef32ccfc",
+    "file_view_anvil.gen.go": "4e582eb8dec67fc602a69dcb57fda02b3708b2c2d0bf139b1d966f5a1b83ef72",
+    "seo_anvil.gen.go": "a9d8bff857e118dd3e846ddd26cb29b217f960fe588336beec956027786c750c"
+  }
+}

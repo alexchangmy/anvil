@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "files": {
+    "contracts_anvil.gen.ts": "d2fa1ce0749ee43af6ac145424300a048fe6b05df6c806db0160c4ec9c5eec9d",
+    "contracts_browser_anvil.gen.ts": "d0e0417102a91eac773b46ae2d577ecf430a033cf4eab6ee3b809c5c82989c1c",
+    "contracts_live_anvil.gen.ts": "d60f2239ccb541324b03eca4e3268e49e652dbe01821b6f19b135b3c0fa12693",
+    "contracts_manifest_anvil.gen.json": "4ffc0ed8063507738f76b998da7621635800d4ae3a7a6048ba61c257fa58842c",
+    "contracts_members_anvil.gen.ts": "cbd00383e019e255e35b8359c96360450ce0a1bde87f65ba469a94b93d483e4f",
+    "contracts_openapi_anvil.gen.json": "53f102bd6291382b098122ef26cb7d303b51c7c52e0942b0b6122d74e84f7598",
+    "contracts_runtime_anvil.gen.ts": "9294e2b7a137ef8cbab99b2dc9ddbdcd7d12f6fc9323b62f11ce37da895a2e4b",
+    "contracts_runtime_auth_anvil.gen.ts": "01a3047f4b4910c8254cc852c87cdd66ddabb9f72c49f3b643a981a466e8c1af",
+    "contracts_runtime_realtime_anvil.gen.ts": "e5928a625fbdd50acfdf35c787bad3a1eceb18261e5eec076b35dc4075cb3712"
+  }
+}

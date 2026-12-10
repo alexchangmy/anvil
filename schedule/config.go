@@ -1,0 +1,79 @@
+package schedule
+
+import (
+	"log/slog"
+	"reflect"
+	"time"
+
+	"github.com/alexchangmy/anvil/clock"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/identifier"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/lease"
+)
+
+// Group isolates independent scheduler elections in one namespace. All replicas
+// of a group must deploy the same registry, timing and environment policy.
+type Group string
+
+// Config supplies scheduler identity, timing, capacity, history, and shutdown policy.
+type Config struct {
+	Group         Group
+	Clock         clock.Clock
+	Concurrency   int
+	MaxHistory    int
+	MaxPerTick    int
+	PollInterval  time.Duration
+	LeadershipTTL time.Duration
+	// Grace bounds lateness for schedules without catch-up. Older occurrences are
+	// skipped. Process startup itself skips all missed occurrences by default.
+	Grace time.Duration
+	// CapacityWait lets a due occurrence wait for a free execution slot when
+	// Concurrency is exhausted, before it is skipped as CapacityReached.
+	CapacityWait time.Duration
+	// DrainTimeout is the graceful-shutdown budget. When Run's context ends or
+	// Drain is called, admission stops while running tasks keep leadership and
+	// overlap leases for up to DrainTimeout; they are then cancelled. Zero
+	// cancels immediately. Keep it within the application shutdown timeout.
+	DrainTimeout time.Duration
+	// Logger receives skipped occurrences and failures with redacted
+	// diagnostics. Module uses the application logger when it is nil.
+	Logger *slog.Logger
+	// Wake optionally replaces the polling ticker for controlled application time.
+	// The caller owns the channel; closing it stops Run with an error. Leadership
+	// and overlap heartbeats still use real safety time independent of this clock.
+	Wake <-chan struct{}
+}
+
+// DefaultConfig returns the default scheduler settings for group using the system clock.
+func DefaultConfig(group Group) Config {
+	return Config{Group: group, Clock: clock.System{}, Concurrency: 16, MaxHistory: 1024, MaxPerTick: 256, PollInterval: 100 * time.Millisecond, LeadershipTTL: 30 * time.Second, Grace: time.Second, CapacityWait: 5 * time.Second, DrainTimeout: 5 * time.Second}
+}
+func nilValue(value any) bool {
+	if value == nil {
+		return true
+	}
+	r := reflect.ValueOf(value)
+	switch r.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return r.IsNil()
+	}
+	return false
+}
+
+// Validate checks scheduler identity, clock, capacity and timing bounds, including the leadership duration.
+func (c Config) Validate() error {
+	if !identifier.Semantic(string(c.Group)) || nilValue(c.Clock) || c.Concurrency < 1 || c.Concurrency > 4096 || c.MaxHistory < 1 || c.MaxHistory > 65536 || c.MaxPerTick < 1 || c.MaxPerTick > 4096 || c.PollInterval <= 0 || c.PollInterval > time.Minute || c.Grace < 0 || c.Grace > 24*time.Hour || c.CapacityWait < 0 || c.CapacityWait > time.Hour || c.DrainTimeout < 0 || c.DrainTimeout > time.Hour {
+		return safeerror.NewFault(fault.Invalid, "invalid scheduler configuration")
+	}
+	return lease.ValidateDuration(c.LeadershipTTL)
+}
+
+// ValidateShutdown checks that the graceful drain fits within the owning
+// application's shutdown timeout, leaving time to release leadership.
+func (c Config) ValidateShutdown(timeout time.Duration) error {
+	if timeout <= 0 || c.DrainTimeout >= timeout {
+		return safeerror.NewFault(fault.Invalid, "scheduler drain timeout must be shorter than the application shutdown timeout")
+	}
+	return nil
+}

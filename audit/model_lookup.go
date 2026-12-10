@@ -1,0 +1,60 @@
+package audit
+
+import orm "github.com/alexchangmy/anvil/database/orm"
+
+import (
+	"context"
+
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/auditstore"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/model"
+	"github.com/alexchangmy/anvil/value"
+)
+
+// ParseActionID parses the textual audit-row identifier for payload type P.
+func ParseActionID[P any](text string) (ActionID[P], error) {
+	return model.ParseID[ActionEntry[P]](text)
+}
+
+// FindModel reads an audit-row ID owned by the expected model. Supply a handwritten
+// zero model's AnvilReference as the decoding template; its current key is not
+// used. Foreign models/areas are absent, and no subject-model lookup occurs.
+func FindModel[M, K any](ctx context.Context, executor database.Executor, recorder *Recorder, template model.Reference[M, K], id ModelID[M]) (value.Optional[ModelRecord[M, K]], error) {
+	area, err := recorder.area(ctx)
+	if err != nil {
+		return value.Optional[ModelRecord[M, K]]{}, err
+	}
+	if id.IsZero() {
+		return value.Optional[ModelRecord[M, K]]{}, safeerror.NewFault(fault.Invalid, "model audit lookup requires a nonzero ID")
+	}
+	f := auditstore.Entries
+	selected, err := orm.First(ctx, executor, auditstore.Entries.Query().Where(orm.Eq(f.Area, string(area)), orm.Ne(f.Operation, 0)).Where(orm.Eq(auditstore.Entries.Key(), model.IDFromBytes[auditstore.Entry](id.Bytes()))))
+	if err != nil {
+		return value.Optional[ModelRecord[M, K]]{}, err
+	}
+	row, present := selected.Get()
+	if !present {
+		return value.Optional[ModelRecord[M, K]]{}, nil
+	}
+	subject, present := row.Subject.Get()
+	if !present {
+		return value.Optional[ModelRecord[M, K]]{}, safeerror.NewFault(fault.Invalid, "model audit has no subject")
+	}
+	identity, err := subject.Decode()
+	if err != nil {
+		return value.Optional[ModelRecord[M, K]]{}, err
+	}
+	if identity.ModelName() != template.ModelName() {
+		return value.Optional[ModelRecord[M, K]]{}, nil
+	}
+	item, err := restoreModel(template, row)
+	if err != nil {
+		return value.Optional[ModelRecord[M, K]]{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return value.Optional[ModelRecord[M, K]]{}, err
+	}
+	return value.Set(item), nil
+}

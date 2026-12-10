@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "files": {
+    "metadata_anvil.gen.go": "7b46329e85b9ae15326b4b2f6b61f8f999c3a39e2dc83b021b974e3bc1bea710",
+    "setting_anvil.gen.go": "5d765eddf78a94498e60835624eafa1f74b8c43601c68728d2bd303a076dc901",
+    "translation_anvil.gen.go": "39f62f80364cbcf39a808a52d452dc0aca414fc50efe8825f6ec5e9564a684a7"
+  }
+}

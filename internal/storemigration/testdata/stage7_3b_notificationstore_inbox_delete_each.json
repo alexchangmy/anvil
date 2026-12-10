@@ -1,0 +1,30 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "SELECT \"anvil_notification_inbox\".\"id\", \"anvil_notification_inbox\".\"scope\", \"anvil_notification_inbox\".\"subject_key\", \"anvil_notification_inbox\".\"name\", \"anvil_notification_inbox\".\"version\", \"anvil_notification_inbox\".\"data\", \"anvil_notification_inbox\".\"created_at\", \"anvil_notification_inbox\".\"read_at\" FROM \"anvil_notification_inbox\" WHERE (\"anvil_notification_inbox\".\"id\" = ANY($1)) ORDER BY \"anvil_notification_inbox\".\"id\" ASC LIMIT $2 FOR UPDATE",
+      "Args": [
+        "{\"01890f47-1a00-7000-8000-000000000001\"}",
+        2
+      ]
+    },
+    {
+      "SQL": "DELETE FROM \"anvil_notification_inbox\" WHERE (\"anvil_notification_inbox\".\"id\" = ANY($1)) AND (\"anvil_notification_inbox\".\"id\" = $2) RETURNING \"anvil_notification_inbox\".\"id\", \"anvil_notification_inbox\".\"scope\", \"anvil_notification_inbox\".\"subject_key\", \"anvil_notification_inbox\".\"name\", \"anvil_notification_inbox\".\"version\", \"anvil_notification_inbox\".\"data\", \"anvil_notification_inbox\".\"created_at\", \"anvil_notification_inbox\".\"read_at\"",
+      "Args": [
+        "{\"01890f47-1a00-7000-8000-000000000001\"}",
+        "01890f47-1a00-7000-8000-000000000001"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "8ad98ef557711ae1ed7386634abec5b757b356fcd8bae1fb4bab7b677fbb8298"
+}

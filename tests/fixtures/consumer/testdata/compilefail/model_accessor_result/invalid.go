@@ -1,0 +1,8 @@
+package invalid
+
+import "anvil.test/consumer/mutatorqueries"
+
+func wrongResult(member mutatorqueries.Member) int {
+	email, _ := member.AccessEmail()
+	return email
+}

@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_attachment_variants\".\"id\", \"anvil_attachment_variants\".\"file_id\", \"anvil_attachment_variants\".\"name\", \"anvil_attachment_variants\".\"disk\", \"anvil_attachment_variants\".\"object_key\", \"anvil_attachment_variants\".\"content_type\", \"anvil_attachment_variants\".\"size\", \"anvil_attachment_variants\".\"digest\", \"anvil_attachment_variants\".\"etag\", \"anvil_attachment_variants\".\"object_version\", \"anvil_attachment_variants\".\"width\", \"anvil_attachment_variants\".\"height\", \"anvil_attachment_variants\".\"state\", \"anvil_attachment_variants\".\"writer_id\", \"anvil_attachment_variants\".\"attempts\", \"anvil_attachment_variants\".\"last_failure\", \"anvil_attachment_variants\".\"created_at\", \"anvil_attachment_variants\".\"updated_at\" FROM \"anvil_attachment_variants\" WHERE (\"anvil_attachment_variants\".\"id\" = $1) ORDER BY \"anvil_attachment_variants\".\"id\" ASC LIMIT $2",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "b279b6a8f101f0fe975f18dedac4120b93bf3eb0b002a6764a8d3828ce4c4c88"
+}

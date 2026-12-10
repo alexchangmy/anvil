@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "files": {
+    "browser_guard_settings_anvil.gen.go": "90c614fd50a7aef15f081bb05534ebcdb53a499c5db44601ec495b934723aa38",
+    "encryption_key_settings_anvil.gen.go": "1101525b352c8d86b325a56dc2a807554fee472df1be9519902657e812ea0998",
+    "settings_anvil.gen.go": "6025a9ffe859f4bbc667bad1e17314ca89ad487221ba2c38f98db6d77c84c17a"
+  }
+}

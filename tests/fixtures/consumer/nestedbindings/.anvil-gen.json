@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "files": {
+    "models_anvil.gen.go": "b94b31651b50284df3c16abcd789689e67fb6a9785a52c2b9d98cc94e174a92d",
+    "path_anvil.gen.go": "1d7359ba0fee07942d5f6156100c651a278cc5ff91aa0ddcaf37f33ff8581ba6",
+    "reply_anvil.gen.go": "2805f99ebbbdbe1b69c95af811b42106e0107b9d5dd3faefad624afc324486b2"
+  }
+}

@@ -1,0 +1,10 @@
+package invalid
+
+import (
+	"anvil.test/goway/models"
+
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/database/orm/rows"
+)
+
+var _ = rows.WithValue(models.Users.Query(), expr.AsSelected(expr.Count[models.User]()))

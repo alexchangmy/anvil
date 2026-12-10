@@ -1,0 +1,49 @@
+package jsonqueries_test
+
+import orm "github.com/alexchangmy/anvil/database/orm"
+
+import "github.com/alexchangmy/anvil/database"
+
+import (
+	"anvil.test/consumer/jsonqueries"
+	"encoding/json"
+
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/database/orm/rows"
+
+	"github.com/alexchangmy/anvil/tests/oracle"
+	"github.com/alexchangmy/anvil/value"
+
+	"testing"
+)
+
+func TestSnapshotJSONKindIdentityAndSQLParity(t *testing.T) {
+	f, r := jsonqueries.Documents, jsonqueries.Snapshots
+	filter := document(t, jsonqueries.Preferences{Theme: value.Set("dark")})
+	selected := rows.Select(rows.From(f.Query().OrderBy(orm.Asc(f.Key()))), r.Row,
+		rows.Map(r.ID, expr.Value(f.Key())), rows.Map(r.Settings, expr.Value(f.Settings)),
+		rows.MapSelected(r.Kind, expr.AsSelected(expr.JSONType(expr.Value(f.Settings)))),
+		rows.MapSelected(r.BackupKind, expr.AsSelected(expr.JSONTypeNullable(expr.Value(f.Backup)))),
+		rows.MapSelected(r.Matches, expr.AsSelected(expr.JSONContainsNullable(expr.Value(f.Backup), expr.NullableRow(expr.Param(f.Settings, filter))))))
+	got, err := rows.CompileRead(rows.Read(selected))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !oracleEqual(t, "consumer/jsonqueries/snapshot_parity_test/1", oracle.Snapshot([]any{got.SQL(), got.Arguments()})) {
+		t.Fatal("recorded SQL parity changed")
+	}
+
+	after := jsonqueries.Snapshot{ID: 1, Settings: filter, Kind: database.JSONObject, BackupKind: value.Of(database.JSONNull), Matches: value.Of(true)}
+
+	newBytes, err := json.Marshal(after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !oracleEqual(t, "consumer/jsonqueries/snapshot_parity_test/wire", oracle.Snapshot(newBytes)) {
+		t.Fatal("recorded JSON wire parity changed")
+	}
+	if string(newBytes) != `{"ID":1,"Settings":{"theme":"dark"},"Kind":"object","BackupKind":"null","Matches":true}` {
+		t.Fatalf("Snapshot wire bytes changed: %s", newBytes)
+	}
+}

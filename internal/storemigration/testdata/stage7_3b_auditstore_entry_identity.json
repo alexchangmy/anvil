@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_audit\".\"id\", \"anvil_audit\".\"sequence\", \"anvil_audit\".\"area\", \"anvil_audit\".\"operation\", \"anvil_audit\".\"action\", \"anvil_audit\".\"version\", \"anvil_audit\".\"subject\", \"anvil_audit\".\"subject_key\", \"anvil_audit\".\"payload\", \"anvil_audit\".\"redacted\", \"anvil_audit\".\"redaction\", \"anvil_audit\".\"origin\", \"anvil_audit\".\"actor_key\", \"anvil_audit\".\"correlation\", \"anvil_audit\".\"request_method\", \"anvil_audit\".\"request_route\", \"anvil_audit\".\"created_at\" FROM \"anvil_audit\" WHERE (\"anvil_audit\".\"id\" = $1) ORDER BY \"anvil_audit\".\"id\" ASC LIMIT $2",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "6f70758240870f1131c6565ec83284df7e7cd7d430a30c8a8a0f52741daaadb6"
+}

@@ -1,0 +1,23 @@
+.DS_Store
+/.cache/
+.env
+.env.*
+!.env.example
+!.env.*.example
+/bin/
+/tools/typescript/node_modules/
+/coverage/
+/coverage.out
+*.test
+!tests/fixtures/goway/testdata/noraw/raw.test/
+go.work
+go.work.sum
+.anvil-generate.lock/
+.anvil-generate.guard
+.anvil-generate.guard-directory/
+.anvil-generate.finished-*/
+__pycache__/
+
+# Coding agents: shared skills and AGENTS.md are tracked; personal settings are not.
+/.claude/settings.local.json
+CLAUDE.local.md

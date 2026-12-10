@@ -1,0 +1,58 @@
+package datatable
+
+import (
+	"context"
+	"time"
+
+	anvilhttp "github.com/alexchangmy/anvil/http"
+)
+
+// Download freezes the bounded request, then uses Export when HTTP opens the
+// representation. Every open repeats current authorization and query scoping.
+// The existing HTTP file transport owns range handling and always closes the
+// returned artifact. Subject A must remain valid for that request's lifetime.
+//
+// Generation and transfer run under the request's single deadline. Declare the
+// download route with http.Timeout(m.DownloadTimeout()) so a report is not cut
+// by the kernel RequestTimeout; generation is also bounded by ExportTimeout.
+// When the request context ends (deadline, client disconnect or shutdown),
+// generation stops and releases its export slot, read transaction and
+// temporary file. Responses carry the artifact's SHA-256 as a strong ETag plus
+// Last-Modified, so a Range resume with If-Range receives the complete new file
+// when a later run differs.
+func (t Table[S, R, A]) Download(ctx context.Context, m *Manager, subject A, request Request, options ExportOptions) (anvilhttp.Download, error) {
+	if err := t.check(m); err != nil {
+		return anvilhttp.Download{}, err
+	}
+	var snapshot Request
+	err := m.calls.Run(ctx, "prepare datatable download", func(ctx context.Context) error {
+		if _, err := t.definition.prepare(request, m.config); err != nil {
+			return err
+		}
+		encoded, err := RequestJSON().Encode(ctx, request, requestLimits())
+		if err != nil {
+			return err
+		}
+		snapshot, err = DecodeRequest(ctx, encoded)
+		return err
+	})
+	if err != nil {
+		return anvilhttp.Download{}, err
+	}
+	return anvilhttp.DownloadFrom(func(ctx context.Context) (anvilhttp.DownloadContent, error) {
+		artifact, err := t.Export(ctx, m, subject, snapshot, options)
+		if err != nil {
+			return anvilhttp.DownloadContent{}, err
+		}
+		return anvilhttp.DownloadContent{Body: artifact, Name: artifact.Name(), MediaType: artifact.MediaType(), Modified: artifact.Modified(), EntityTag: artifact.EntityTag()}, nil
+	}), nil
+}
+
+// DownloadTimeout reports the download route deadline for this manager's
+// configuration, capped at the HTTP route maximum.
+func (m *Manager) DownloadTimeout() time.Duration {
+	if m == nil {
+		return 0
+	}
+	return min(2*m.config.ExportTimeout, anvilhttp.MaxRouteTimeout)
+}

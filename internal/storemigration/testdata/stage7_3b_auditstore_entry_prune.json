@@ -1,0 +1,26 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "WITH \"anvil_write_source\" (\"anvil_source_key\") AS MATERIALIZED (SELECT \"anvil_audit\".\"id\" AS \"anvil_source_key\" FROM \"anvil_audit\" WHERE (\"anvil_audit\".\"area\" = $1) AND (\"anvil_audit\".\"created_at\" \u003c $2) ORDER BY \"anvil_audit\".\"created_at\" ASC, \"anvil_audit\".\"sequence\" ASC LIMIT $3) DELETE FROM \"anvil_audit\" USING \"anvil_write_source\" WHERE (\"anvil_audit\".\"area\" = $4) AND (\"anvil_audit\".\"created_at\" \u003c $5) AND (\"anvil_audit\".\"id\" = \"anvil_write_source\".\"anvil_source_key\")",
+      "Args": [
+        "area",
+        "2026-10-23T23:00:00Z",
+        3,
+        "area",
+        "2026-10-23T23:00:00Z"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+}

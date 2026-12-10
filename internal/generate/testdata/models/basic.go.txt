@@ -1,0 +1,41 @@
+package sample
+
+import (
+	"github.com/alexchangmy/anvil/auth/password"
+	"github.com/alexchangmy/anvil/model"
+	"github.com/alexchangmy/anvil/temporal"
+	"github.com/alexchangmy/anvil/value"
+)
+
+//anvil:enum
+type Status string
+
+const Active Status = "active"
+
+//anvil:model table=users var=Users key=ID
+type User struct {
+	// ID owns the persisted user identity.
+	ID           model.ID[User]
+	// Email is the delivery address; see [User].
+	Email        string `anvil:"column=email_address"`
+	Name         string // Name is shown on receipts.
+	PasswordHash password.Hash
+	Status       Status
+	CreatedAt    temporal.DateTime `anvil:"role=created-at"`
+	UpdatedAt    temporal.DateTime `anvil:"role=updated-at"`
+	Scratch      []string          `anvil:"-"`
+}
+
+//anvil:model table=admin_types var=AdminTypes key=Code identity=false
+type AdminType struct{ Code Status }
+
+//anvil:model table=admins var=Admins key=ID
+type Admin struct {
+	ID          model.ID[Admin]
+	Username    string
+	Email       value.Nullable[string]
+	Permissions value.JSON[[]string]              `anvil:"default=database"`
+	DeletedAt   value.Nullable[temporal.DateTime] `anvil:"role=soft-delete"`
+	CreatedAt   temporal.DateTime                 `anvil:"role=created-at"`
+	UpdatedAt   temporal.DateTime                 `anvil:"role=updated-at"`
+}

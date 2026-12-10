@@ -1,0 +1,28 @@
+package migration_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/alexchangmy/anvil/database/orm"
+)
+
+type DeveloperEvent struct {
+	ID        int64
+	CreatedAt time.Time
+}
+
+type DeveloperEventTable struct {
+	orm.Table[DeveloperEvent, int64]
+	CreatedAt orm.Time[DeveloperEvent, time.Time]
+}
+
+var DeveloperEvents = orm.Define("developer_events", func(b orm.Builder[DeveloperEvent], e *DeveloperEvent) DeveloperEventTable {
+	return DeveloperEventTable{orm.TableOf(b, &e.ID), orm.TimeOf(b, &e.CreatedAt)}
+}, orm.NoTimestamps())
+
+func TestLoneTimestampDeclaration(t *testing.T) {
+	if err := orm.Check(DeveloperEvents.Table); err != nil {
+		t.Fatal(err)
+	}
+}

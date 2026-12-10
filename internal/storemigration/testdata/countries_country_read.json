@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_countries\".\"iso2\", \"anvil_countries\".\"iso3\", \"anvil_countries\".\"iso_numeric\", \"anvil_countries\".\"name\", \"anvil_countries\".\"official_name\", \"anvil_countries\".\"capital\", \"anvil_countries\".\"region\", \"anvil_countries\".\"subregion\", \"anvil_countries\".\"currencies\", \"anvil_countries\".\"primary_currency_code\", \"anvil_countries\".\"calling_code\", \"anvil_countries\".\"calling_root\", \"anvil_countries\".\"calling_suffixes\", \"anvil_countries\".\"tlds\", \"anvil_countries\".\"timezones\", \"anvil_countries\".\"latitude\", \"anvil_countries\".\"longitude\", \"anvil_countries\".\"independent\", \"anvil_countries\".\"un_member\", \"anvil_countries\".\"flag_emoji\", \"anvil_countries\".\"status\", \"anvil_countries\".\"conversion_rate\", \"anvil_countries\".\"is_default\", \"anvil_countries\".\"reference_version\", \"anvil_countries\".\"created_at\", \"anvil_countries\".\"updated_at\" FROM \"anvil_countries\" WHERE (\"anvil_countries\".\"iso2\" = $1) ORDER BY \"anvil_countries\".\"iso2\" ASC LIMIT $2",
+      "Args": [
+        "MY",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "5231c3afa5af2225c01565f75a6f31485a1720ab4fb6183be6a7e2d3ddc0639e"
+}

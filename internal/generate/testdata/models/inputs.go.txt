@@ -1,0 +1,71 @@
+package sample
+
+import (
+	"database/sql/driver"
+	"errors"
+"github.com/alexchangmy/anvil/auth/password"
+	"github.com/alexchangmy/anvil/database/codec"
+	"github.com/alexchangmy/anvil/temporal"
+	"github.com/alexchangmy/anvil/value"
+	"time"
+)
+
+//anvil:enum
+type Direction string
+
+const Forward Direction = "forward"
+
+type Pair[A, B any] struct {
+	First  A
+	Second B
+}
+
+// found: model of an account
+//anvil:model table=input_families var=InputFamilies key=ID identity=false
+type InputFamily struct {
+ Hash password.Hash `anvil:"input=string,mutate=asHash,codec=hashCodec"`
+ MaybeHash value.Nullable[password.Hash] `anvil:"input=string,mutate=asHash,codec=hashCodec"`
+	ID             int64
+	Enabled        bool                                          `anvil:"input=string,mutate=asBool"`
+	MaybeEnabled   value.Nullable[bool]                          `anvil:"input=string,mutate=asBool"`
+	Label          string                                        `anvil:"input=string,mutate=asText" found:"exact" boundary:"unrelated" anvilui:"dropdown"`
+	MaybeLabel     value.Nullable[string]                        `anvil:"input=string,mutate=asText"`
+	Number         int                                           `anvil:"input=string,mutate=asNumber"`
+	MaybeNumber    value.Nullable[int]                           `anvil:"input=string,mutate=asNumber"`
+	At             time.Time                                     `anvil:"input=string,mutate=asTime"`
+	MaybeAt        value.Nullable[time.Time]                     `anvil:"input=string,mutate=asTime"`
+	Direction      Direction                                     `anvil:"input=string,mutate=asDirection"`
+	MaybeDirection value.Nullable[Direction]                     `anvil:"input=string,mutate=asDirection"`
+	Data           value.JSON[map[string]string]                 `anvil:"input=string,mutate=asJSON"`
+	MaybeData      value.Nullable[value.JSON[map[string]string]] `anvil:"input=string,mutate=asJSON"`
+	Interval       temporal.Interval                             `anvil:"input=string,mutate=asInterval"`
+	MaybeInterval  value.Nullable[temporal.Interval]             `anvil:"input=string,mutate=asInterval"`
+	Bytes          []byte                                        `anvil:"input=string,mutate=asBytes"`
+	MaybeBytes     value.Nullable[[]byte]                        `anvil:"input=string,mutate=asBytes"`
+	Generic        string                                        `anvil:"input=Pair[string,int],mutate=asPair"`
+	Custom         [2]byte                                       `anvil:"codec=customCodec"`
+}
+
+func asBool(string) (bool, error)           { return false, nil }
+func asText(s string) (string, error)       { return s, nil }
+func asNumber(string) (int, error)          { return 0, nil }
+func asTime(string) (time.Time, error)      { return time.Time{}, nil }
+func asDirection(string) (Direction, error) { return Forward, nil }
+func asJSON(string) (value.JSON[map[string]string], error) {
+	return value.JSON[map[string]string]{}, nil
+}
+func asInterval(string) (temporal.Interval, error) { return temporal.Interval{}, nil }
+func asBytes(s string) ([]byte, error)             { return []byte(s), nil }
+func asPair(p Pair[string, int]) (string, error)   { return p.First, nil }
+func customCodec() codec.Codec[[2]byte] {
+	return codec.New(func(v [2]byte) (driver.Value, error) { return v[:], nil }, func(raw any) ([2]byte, error) {
+		data, ok := raw.([]byte)
+		if !ok || len(data) != 2 {
+			return [2]byte{}, errors.New("expected two bytes")
+		}
+		return [2]byte(data), nil
+	})
+}
+
+func asHash(string)(password.Hash,error){return password.Hash{},nil}
+func hashCodec()codec.Codec[password.Hash]{return password.Codec()}

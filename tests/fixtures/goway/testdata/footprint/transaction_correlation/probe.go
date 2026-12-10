@@ -1,0 +1,35 @@
+package transactioncorrelation
+
+import (
+	"context"
+
+	"anvil.test/goway/models"
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/database/orm/rows"
+	"github.com/alexchangmy/anvil/value"
+)
+
+type a struct{}
+type b struct{}
+type latest struct{}
+
+func Read(ctx context.Context, tx *database.Tx) ([]value.Nullable[int64], error) {
+	parent := rows.AsTransaction[a](rows.TransactionOf(rows.ModelRecord(models.Users.Query())), "parent")
+	child := rows.AsTransaction[b](rows.TransactionOf(rows.ModelRecord(models.Orders.Query())), "child")
+	c := rows.TransactionCorrelate(parent, child)
+	outer, inner := rows.TransactionOuterScope(c, rows.TransactionScope(parent)), rows.TransactionInnerScope(c, rows.TransactionScope(child))
+	c = c.Where(expr.Equal(expr.At(inner, models.Orders.BuyerID), expr.At(outer, models.Users.ID)))
+	record := rows.SelectTransactionCorrelatedRecord(c, inner).OrderBy(expr.Desc(expr.At(inner, models.Orders.TotalCents))).Limit(1).ForUpdate().Of(rows.Target(inner)).SkipLocked()
+	lat := rows.AsTransactionLateral[latest](record, "latest")
+	j := rows.TransactionLeftJoinLateral(parent, lat)
+	return rows.SelectTransactionValue(j, expr.AsSelected(expr.Row(expr.AtNullable(rows.NullableRightScope(j, rows.TransactionLateralScope(lat)), models.Orders.TotalCents)))).All(ctx, tx)
+}
+func Scalar(ctx context.Context, tx *database.Tx) ([]value.Nullable[int64], error) {
+	parent := rows.AsTransaction[a](rows.TransactionOf(rows.ModelRecord(models.Users.Query())), "parent")
+	child := rows.AsTransaction[b](rows.TransactionOf(rows.ModelRecord(models.Orders.Query())), "child")
+	c := rows.TransactionCorrelate(parent, child)
+	inner := rows.TransactionInnerScope(c, rows.TransactionScope(child))
+	selected := rows.SelectTransactionCorrelatedScalar(c, expr.AsSelected(expr.Row(expr.At(inner, models.Orders.TotalCents)))).Limit(1).ForShare()
+	return rows.SelectTransactionValue(parent, expr.AsSelected(rows.TransactionCorrelatedScalarRowQuery(selected))).Where(selected.Exists()).All(ctx, tx)
+}

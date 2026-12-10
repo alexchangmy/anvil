@@ -1,0 +1,23 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "UPDATE \"anvil_mfa_factors\" SET \"ciphertext\" = $1 WHERE (\"anvil_mfa_factors\".\"key\" = $2) RETURNING \"anvil_mfa_factors\".\"key\", \"anvil_mfa_factors\".\"scope\", \"anvil_mfa_factors\".\"identity\", \"anvil_mfa_factors\".\"generation\", \"anvil_mfa_factors\".\"ciphertext\", \"anvil_mfa_factors\".\"created_at\", \"anvil_mfa_factors\".\"pending_until\", \"anvil_mfa_factors\".\"confirmed_at\", \"anvil_mfa_factors\".\"last_step\", \"anvil_mfa_factors\".\"recovery_hashes\"",
+      "Args": [
+        "updated",
+        "subject"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "a964e3b3bea85c2c74b655674d546ec9821fa1abc61a382d1cd27f9d5436b12e"
+}

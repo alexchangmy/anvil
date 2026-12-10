@@ -1,0 +1,12 @@
+[
+  "error-details.ts",
+  "error-shape.ts",
+  "types.ts",
+  "surfaces.ts",
+  "messages.ts",
+  "auth.ts",
+  "fetch-transport.ts",
+  "guide-recipes.ts",
+  "realtime-lifecycle.ts",
+  "plain-socket.ts"
+]

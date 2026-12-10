@@ -1,0 +1,9 @@
+# Anvil owned DNS-01 renewal
+[Unit]
+Description=Anvil certificate renewal
+
+[Service]
+Type=oneshot
+UMask=0077
+@ENVIRONMENT@ExecStart=@COMMAND@
+@POSTCONDITION@TimeoutStartSec=1800

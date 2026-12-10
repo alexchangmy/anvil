@@ -1,0 +1,88 @@
+package sample
+
+import (
+	"github.com/alexchangmy/anvil/attachments"
+	"github.com/alexchangmy/anvil/auth/challenge"
+	"github.com/alexchangmy/anvil/database/codec"
+	"github.com/alexchangmy/anvil/database/encrypted"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/database/relation"
+	"github.com/alexchangmy/anvil/decimal"
+	"github.com/alexchangmy/anvil/metadata"
+	"github.com/alexchangmy/anvil/model"
+	"github.com/alexchangmy/anvil/temporal"
+	"github.com/alexchangmy/anvil/translations"
+	"github.com/alexchangmy/anvil/value"
+)
+
+type Destination struct{ Name string }
+
+//anvil:model table=withdrawals var=Withdrawals key=ID
+type Withdrawal struct {
+	ID             model.ID[Withdrawal]
+	AmountUSD      decimal.Decimal `anvil:"role=column"`
+	PayoutAmount   decimal.Decimal `anvil:"role=number"`
+	BankSnapshot   encrypted.JSON[Destination]
+	OptionalSecret value.Nullable[encrypted.Text]
+	PaidAt         value.Nullable[temporal.DateTime]
+}
+
+//anvil:model table=entity_lifecycle_events var=EntityLifecycleEvents key=ID hooks=eventHooks retrieval=eventRetrieval scopes=eventScopes softdeletes=none
+type EntityLifecycleEvent struct {
+	ID         model.ID[EntityLifecycleEvent]
+	ReopensOn  value.Nullable[temporal.Date]
+	OccurredAt temporal.DateTime
+	LocalAt    temporal.LocalDateTime
+	Time       temporal.Time
+	Interval   temporal.Interval
+}
+
+func eventHooks() orm.Hooks[EntityLifecycleEvent] { return orm.Hooks[EntityLifecycleEvent]{} }
+func eventRetrieval() orm.RetrievalHooks[EntityLifecycleEvent] {
+	return orm.RetrievalHooks[EntityLifecycleEvent]{}
+}
+func eventScopes(t EntityLifecycleEventTable) []orm.GlobalScope[EntityLifecycleEvent] { return nil }
+
+//anvil:model table=experiment_units var=ExperimentUnits key=ID identity=false timestamps=none
+type ExperimentUnit struct {
+	ID        model.ID[ExperimentUnit]
+	CreatedAt temporal.DateTime
+}
+
+//anvil:model table=entities var=Entities key=ID
+type Entity struct {
+	ID          model.ID[Entity]
+	RegistryID  string `anvil:"input=string"`
+	PublicMedia attachments.Many[Entity]
+	DeletedAt   value.Nullable[temporal.DateTime] `anvil:"role=soft-delete"`
+}
+
+func (Entity) MutateRegistryID(v string) (string, error) { return v, nil }
+
+//anvil:model table=projects var=Projects key=ID
+type Project struct {
+	ID         model.ID[Project]
+	Summary    translations.Text
+	Settings   metadata.Value[Destination]
+	Files      attachments.One[Project]
+	Opaque     Destination `anvil:"slot"`
+	OriginalID attachments.ID[Entity]
+	PublicID   value.Nullable[attachments.ID[Entity]]
+	Revision   challenge.Revision[Project]
+	Parent     relation.One[Project]
+	Children   relation.Many[Project]
+	Through    relation.Through[Project, Entity]
+	Count      relation.Value[int64]
+}
+
+type Email string
+
+func emailCodec() codec.Codec[Email]    { return codec.String[Email]() }
+func normalize(v string) (Email, error) { return Email(v), nil }
+
+//anvil:model table=names var=Names key=Code identity=false
+type Name struct {
+	Code   string `anvil:"key-role=primary-text,member=Code"`
+	Email  Email  `anvil:"input=string,mutate=normalize,codec=emailCodec"`
+	Hidden bool   `anvil:"member=none"`
+}

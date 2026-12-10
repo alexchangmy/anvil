@@ -1,0 +1,33 @@
+package extensions
+
+import (
+	"slices"
+
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/internal/sqlowner"
+)
+
+// DefineORMOwner binds a declaration's identity to the existing extension stores.
+// Pin StorageModel before renaming a table. Example: extensions.DefineORMOwner("articles",orm.IdentityOf(Articles.Table,Articles.Key()),extensions.OwnerOptions{StorageModel:"articles"}).
+func DefineORMOwner[M any, K comparable](name OwnerName, source orm.ModelIdentity[M, K], options OwnerOptions) Owner[M, K] {
+	return Owner[M, K]{definition: &ownerDefinition[M, K]{name: name, source: source, storage: options.StorageModel, previous: slices.Clone(options.PreviousModels), id: &declarationID{}}}
+}
+
+// BindSlot connects a validated declaration offset and primary key to an extension.
+// Example: extensions.BindSlot(Articles.Key(),Articles.Title).
+func BindSlot[M any, K comparable, S any](key orm.Key[M, K], slot orm.Slot[M, S]) SlotBinding[M, K, S] {
+	name, reference, get, set, err := orm.AnvilSlot(key, slot, sqlowner.Metadata())
+	if err != nil {
+		return SlotBinding[M, K, S]{}
+	}
+	return SlotBinding[M, K, S]{Field: name, Reference: reference, Get: get, Set: set}
+}
+
+// ORMIdentity returns the exact identity retained by a declaration-based owner.
+// Example: extensions.ORMIdentity(owner).ReferenceOf(article).
+func ORMIdentity[M any, K comparable](owner Owner[M, K]) orm.ModelIdentity[M, K] {
+	if owner.definition == nil {
+		return orm.ModelIdentity[M, K]{}
+	}
+	return owner.definition.source
+}

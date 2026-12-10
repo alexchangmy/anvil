@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "files": {
+    "json_submission_anvil.gen.go": "b5e9b5d2075953fbeadc3e51d684025dec164f7ae870cd0f785b9e5b8408bd3e",
+    "multipart_submission_anvil.gen.go": "29bb8c902d52b1e209b820423878bd701644b1cf68d1c268bf39a00962be6bc3",
+    "reply_anvil.gen.go": "469e11b5521c9c702682c671ca9862242812fb7c35f85b50ca79a596ccd58bba",
+    "submission_anvil.gen.go": "3799bde44157143abbe2574777e44bdce26ed16cc376346b35651640e88b7d11"
+  }
+}

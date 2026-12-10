@@ -1,0 +1,16 @@
+# @MARKER@
+[Unit]
+Description=@DESCRIPTION@
+After=@AFTER@
+@DEPENDENCY@
+
+[Service]
+Type=oneshot
+RemainAfterExit=@REMAIN@
+ExecStart=@COMMAND@
+TimeoutStartSec=@TIMEOUT@
+User=root
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

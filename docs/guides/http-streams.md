@@ -1,0 +1,208 @@
+# Typed stream responses
+
+Use `StreamResponse` for finite representations whose source provides an
+`io.ReadCloser`. Anvil owns transfer, byte limits and cleanup. Use
+[downloads](http-downloads.md) when the source supports seeking and needs native
+range or conditional requests. Streams do not supply cache validators and
+respond to Range requests with the full representation and `Accept-Ranges: none`.
+HTTP permits servers to ignore Range; see [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-14.2).
+
+The application owns `models.User` and any generated tables or identities used below.
+
+Framework imports from `github.com/alexchangmy/anvil`: `http` as `anvilhttp`, `model`. Standard-library aliases: `net/http` as `stdhttp`.
+
+Declare the media and return a deferred source from the typed handler:
+
+<!-- compiled-source: tests/fixtures/consumer/httpstreams/guide_recipes.go#report-stream-contracts -->
+```go
+// UserPath selects the user whose report is exported.
+//
+//anvil:path pattern=/users/{user}
+type UserPath struct{ User model.ID[models.User] }
+
+// ExportRequest carries the decoded user identity to the stream handler.
+type ExportRequest = anvilhttp.Input[UserPath, anvilhttp.NoQuery, anvilhttp.NoBody]
+
+// ReportSource authorizes access before returning a context-aware reader.
+type ReportSource interface {
+	Open(context.Context, model.ID[models.User]) (io.ReadCloser, error)
+}
+```
+
+Inputs: `reports ReportSource`.
+
+<!-- compiled-source: tests/fixtures/consumer/httpstreams/guide_recipes.go#http-streams-1 -->
+```go
+route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{
+	ID: "reports.export", Method: anvilhttp.GET, Access: anvilhttp.Public,
+}, UserPathDescriptor())
+endpoint := anvilhttp.DefineEndpoint(
+	route,
+	anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(),
+	anvilhttp.StreamResponse("text/csv; charset=utf-8"),
+)
+registration := endpoint.Handle(func(ctx context.Context, input ExportRequest) (anvilhttp.Stream, error) {
+	return anvilhttp.StreamFrom(func(ctx context.Context) (anvilhttp.StreamContent, error) {
+		body, err := reports.Open(ctx, input.Path.User)
+		return anvilhttp.StreamContent{
+			Body: body, Name: "report.csv", MediaType: "text/csv; charset=utf-8",
+		}, err
+	}), nil
+})
+```
+
+`ExportRequest` aliases `anvilhttp.Input[UserPath, anvilhttp.NoQuery, anvilhttp.NoBody]`.
+The recipe declares its own `UserPath`; its generated descriptor retains
+`model.ID[models.User]`. `ReportSource` supplies the domain reader, and
+`registerReportExport` assembles the typed route and handler. No framework-facing
+writer or string model identifier appears in the handler.
+
+`StreamContent.Length` is `value.Optional[int64]`. Leave it unset when length
+is unknown; use `value.Set(int64(size))` for an exact known length, including
+zero. Declared lengths must agree with EOF. A length over `EndpointLimits.Files.Bytes`
+is rejected before transfer; unknown-length streams enforce the same byte cap
+while reading. Transfers use one 32 KiB buffer and a one-byte boundary probe.
+The final declared chunk is withheld until EOF is verified, so excess content
+cannot masquerade as a completed exact-length transfer. Memory does not grow
+with representation size; callback handling still allocates per chunk.
+
+The source opens only after validation and a successful handler. Before it
+returns, it owns its resources and producer goroutines. Once it returns a body,
+Anvil closes that body exactly once, even if the source also returns an error.
+HEAD opens metadata and closes without reading. Reads must terminate or honor
+the supplied context; Anvil waits for active callbacks and never closes a
+body concurrently with its read. Request-owned uploads remain valid until the
+response has finished and its reader has closed.
+
+Metadata and initial read failures use the shared JSON error contract. After
+headers or body are sent, transfer errors abort the response; Anvil cannot
+replace a partial file with JSON. A failed writer is never reused. Cleanup
+failures are logged without replacing an otherwise completed response.
+
+`WithName`, `WithMediaType` and `WithDisposition` return independent values and
+reuse download filename/media validation. Media must be declared by the
+response descriptor. A Stream cannot be implicitly JSON-serialized. Endpoint
+metadata reports declared media and `Seekable: false`; it invents no JSON schema.
+
+Streams use ordinary net/http buffering and are finite byte responses. For
+incremental output, such as a long export or a log tail, `StreamFrom(source).Progressive()`
+flushes each chunk once it has been accepted against the declared length and
+byte limit; a flushed prefix can still be aborted by a later failure, never
+completed early. Declare the route's `Timeout` (see
+[typed endpoints](http-endpoints.md)) for streams that outlive the kernel
+`RequestTimeout`. [Storage-backed adapters](storage.md) use owned readers and explicitly selected disks. [Realtime protocols](websocket.md) have separate connection and delivery contracts.
+
+## Server-sent events
+
+A raw route can publish typed server-sent events (`text/event-stream`) with
+`ServeEvents`. Each event's data is encoded by a declared `contract.JSON[T]`,
+so the payload type and wire checks match typed responses:
+
+<!-- compiled-source: tests/fixtures/consumer/httpstreams/guide_recipes.go#order-event-contracts -->
+```go
+// OrderEvent carries one order transition to a subscriber.
+//
+//anvil:dto
+type OrderEvent struct {
+	Number string `json:"number"`
+	State  string `json:"state"`
+}
+type orderUpdate struct {
+	Cursor string
+	Event  OrderEvent
+}
+type orderWatcher interface {
+	// Watch closes its channel when ctx ends.
+	Watch(context.Context, string) <-chan orderUpdate
+}
+```
+
+Inputs: `orders orderWatcher`.
+
+<!-- compiled-source: tests/fixtures/consumer/httpstreams/guide_recipes.go#http-streams-2 -->
+```go
+route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{
+	ID: "orders.events", Method: anvilhttp.GET, Access: anvilhttp.Public,
+}, anvilhttp.StaticPath("/orders/events"))
+route = anvilhttp.ConfigureRoute(route, anvilhttp.Timeout(time.Hour))
+
+registration := anvilhttp.HandleRaw(route, func(w stdhttp.ResponseWriter, r *stdhttp.Request, _ anvilhttp.NoPath) {
+	err := anvilhttp.ServeEvents(w, r, OrderEventJSON(), anvilhttp.DefaultEventStreamConfig(),
+		func(ctx context.Context, sink *anvilhttp.EventSink[OrderEvent]) error {
+			for update := range orders.Watch(ctx, r.Header.Get("Last-Event-ID")) {
+				if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Name: "order", Data: update.Event}); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	if err != nil {
+		// If the stream has started, the response is already committed.
+		return
+	}
+})
+```
+
+`ServeEvents` commits 200 with `Cache-Control: no-store`, then writes and flushes
+each queued event and a `: keep-alive` comment after `Heartbeat` (default 15
+seconds; zero disables it) without events. HEAD receives headers only. `Send`
+validates single-line `ID`/`Name` text and a non-negative `Retry`, and waits while
+the bounded queue (default 64) is full, so a slow client slows its producer. The
+producer's context ends with the request (client disconnect, forced shutdown or
+the route deadline) or a failed write; `ServeEvents` waits for the producer's
+actual return and contains its panics and Goexit. Events accepted before a
+producer returns normally are all written. An event whose data violates its
+contract or `EventStreamConfig.Data` ends the stream without a partial event.
+Compression and automatic ETags pass event streams through. Declare the route's
+`Timeout` for the longest stream lifetime; the kernel `RequestTimeout` and
+`WriteTimeout` otherwise end it. Raw-route event streams appear in route
+inspection, not in generated clients.
+
+### Typed event stream endpoints
+
+Inputs: `orders orderWatcher`.
+
+`EventStreamResponse(descriptor)` makes the same stream a typed endpoint
+response, described in the manifest, OpenAPI (`text/event-stream` with
+`x-anvil-event-data`) and the TypeScript client. The handler validates the
+request as usual and returns `EventsFrom(producer)`; the stream starts only after
+the handler succeeded:
+
+<!-- compiled-source: tests/fixtures/consumer/httpstreams/guide_recipes.go#http-streams-3 -->
+```go
+route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{ID: "orders.events", Method: anvilhttp.GET, Access: anvilhttp.Public}, anvilhttp.StaticPath("/orders/events"))
+
+orderEvents := anvilhttp.DefineEndpoint(route, anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(),
+	anvilhttp.EventStreamResponse(OrderEventJSON()))
+orderEvents = anvilhttp.ConfigureEndpoint(orderEvents, anvilhttp.Timeout(time.Hour))
+
+registration := orderEvents.Handle(func(ctx context.Context, in anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, anvilhttp.NoBody]) (anvilhttp.Events[OrderEvent], error) {
+	return anvilhttp.EventsFrom(func(ctx context.Context, sink *anvilhttp.EventSink[OrderEvent]) error {
+		after, _ := anvilhttp.LastEventID(ctx) // Set when the client resumes.
+		for update := range orders.Watch(ctx, after) {
+			if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Data: update.Event}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}), nil
+})
+```
+
+Each typed event's data is bounded by `EndpointLimits.Response`, which clients receive.
+Typed events use `DefaultEventStreamConfig()` for the queue and heartbeat.
+Custom queue or heartbeat settings require a raw handler using `ServeEvents`.
+Set its `EventStreamConfig.Data` limits explicitly; it does not use
+`EndpointLimits.Response`. A raw route does not supply the typed endpoint's
+generated stream metadata or TypeScript client contract.
+
+`LastEventID(ctx)` returns a
+single valid `Last-Event-ID` header (at most 1 KiB, no line breaks or NUL). A
+typed stream whose handler completed after its deadline is a reported 503, never
+an empty 200. A client disconnect or the route deadline ends the stream normally; a producer
+error, a contained panic or an invalid event aborts the connection, which is
+logged with a redacted diagnostic. The TypeScript client returns an
+`EventStreamResult<T>`. Iterate it once with `for await` to receive frozen
+`{ id?, name, data, retry? }` events, or call `close()`. The client decodes event
+data tolerantly by default. Pass `Last-Event-ID` in the call headers to resume.
+A successful declared HEAD operation releases the response and returns `undefined`.

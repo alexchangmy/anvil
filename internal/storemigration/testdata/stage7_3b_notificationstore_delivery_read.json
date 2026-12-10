@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_notification_deliveries\".\"key\", \"anvil_notification_deliveries\".\"notification_id\", \"anvil_notification_deliveries\".\"channel\", \"anvil_notification_deliveries\".\"kind\", \"anvil_notification_deliveries\".\"state\", \"anvil_notification_deliveries\".\"payload\", \"anvil_notification_deliveries\".\"claim\", \"anvil_notification_deliveries\".\"attempts\", \"anvil_notification_deliveries\".\"updated_at\" FROM \"anvil_notification_deliveries\" WHERE (\"anvil_notification_deliveries\".\"key\" = $1) ORDER BY \"anvil_notification_deliveries\".\"key\" ASC LIMIT $2",
+      "Args": [
+        "stored",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "07ccaa72fface9d99e6c059e58df4d2a117392b6d22d1ccbfa99fe26e1973507"
+}

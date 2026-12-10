@@ -1,0 +1,39 @@
+package goway_test
+
+import (
+	n "anvil.test/goway/models"
+	"fmt"
+
+	"github.com/alexchangmy/anvil/database/orm"
+
+	"github.com/alexchangmy/anvil/decimal"
+	"testing"
+)
+
+func TestAdjustmentsGolden(t *testing.T) {
+	for _, subtract := range []bool{false, true} {
+		t.Run(fmt.Sprint(subtract), func(t *testing.T) {
+			var transcripts []string
+			{
+				g := &goldenCapture{}
+				db := g.open(t.Context())
+				defer db.Close(t.Context())
+
+				f := n.Orders
+				a := orm.Increment(f.TotalCents, 5, orm.AtMost(int64(100)))
+				if subtract {
+					a = orm.Decrement(f.TotalCents, 5, orm.AtLeast(int64(0)))
+				}
+				_, err := orm.UpdateAll(t.Context(), db, f.Query(), a)
+				check(err)
+				_, err = orm.UpdateAll(t.Context(), db, n.LedgerEntries.Query(), orm.Decrement(n.LedgerEntries.Balance, must(decimal.Parse("1.25"))))
+				check(err)
+
+				transcripts = append(transcripts, g.output.String())
+			}
+			if !oracleEqual(t, "adjustments_golden/1", transcripts[0]) {
+				t.Fatal("frozen legacy comparison differs")
+			}
+		})
+	}
+}

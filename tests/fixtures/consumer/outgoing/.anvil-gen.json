@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "account_receipt_anvil.gen.go": "dce815db05327d84953ff22b0bfdee0918ad15d30d314e28b7f945f757bc1fb7",
+    "create_account_anvil.gen.go": "b3ac3b09326fcba91197a1008609bc929508ec25a77755e9930409da5cb2c369"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_sessions\".\"id\", \"anvil_sessions\".\"scope\", \"anvil_sessions\".\"subject_key\", \"anvil_sessions\".\"secret_hash\", \"anvil_sessions\".\"assurance\", \"anvil_sessions\".\"remember\", \"anvil_sessions\".\"sliding\", \"anvil_sessions\".\"idle_nanos\", \"anvil_sessions\".\"created_at\", \"anvil_sessions\".\"last_seen_at\", \"anvil_sessions\".\"idle_expires_at\", \"anvil_sessions\".\"expires_at\", \"anvil_sessions\".\"client_ip\", \"anvil_sessions\".\"user_agent\", \"anvil_sessions\".\"confirmed_at\", \"anvil_sessions\".\"impersonator_identity\", \"anvil_sessions\".\"impersonator_guard\", \"anvil_sessions\".\"impersonator_session\", \"anvil_sessions\".\"impersonator_hash\" FROM \"anvil_sessions\" WHERE (\"anvil_sessions\".\"id\" = $1) ORDER BY \"anvil_sessions\".\"id\" ASC LIMIT $2",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "09b1879689f7f4e8b6d7f676bbb1d92a6c75bc5cafd1ab65559c7256df32cb23"
+}

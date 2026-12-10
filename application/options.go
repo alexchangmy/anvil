@@ -1,0 +1,94 @@
+package application
+
+import (
+	"log/slog"
+
+	"github.com/alexchangmy/anvil/clock"
+	"github.com/alexchangmy/anvil/cloud/credentials"
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/email"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/infrastructure"
+	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/observability"
+)
+
+type options struct {
+	clock          clock.Clock
+	queryObserver  database.QueryObserver
+	logger         *slog.Logger
+	recorder       *observability.Recorder
+	reporters      []observability.Reporter
+	infrastructure []infrastructure.Option
+}
+
+// Option applies configuration to application construction.
+type Option func(*options) error
+
+// WithClock sets the application clock, rejecting a nil clock.
+func WithClock(c clock.Clock) Option {
+	return func(o *options) error {
+		if credential.IsNil(c) {
+			return safeerror.NewFault(fault.Invalid, "application clock is nil")
+		}
+		o.clock = c
+		return nil
+	}
+}
+
+// WithLogger replaces the selected default channel with a borrowed logger.
+// Other explicitly configured channels retain their own lifecycle.
+func WithLogger(l *slog.Logger) Option {
+	return func(o *options) error {
+		if l == nil {
+			return safeerror.NewFault(fault.Invalid, "application logger is nil")
+		}
+		o.logger = l
+		return nil
+	}
+}
+
+// WithObservability sets the application observability recorder, rejecting nil.
+func WithObservability(r *observability.Recorder) Option {
+	return func(o *options) error {
+		if r == nil {
+			return safeerror.NewFault(fault.Invalid, "application recorder is nil")
+		}
+		o.recorder = r
+		return nil
+	}
+}
+
+// WithCredentials registers a named cloud credential provider with infrastructure configuration.
+func WithCredentials(name credentials.Name, p credentials.Provider) Option {
+	return func(o *options) error {
+		o.infrastructure = append(o.infrastructure, infrastructure.WithCredentials(name, p))
+		return nil
+	}
+}
+
+// WithMailDriver borrows a custom driver under a distinct configured driver name.
+func WithMailDriver(name infrastructure.MailDriver, driver email.Driver) Option {
+	return func(o *options) error {
+		o.infrastructure = append(o.infrastructure, infrastructure.WithMailDriver(name, driver))
+		return nil
+	}
+}
+
+// WithQueryObserver installs a borrowed observer on every framework-built database
+// pool, including named primary/read pools and RunDatabaseCommand pools. It follows database.QueryObserver's
+// synchronous callback, isolation and argument-redaction contract.
+// Example: application.New(settings, application.WithQueryObserver(observer)).
+func WithQueryObserver(observer database.QueryObserver) Option {
+	return func(o *options) error {
+		if observer == nil {
+			return safeerror.NewFault(fault.Invalid, "database query observer cannot be nil")
+		}
+		if o.queryObserver != nil {
+			return safeerror.NewFault(fault.Invalid, "database query observer is already configured")
+		}
+		o.queryObserver = observer
+		return nil
+	}
+}

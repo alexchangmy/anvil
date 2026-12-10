@@ -1,0 +1,36 @@
+package guideadapters_test
+
+import (
+	"context"
+	"time"
+
+	"github.com/alexchangmy/anvil/auth/emailverification"
+	"github.com/alexchangmy/anvil/auth/passwordreset"
+	"github.com/alexchangmy/anvil/auth/session"
+)
+
+// doc-example:begin account-recovery-issue-reset
+func issueReset(ctx context.Context, reset *passwordreset.Reset[Account, int64], account Account) (passwordreset.Issued[Account], error) {
+	return reset.Issue(ctx, AccountIdentity.ReferenceOf(account))
+}
+
+// doc-example:end account-recovery-issue-reset
+
+// doc-example:begin account-recovery-issue-verification
+func issueVerification(ctx context.Context, verification *emailverification.Verification[Account, int64], account Account) (emailverification.Issued[Account], error) {
+	return verification.Issue(ctx, AccountIdentity.ReferenceOf(account))
+}
+
+// doc-example:end account-recovery-issue-verification
+
+// doc-example:begin sessions-impersonate
+func impersonate(ctx context.Context, web *session.Sessions[Account, int64], customer Account) (session.Issued[Account, int64], error) {
+	support, err := session.NewImpersonation(web, web, time.Hour)
+	if err != nil {
+		return session.Issued[Account, int64]{}, err
+	}
+	// The caller must authorize the actor against this target before starting.
+	return support.Start(ctx, AccountIdentity.ReferenceOf(customer), 30*time.Minute)
+}
+
+// doc-example:end sessions-impersonate

@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_attachments\".\"id\", \"anvil_attachments\".\"owner\", \"anvil_attachments\".\"scope\", \"anvil_attachments\".\"subject_key\", \"anvil_attachments\".\"identity\", \"anvil_attachments\".\"collection\", \"anvil_attachments\".\"locale\", \"anvil_attachments\".\"single\", \"anvil_attachments\".\"disk\", \"anvil_attachments\".\"object_key\", \"anvil_attachments\".\"original_name\", \"anvil_attachments\".\"content_type\", \"anvil_attachments\".\"size\", \"anvil_attachments\".\"digest\", \"anvil_attachments\".\"etag\", \"anvil_attachments\".\"object_version\", \"anvil_attachments\".\"width\", \"anvil_attachments\".\"height\", \"anvil_attachments\".\"properties\", \"anvil_attachments\".\"sort_order\", \"anvil_attachments\".\"state\", \"anvil_attachments\".\"writer_id\", \"anvil_attachments\".\"attempts\", \"anvil_attachments\".\"last_failure\", \"anvil_attachments\".\"created_at\", \"anvil_attachments\".\"updated_at\" FROM \"anvil_attachments\" WHERE (\"anvil_attachments\".\"id\" = $1) ORDER BY \"anvil_attachments\".\"id\" ASC LIMIT $2",
+      "Args": [
+        "01890f47-1a00-7000-8000-000000000001",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "3baf21e060569084acbe883b17e5e287f857b5fac1192e1b19e3e3a4e40ebe8b"
+}

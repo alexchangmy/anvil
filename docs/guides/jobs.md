@@ -1,0 +1,515 @@
+# Jobs and the worker kernel
+
+<a id="agent-entry"></a>
+## Agent entry
+
+- [Declare and dispatch a job](#recipe-declare-job)
+- [Enqueue within a transaction](#recipe-enqueue-job)
+- [Schedule a typed job](scheduler.md#recipe-schedule-job)
+- [Publish durable events](events.md#recipe-durable-events)
+
+## Overview
+
+Workers support shared observations, maintenance admission and optional
+trace snapshots. Every envelope uses format 3 (`jobs.CurrentEnvelopeVersion`).
+See [job trace envelopes](job-trace-rollout.md). Trace propagation is optional. The [independent consumer](../../tests/fixtures/consumer/background/)
+contains compiling public API examples.
+
+[Worker operations](jobs-operations.md) covers automatic failure logging,
+failed-job inspection, explicit retry tokens, application CLI registration and
+deployment ownership.
+
+<a id="recipe-declare-job"></a>
+## Concrete payloads and stable dispatch
+
+`models.User` is your application model with a typed `ID`. Framework imports from `github.com/alexchangmy/anvil`: `application`, `database`, `jobs`, `model`, `outbox`.
+
+Declare one named DTO and reuse its definition for registration and dispatch:
+
+<!-- compiled-source: tests/fixtures/consumer/background/welcome.go#job-payload -->
+```go
+type Welcome struct {
+	UserID model.ID[models.User] `json:"user_id"`
+}
+```
+
+`WelcomeJob` declares a job with a stable name, a payload version and a queue policy:
+
+<!-- compiled-source: tests/fixtures/consumer/background/welcome.go#job-definition -->
+```go
+var WelcomeJob = jobs.Define[Welcome]("members.welcome", 1, jobs.DefaultPolicy("communications"))
+```
+
+The handler calls an application service, here `WelcomeSender`:
+
+<!-- compiled-source: tests/fixtures/consumer/background/welcome.go#welcome-sender -->
+```go
+type WelcomeSender interface {
+	SendWelcome(context.Context, model.ID[models.User]) error
+}
+```
+
+Register the definition with its handler on a job connection:
+
+<!-- compiled-source: tests/fixtures/consumer/background/guide.go#configured-job -->
+```go
+func ConfigureWelcome(builder *application.Builder, connection jobs.ConnectionName, sender WelcomeSender) *application.Builder {
+	return builder.Jobs(application.Job(WelcomeJob, func(application.Services) (jobs.Handler[Welcome], error) {
+		return func(ctx context.Context, payload Welcome) error {
+			return sender.SendWelcome(ctx, payload.UserID)
+		}, nil
+	}).On(connection))
+}
+```
+
+`DispatchWelcome` dispatches the job for a user ID and returns the receipt:
+
+<!-- compiled-source: tests/fixtures/consumer/background/welcome.go#dispatch-job -->
+```go
+func DispatchWelcome(ctx context.Context, dispatcher *jobs.Dispatcher, id model.ID[models.User]) (jobs.Receipt[Welcome], error) {
+	return WelcomeJob.Dispatch(ctx, dispatcher, Welcome{UserID: id}, jobs.Options[Welcome]{})
+}
+```
+
+Handle every returned error. Different payloads, options, IDs, middleware and
+uniqueness keys cannot be substituted across concrete DTO types. Registration
+rejects duplicate names/versions, interfaces, models, contexts and secret wrappers
+in payloads. IDs and immutable values belong in messages; services belong in the
+handler constructor. Custom JSON codecs must be deterministic and cooperate.
+
+`Capture` prepares a `Pending[P]` without I/O. Capture once and retry
+`pending.Dispatch` when backend acceptance is unknown. It preserves the exact
+payload, policy, attribution and dispatch identity. Repeating `Dispatch` with a
+zero ID creates a different job. A receipt accompanied by an error is not proof
+of acceptance. Reusing an ID for a different envelope conflicts; unchanged IDs
+are deduplicated while retained. Retention is finite.
+
+`Options.At` schedules eligibility at an absolute instant, up to one year ahead;
+zero means immediately. Redis rounds sub-millisecond eligibility upward so work
+never starts early because of timestamp precision. `Options.Queue` overrides routing. Retry delays come
+from the policy's bounded backoff plus additive jitter proportional to the delay:
+a retry adds a uniform duration in `[0, max(Jitter, delay/5)]`, so a burst of
+failures with long backoff does not retry in lockstep. Zero `Jitter` disables it.
+`Dispatch` admission queues briefly when `DispatchConfig.MaxInFlight` (default
+256) is busy and then fails with `fault.Overloaded`, which HTTP maps to a
+retryable 503. Jobs are at least once:
+a process may crash after applying a side effect and before acknowledgement.
+Use `WelcomeJob.CurrentID(ctx)` or `jobs.Current(ctx)` for stable idempotency.
+`Current` is valid only during an actual handler attempt, not admission/preparation.
+
+`definition.Encrypted(keyring)` opts one job into payload encryption with an
+`encryption.Keyring`: `Capture` seals the payload JSON with the active key
+(authenticated to the job name and version) and workers decrypt it before
+decoding, so queues, outbox rows, archives and inspection hold only ciphertext;
+the envelope reports `Encrypted()` and uses format 3. Producers and workers need
+the same keyring (keep rotated keys for decryption); a worker whose definition
+lacks it retries the job instead of treating the payload as invalid. Envelopes
+captured before encryption was enabled still decode as plaintext.
+`Definition.Payload(ctx, envelope)` decodes and decrypts one envelope's payload
+for operator and test tooling (`testkit/jobs` assertions use it). The ciphertext
+counts toward the payload bound.
+
+Payloads have a 960 KiB bound inside a 1 MiB envelope; shared JSON depth/node
+bounds apply to the complete envelope. Payloads are immutable captured JSON.
+The Redis authority treats that JSON as opaque text so large integers and exact
+keys never pass through Lua floating-point conversion.
+
+## Backend and resource ownership
+
+`jobs/memory.New(memory.DefaultConfig())` is an explicit bounded local authority.
+It owns no goroutines, retains deterministic history and accepts an injected clock.
+It is not durable and cannot supply an outbox publication route. A job dispatched
+through it by a process that runs no worker kernel (for example an HTTP replica)
+is never executed and is lost when that process exits. Configured job connections
+therefore reject `driver = "memory"` outside the `local`, `development`, `dev`,
+`test` and `testing` namespace environments unless the connection sets
+`allow_memory = true`; boot fails with an actionable error instead. Use the
+`redis` driver in production.
+
+`jobs/inline.New(memory.DefaultConfig())` (configured as `driver = "sync"`) is the
+sync driver for tests and local development. Its dispatcher runs each accepted
+job synchronously in the dispatching caller, through the same admission,
+middleware, overlap, retry and history path as a worker; no worker kernel is
+needed. It is not durable and follows the memory driver's environment guard.
+Handler failures are recorded on the job and never returned from `Dispatch`. A
+job released with a delay (admission, rate limit, retry backoff) runs on a later
+dispatch through the same dispatcher, or on `Dispatcher.RunPending(ctx, queue)`,
+once due. A dispatch made by a running handler executes after that handler
+returns and before the outer dispatch returns. One inline run processes at most
+`jobs.MaxInlineJobs` reservations, including jobs that fail before starting an attempt.
+
+`redis.NewJobBackend(existingClient, jobs.DefaultQueueConfig())` borrows the
+existing framework Redis client. It creates no separate driver or connection
+owner. Queue limits must match across processes; incompatible policy fails.
+Redis acceptance depends on the deployment's persistence/failover configuration,
+not merely the existence of a queue key. Scripts are atomic but not automatically
+retried after network ambiguity. Queue keys must be protected from unrelated writes.
+
+Redis queues use storage layout 3. Each immutable envelope remains separate from
+mutable state. Lua checks envelope presence and history elements before mutations.
+Indexed scans can quarantine corrupt records proven independent within the bounded
+group-catalog check, preserving their data and accounting. Workflow members and
+unknown membership still fail closed. See [quarantine operations](jobs-operations.md#independent-record-quarantine).
+
+Unsupported queue layouts fail closed. A reserve that makes no maintenance or
+quarantine progress writes nothing. See the
+[storage layout contract](jobs-operations.md#redis-queue-storage-layout).
+
+`QueueConfig.MaxEntries` and `MaxBytes` bound live (unfinished) jobs. A full
+queue rejects enqueue with `jobs.ErrQueueFull` (`fault.Overloaded`, retryable)
+and never evicts unfinished work. Terminal records kept for deduplication and
+inspection are bounded separately by `MaxRetained` (default 65536) and their own
+`MaxBytes` budget. Under retention pressure the backends normally evict the
+oldest independent terminal records first, then the oldest finished workflows.
+Redis can defer independent expiry or evict a finished workflow first when it
+cannot prove independence. See [retention limits](jobs-operations.md#defaults-and-concurrency).
+Quarantine preserves uncertain charges indefinitely and can exceed
+these retention bounds or consume live capacity. Healthy terminal records do not
+consume live capacity. Redis
+limits apply per queue; the memory authority's limits apply to its whole
+instance. Workflow/uniqueness metadata is also bounded. Redis reports an identity
+conflict (`fault.Conflict`), a full queue (`fault.Overloaded`) and a queue policy
+mismatch between processes (`jobs.ErrQueuePolicy`, an operator problem that the
+outbox keeps retrying) distinctly. Redis maintenance is
+incremental; idle queues are reaped on subsequent operations, not by a global
+background scanner.
+
+Stop and drain workers/publication before closing the borrowed backend. The
+`jobs.ConnectionModule` factory freezes a registry and exposes a typed dispatcher service;
+`jobs.WorkerModule` selects its dispatcher, and only
+`App.Run(ctx, foundation.Worker)` starts reservations. Provider dependencies
+identify the owners of borrowed infrastructure. The foundation keeps these alive
+until the kernel and all owned callbacks exit. See the consumer's `Modules`.
+
+## Execution and cancellation
+
+Workers have bounded concurrency and weighted queue subscriptions. Each positive
+weight receives service under steady load; running jobs are not preempted. There
+is no cross-process strict priority ordering. Eligible jobs are ordered locally
+by availability and insertion, and in Redis by availability and stable ID.
+
+Reservations, renewals, starts and finishes compare a live random owner. An old
+owner cannot acknowledge a redelivery. Start is idempotent for the current owner
+and increments attempts once. Expired attempts remain counted. Malformed payloads
+become retained failures. An unknown job name/version is treated as transient by
+default (`WorkerConfig.RetryUnregistered`), because another replica of a rolling
+deploy may already declare it: it consumes attempts with the envelope's own
+backoff and then fails as `unregistered`. A reservation that repeatedly expires
+before its attempt starts (for example a payload that crashes its process during
+decoding) fails as `delivery_limit` after `max(Attempts, 3)` expiries instead of
+being redelivered forever.
+
+A handler that returned nil succeeded, even if the worker began stopping or the
+job deadline passed after its side effects; `PreventRetry` with nil is also a
+success. Only non-nil errors are classified by cause (cancellation, timeout,
+panic, permanent marker or retryable failure).
+
+Timeout cancels the complete preparation/handler/middleware context. Go cannot
+kill a context-ignoring callback. The worker keeps its slot and renews ownership
+until the callback exits, including during bounded `Stop(ctx)` waits. `Done`
+closes only after actual exit. A failed renewal leaves ownership unknown, so the
+heartbeat keeps retrying until the lease would really have expired; only a lost
+lease cancels that one handler. Other reservation loops keep running, and
+idempotency remains necessary after process/network/lease loss.
+
+`WelcomeJob.Cancel` uses a typed ID and checks name/version. Waiting jobs terminate
+immediately; running jobs receive cancellation and keep ownership while draining.
+`Workflow.Cancel` applies this rule to all members.
+
+Shutdown is a graceful drain. When the worker kernel's context ends (or `Drain`
+is called) the worker stops reserving new jobs while admitted handlers keep their
+heartbeats and run for up to `WorkerConfig.DrainTimeout` (default 5s); the
+deadline then cancels them like `Stop`. An attempt interrupted by `Stop` or by
+the drain deadline is released with a refund, so it does not consume its retry
+budget on the built-in memory and Redis backends (`Result.Refund`; a custom
+backend that ignores it consumes the attempt as before). Application assembly
+rejects a `DrainTimeout + OperationTimeout` that does not fit within
+`ShutdownTimeout - StopDelay`. Self-wait through the active handler context is
+rejected.
+
+Idle loops poll at `PollInterval` and double the wait up to `MaxPollInterval`
+(default 1s). An enqueue, workflow or manual retry accepted by the same memory or
+Redis backend instance wakes idle local loops immediately; other processes rely
+on the adaptive polling. Each cycle tries every distinct subscribed queue at most
+once, starting from the weighted queue, so weights never repeat backend calls.
+Backend failures (reserve, renew, start, finish, including `fault.Overloaded`
+from the Redis client) are logged as `job backend operation failed` with a
+redacted diagnostic; the loop backs off with jitter up to `FailureBackoff`
+(default 30s) and keeps running.
+Failure pauses deliberately ignore enqueue wakeups. After backend recovery, a loop
+can take up to `FailureBackoff` to retry; delays are randomised over their upper
+half. With several subscribed queues, a cycle stops at the first failing queue and
+backs off, so a healthy queue's new job can also wait up to `FailureBackoff`.
+
+While maintenance is paused, workers and the sync driver hold reservations at
+the same gate. A worker with a logger emits
+one WARN `job reservations held by maintenance` and, on resume, one INFO
+`job reservations resumed after maintenance`, with the subscribed queue count in
+`queues`. These messages are independent of `FailureLog`. Drain or cancellation
+during the hold emits no resume message.
+
+See [worker operations](jobs-operations.md#failure-logging-and-hooks) for Redis
+state validation failures and recovery precautions.
+
+## Middleware, rate limits and uniqueness
+
+`DeclareWith(handler, jobs.HandlerOptions[P]{...})` attaches concrete middleware
+and optional admission. `Before` runs in declaration order; `After` and `Failed`
+unwind in reverse order. Failures are joined. Panic/Goexit are isolated, including
+cleanup; callback errors/payloads never enter stored history.
+Error-marker searches also have bounded traversal (256 nodes and 64 unwrap levels
+per search). An unclassifiable non-nil handler/admission error still consumes its
+normal retry budget; it cannot keep the reservation heartbeat alive indefinitely
+through a cyclic unwrap graph. A reached `Permanent` marker remains terminal.
+Backend errors are logged and retried by the worker, never stopping it. Custom error methods must return;
+these bounds do not limit arbitrary work inside an extension method.
+
+`HandlerOptions.Overlap = jobs.WithoutOverlapping(leases, keyFunc, options)`
+holds a typed lease named by the decoded payload from before the attempt starts
+until the handler and its middleware actually exit, renewing it at a third of
+`OverlapOptions.TTL`; losing it cancels the handler. Ownership is
+owner-token conditional through the shared lease layer, so bind the leases to a
+backend every worker shares (Redis in production). A job whose key is held is
+released for `Delay` without consuming an attempt (`ReleaseOnOverlap`, the
+default) or completed without running (`SkipOnOverlap`).
+
+`HandlerOptions.Throttle = jobs.ThrottleExceptions(limiter, keyFunc, backoff)`
+uses an ordinary typed rate limiter as an exception budget: its `Limit` is the
+number of exceptions allowed per window (for example `ratelimit.PerMinute(10)`).
+Each attempt that returns a non-cancellation error records one exception. While
+the budget is exhausted, jobs with that key are released for
+`max(backoff, retry-after)` without consuming an attempt. Recording is best
+effort and never changes an attempt's outcome; the limiter backend must support
+`Peek` (memory and Redis do). Releases by admission, throttle and overlap are
+recorded with reason `rate_limited`.
+
+`Policy.MaxExceptions` fails a job with reason `exception_limit` once that many
+attempts ended with a handler error, panic or timeout, even while attempts
+remain; the memory and Redis backends count exceptions per record
+(`Record.Exceptions`, reset by a manual retry). `Options.RetryUntil` (or
+`Policy.RetryUntil`) is an absolute deadline. A job that reaches it before its
+attempt starts releases its reservation and fails with reason `retry_expired`.
+The worker checks the deadline again after `Before` middleware, before calling
+the handler.
+A failed attempt whose retry would
+become available after it is final. `Unique[P].UntilProcessing` releases the
+uniqueness window when the job's first attempt starts, so another job with the
+same key can be queued while it runs; the window still bounds a job that never
+starts.
+
+These fields travel in the same format 3 (`jobs.CurrentEnvelopeVersion`) used
+by every envelope. Trace remains optional. See
+[job trace envelopes](job-trace-rollout.md).
+
+`HandlerOptions.Skip` runs after admission; `true` completes the attempt
+successfully without running middleware or the handler, for work that became
+unnecessary. An error consumes the attempt like an admission error.
+
+`jobs.RateLimit[P,K](typedLimiter, keyResolver)` reuses the ordinary typed
+`ratelimit` service. A denial releases the reservation with a delay and consumes
+no execution attempt. Admission errors/timeouts follow the attempt budget.
+Shared quotas can span job types by reusing the limiter and key declaration.
+
+`NewUniqueKey[P]` creates a concrete business identity. Set
+`Options[P].Unique = jobs.Unique[P]{Key: key, For: duration}` to suppress different
+dispatch IDs during a fixed window after enqueue. Only a digest is persisted;
+name, version and queue scope the window. Completion does not release it.
+Conflicting admission returns `ErrNotUnique`; it is not an accepted receipt.
+Uniqueness does not prevent crash redelivery of an already accepted job.
+
+## Chains, batches and operational history
+
+The workflow transport reserves the ordinary job declaration pair
+`anvil.workflow` version 1.
+
+Convert captured values with `pending.Step()`, then call `NewChain(steps...)` or
+`NewBatch(steps...)`. Optional `batch.WithCompletion(step)` adds a success-only
+final job. A workflow is an immutable retryable capture; `workflow.Dispatch`
+atomically accepts every member or none. A workflow supports up to 256 steps
+plus the optional completion, catch and finally jobs (259 members) in one queue
+authority. Direct dispatch allows up to 8 MiB of member envelopes. Members must have
+distinct IDs and no independent uniqueness window. Cross-queue workflows are
+not part of this contract; select a common workflow queue at capture time.
+
+A successful chain member atomically releases its successor. Terminal failure or
+cancellation cancels dependent members. Batch failures retain the other members'
+execution and suppress completion. Group/member history remains until the entire
+workflow finishes and its retention expires. No application callback is executed
+inside queue transitions.
+
+`workflow.WithCatch(step)` and `workflow.WithFinally(step)` add callback jobs to a
+chain or batch. They are ordinary registered jobs with their own retries and are
+released once every member, including the completion, is terminal. The catch job
+runs if any member failed or was cancelled. A failed or individually cancelled
+batch completion sets `WorkflowStatus.Failed` and releases catch. The workflow
+releases finally once. An untriggered catch ends cancelled with reason
+`not_triggered`. Cancelling the whole workflow cancels both callbacks. A
+workflow finishes once its callbacks are terminal too.
+
+`workflow.Status(ctx, dispatcher)` (or `Dispatcher.WorkflowStatus`) reports
+`jobs.WorkflowStatus`: `Total`, `Pending`, `Processed`, `Succeeded`, `FailedJobs`
+and `Cancelled` counts over the steps and completion, `Failed`, `Cancelling`,
+`FinishedAt`, `Finished()` and `Progress()`. It never reads payloads. A workflow
+retired after its retention is absent. The memory and Redis backends implement
+the optional `jobs.WorkflowStatusBackend`.
+
+`workflow.Enqueue(ctx, tx, producer)` writes the whole workflow into a business
+transaction through a `jobs.Outbox`. The serialized workflow must fit the
+1 MiB (1,048,576 byte) outbox payload limit. Larger workflows return
+`fault.Invalid`. After commit, the shared publisher submits the workflow as
+one atomic group on the job route. Rollback suppresses it. Every member must
+be registered with the producer's dispatcher, and the stable workflow and member
+IDs deduplicate repeated publication.
+
+`Definition.Inspect` selects one typed job identity. `Dispatcher.List` exposes
+bounded operational pages with name/version/state filters and an ID cursor.
+Filtered pages can be empty while `Next` is nonzero. Pagination is weakly
+consistent during mutation. Returned payload/history snapshots are explicit
+private-data boundaries; authorize access before exposing them through HTTP.
+History uses bounded classifications rather than arbitrary error or panic text.
+
+Independent failed jobs can be retried explicitly through `Definition.Retry`,
+`Bound.Retry` or the application-owned `jobs retry` command. Retain the token
+from the observed failed record before retrying. The same token is idempotent
+after uncertain responses and cannot reopen a subsequent failure. IDs, envelopes
+and bounded history stay intact; each manual retry starts a new attempt budget.
+Retry uses the same live entry and byte limits as enqueue. `ErrQueueFull` leaves
+the job failed and the token valid for another attempt when capacity is available.
+Workflow members cannot be reopened individually because their dependent
+transitions have already been committed. See [retry semantics](jobs-operations.md).
+
+Custom queue backends implement `Backend.JobFinish` with a `(State, Reason, error)`
+return. Return the state and reason the backend applied, or an empty state and
+`NoReason` if the reservation lost ownership. The backend can also report a
+recorded `Failed` with `AttemptLimit` or `DeliveryLimit` once to the reservation
+whose lease expired at that limit. The worker calls failure sinks only after
+the backend confirms `Failed`. A cancellation that wins finalization
+returns `Cancelled` and `CancelRequested`.
+
+<a id="recipe-enqueue-job"></a>
+## Transactional publication
+
+`WelcomeProducer` resolves the job outbox for a connection and keeps it:
+
+<!-- compiled-source: tests/fixtures/consumer/background/guide.go#enqueue-job -->
+```go
+type WelcomeProducer struct{ outbox *jobs.Outbox }
+
+func NewWelcomeProducer(services application.Services, connection jobs.ConnectionName) (*WelcomeProducer, error) {
+	producer, err := services.JobOutbox(connection)
+	if err != nil {
+		return nil, err
+	}
+	return &WelcomeProducer{outbox: producer}, nil
+}
+
+func (p *WelcomeProducer) Enqueue(ctx context.Context, tx *database.Tx, id model.ID[models.User]) (outbox.ID[Welcome], error) {
+	return WelcomeJob.Enqueue(ctx, tx, p.outbox, Welcome{UserID: id}, jobs.Options[Welcome]{})
+}
+```
+
+In a configured application the job outbox is declared in TOML. `connection` names
+an existing job connection (here `background`, declared under `services.jobs`). The
+Redis connection it names is declared under `services.redis`, and the worker consumes
+only the queues listed in `worker.config.queues` (at least one, at most 64, each with
+a weight above zero), so list the queue the jobs use, here the connection's
+`default_queue`:
+
+```toml
+[services.redis.connections.default]
+host = 'redis.example.test'
+[services.jobs]
+default = 'background'
+[services.jobs.connections.background]
+driver = 'redis'
+redis = 'default'
+default_queue = 'reports'
+[features.outbox]
+enabled = true
+database = 'default'
+schema = 'public'
+kernels = ['worker']
+[features.outbox.jobs]
+background = 'app.background'
+[worker]
+enabled = true
+connection = 'background'
+[worker.config]
+queues = [{Queue = 'reports', Weight = 1}]
+```
+
+`features.outbox.jobs` maps a **job connection name** to the **outbox destination**
+its jobs publish through (`map[jobs.ConnectionName]outbox.Destination`): the key is
+the connection, the value is the destination. `features.outbox.events` goes the
+other way: it maps an event **destination** to the **job connection** that delivers
+it (`map[outbox.Destination]jobs.ConnectionName`). Every key under
+`features.outbox.jobs` must name a configured job connection, each destination must
+be a semantic name, and at most 128 entries are accepted. `services.JobOutbox("background")`
+then returns the producer for that connection; an empty name selects the default
+connection, and a connection with no entry fails with "job outbox is not configured". The connection must be durable: only a Redis connection qualifies, and a memory connection is refused with "outbox publication requires a durable job backend".
+`schema` and `database` select where the outbox table lives; `kernels` selects which
+running kernels also run the publisher.
+
+Tests use isolated keys and test-owned database schemas, removed by
+[passing-test cleanup](contributing.md#postgresql-acceptance); no reset or provider
+provisioning is needed.
+
+Outside configured assembly, prepare a `jobs.Outbox` with a destination and dispatcher. Inside a business
+transaction use `Definition.Enqueue`, or capture once and use `Pending.Enqueue`
+when preserving execution identity across uncertain outcomes is necessary.
+Rollback suppresses publication. The returned typed outbox ID does not establish
+outer commit, queue acceptance or handler success.
+
+Apply `outbox.Migrations()` explicitly. Its second additive migration introduces
+publication progress while preserving the original migration. Configure
+`outbox/publisher.New` with an outer transaction authority and the job producer's
+`PublicationRoute`. The publisher locks a batch of due rows (up to `MaxInFlight`,
+across every route) with `FOR UPDATE SKIP LOCKED`, publishes them to the durable
+queue with bounded concurrency, then records each outcome; see the
+[outbox guide](outbox.md#publisher-throughput-backoff-and-deployment) for backoff,
+logging and kernel selection. Callbacks remain owned
+through actual exit. SQL cancellation or connection loss can release the row lock
+earlier, so stable destination identities must also deduplicate overlapping
+publication attempts. Multiple publishers normally skip each other's locked rows.
+
+A crash after queue acceptance but before SQL commit republishes the same execution
+identity. Set queue retention (and `MaxRetained`) beyond the maximum
+publication/recovery window. If the publishing process lacks the job's registered
+name and version, the row stays pending and retries within the publisher's
+configured retry budget.
+The publisher retains failed rows and bounded reason classifications; optional
+`Observe` receives private delivery errors in process after a confirmed commit.
+`Result.Committed` is true even when transaction cleanup returns a typed
+committed error. Unknown outcomes remain unconfirmed.
+`publisher.Module` owns its polling task through foundation shutdown.
+
+For configured applications, declare `application.EventOutbox(key, destination)`
+through `Builder.Events` and map the destination to a durable connection in
+`features.outbox.events`. Anvil constructs `events.QueuedOutbox`, registers its
+delivery job on that connection's default queue and adds its publisher routes.
+See [durable event assembly](events.md#durable-events-with-applicationnew) for the
+TOML and typed producer example, including zero-listener topics and queued listeners.
+
+For advanced composition, `events.NewQueuedOutbox(policy, producers...)` creates
+one job declaration and a publication route per destination. Use
+`events.QueuedOutboxDefinition(policy)` with `jobs.RegisterJob` and return that
+instance's `Declaration` from its constructor, preserving identity, payload type
+and policy validation without naming the private payload. Typed event `Enqueue`
+then delivers through workers with fresh listener payloads and `Topic.OutboxID(ctx)`
+for stable inline idempotency. Earlier listeners can run again after a later failure.
+
+## Terminal attempt failures
+
+`jobs.Permanent(err)` stops automatic retries while recording a failed attempt.
+A nil error remains nil. Ordinary wrapped/joined markers remain terminal, even
+when a handler timeout has elapsed; cancellation still follows queue semantics.
+Error classification runs inside owned callback isolation so custom `Is`, `As`
+and `Unwrap` implementations cannot abandon worker ownership on panic or Goexit.
+The [email integration](email.md) uses this for permanent/construction failures
+and uncertain provider acceptance.
+
+`jobs.PreventRetry(ctx)` marks a live started attempt after a known side effect.
+A later timeout, middleware failure or abnormal error classifier becomes terminal
+failure; successful jobs still succeed. It returns false for unowned/saved
+contexts. This in-memory marker does not survive process/lease loss before the
+backend records the result. Email handlers mark known provider acceptance here.

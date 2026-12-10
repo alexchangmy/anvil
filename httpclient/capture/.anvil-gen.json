@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "files": {
+    "outbound_body_omission_anvil.gen.go": "e60d957bc249239ad7e7e6803c90bdc14721c9fc0c0f745fd0be65e4f3c031c1",
+    "outbound_body_state_anvil.gen.go": "04d55660d757bc3c80de46ce269339c1d9a67a9f2893859b402005c92b81feaf",
+    "outbound_capture_anvil.gen.go": "2ea7e512a7d14af736f662f66c7c9a44d852c897ead1043df740a58bbfab4e61",
+    "outbound_capture_body_anvil.gen.go": "9261e744ecf66b2a94c83a4101616c61707714be61ccc0bc6ea35b34c8166d75",
+    "outbound_capture_cause_anvil.gen.go": "de07bc6f7173bca2c13bf131aa0d176ecbec599659bee1265ed4176019e9e651",
+    "outbound_capture_detail_anvil.gen.go": "4dfbff8762613e4145c495417c4349256d0c990227aa9eb855d81449c02adeec",
+    "outbound_capture_field_anvil.gen.go": "adc6d97f0684ff4fb945dabfa9366f8f46054ea427f917f190edcae528a9f2bc",
+    "outbound_capture_filters_anvil.gen.go": "1e8798f64b7bb7650153ff1fedde17fbd0b55af3f6649cb48aea6e7d6e92b624",
+    "outbound_capture_mode_anvil.gen.go": "0fe5b56040f521eacfd78952672ac9f2be56fdd021ac3aadb69ff9d45dc4232e",
+    "outbound_capture_omission_anvil.gen.go": "c9e1b66d11353b4d469ecd8d2c5aa0442b1d7e823558b4bacc0754027d63e77f",
+    "outbound_capture_path_anvil.gen.go": "d25cfe8283e310b8f3833d50f40182683b2bb8839d24c2d42e7f5c7dae7b22b3",
+    "outbound_result_anvil.gen.go": "bc3d1197fc7b68f2a1ea4f7906b83ad80286e10015b56476ed3ab23923a4facc"
+  }
+}

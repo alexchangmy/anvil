@@ -1,0 +1,1932 @@
+{
+  "files": {
+    "consumer/advancedqueries/subqueries_postgres_test.go": {
+      "sha256": "50fbfbcd06a73502cf3cde7eb25f6ded1b823200c796e4e782fc055b74918eb3"
+    },
+    "consumer/articles/application_postgres_test.go": {
+      "sha256": "9b0006dcbe121e48bdaa8c0717fe0b97ec60a6de36969706c785dd4f36184976"
+    },
+    "consumer/articles/article_test.go": {
+      "sha256": "c12842199284b250260813a3b23cc9023604904a09800564e79551d5554b1d59"
+    },
+    "consumer/articles/cleanup_postgres_test.go": {
+      "sha256": "3064dd8b461ea68013f06af6e9c438110e1d9c2128e9cd260c61fccd0d614f62"
+    },
+    "consumer/articles/direct_postgres_test.go": {
+      "sha256": "9e304b924e55404b52266f249aa8b1e3d492e7c85556ba89161715a7dae977e2"
+    },
+    "consumer/articles/durable_cleanup_postgres_test.go": {
+      "sha256": "29fa989d953c5a9d0e30c96c8515df8cbfab8972e111891329fa444abbdda692"
+    },
+    "consumer/articles/email_postgres_test.go": {
+      "sha256": "e7989728696d743d3ca5e2f42788a75946a69d4efe30bd745b89aa35698256b1"
+    },
+    "consumer/articles/http_postgres_test.go": {
+      "sha256": "97dc5df4635323e4ab50943197c64ffba7253b519bde04f8a6dfee7da9e9853c"
+    },
+    "consumer/articles/loading_benchmark_test.go": {
+      "sha256": "6feedd26cbbf8faad9d089bca6d5b72e327ef80ad20c10a39d48e24ea2df5cf7"
+    },
+    "consumer/articles/loading_postgres_test.go": {
+      "sha256": "d1d0008a70fc0e2e5f275a6811a49605fd86e630afb1f815797b6fc4c7c55e82"
+    },
+    "consumer/articles/oracle_test.go": {
+      "sha256": "eb0d827939d0646f2f6c658f859a8c83fee83fc73df8154af78de49932fd1fc5"
+    },
+    "consumer/articles/owner_postgres_test.go": {
+      "sha256": "f7789fff1a332b0fc1acbd98b835c429592930660a12c1bc6e91b31cbfb6872d"
+    },
+    "consumer/articles/statements_postgres_test.go": {
+      "sha256": "3b5732f9d2a0d6cb38e2e491153a53a12081cf4abffaf911d1447ed58c14e316"
+    },
+    "consumer/articles/tables_test.go": {
+      "paired_tests": [
+        "TestORMExtensionFoundationParity",
+        "TestORMFoundationParity"
+      ],
+      "sha256": "15916eb4aa706427dbd0fc158c607ff5133dc430c1aafe735de3fde20d12a066"
+    },
+    "consumer/articles/undeclared_postgres_test.go": {
+      "sha256": "37ccf775cbcf9b69c9d7a5ba97cbd512c1df225d65c0d96c1934f01e8fbd99b4"
+    },
+    "consumer/articles/writes_postgres_test.go": {
+      "sha256": "f252cb5ec6b69594042d45c2d1d34fabedcfb7666be17d926a87dee7a720bed3"
+    },
+    "consumer/assignment_inputs_test.go": {
+      "sha256": "63f1a043ddeddaa0f5144f6fe11a0eb57727ce1f616d2d20ef9f589dad5d0b15"
+    },
+    "consumer/auditqueries/audit_postgres_test.go": {
+      "sha256": "d4b872667e7ec509f7b296255f2b7ad970785616c6c7eb13478d724bb8f074fe"
+    },
+    "consumer/auditqueries/orm_test.go": {
+      "sha256": "e8ea25f3bba1a8e33a670cb0acde1d10f0087d4eb8b2142e2142096409a75612"
+    },
+    "consumer/auditqueries/registration_test.go": {
+      "sha256": "f4adc6a134d09e342c4fc12bf15f6be45b650fb92597d234fa8229a062869a02"
+    },
+    "consumer/authenticating/access_scopes_test.go": {
+      "sha256": "61fda982d0efd2fe25819339d1c2e1895756c69250d18595685d7c4f22014d07"
+    },
+    "consumer/authenticating/accounts_test.go": {
+      "sha256": "610812523c06e0d346983bf8e811af43cdf35a1898867bc3c7eda1d52bdf55ca"
+    },
+    "consumer/authenticating/browser_tokens_test.go": {
+      "sha256": "7771efcf3b0325e0fa2106cefa53e8fef86d0f3186a2c7c0909356dd58d854eb"
+    },
+    "consumer/authenticating/composed_routes_test.go": {
+      "sha256": "ba036438ca821d12f3ad3f6bfebc89865dd50905f1c8ce46b93119f353933d21"
+    },
+    "consumer/authenticating/sessions_test.go": {
+      "sha256": "6f1b2c8849aac922a03d3da854f39a62e873aa5c02ecb6439f1e6de85aa813d7"
+    },
+    "consumer/authenticating/tokens_test.go": {
+      "sha256": "c80cb71d6b661bae06950e865899fa53766eb2dc4fff9ef2485c694566694d24"
+    },
+    "consumer/background/module_test.go": {
+      "sha256": "4d49a4b1d2095bc916bcd4dbb1e7e8ce6507d56d5c318a4f433c70e0d3baa00b"
+    },
+    "consumer/background/operations_test.go": {
+      "sha256": "6fc6887a3fcad71a804c48f78ca6361dcf5e69fa22e447e7657eff513760ef48"
+    },
+    "consumer/background/welcome_test.go": {
+      "sha256": "a4db9520cb0caf4fb307813ca62b24455ba3d06cdb092025a6c6b66bc4357646"
+    },
+    "consumer/binarymodels/draft_test.go": {
+      "sha256": "71d9e4f3c3d91f958143a88059577802dfc64707e386c803bcc5424c07841233"
+    },
+    "consumer/binarymodels/orm_test.go": {
+      "sha256": "e895d535a24227a3e4d955db19e93a71b7b71f0a3c7e716f5c0b5dd26ef98812"
+    },
+    "consumer/binarymodels/postgres_test.go": {
+      "sha256": "fbdb514196937c4d70131f0e6d7f2dffc1a40b257da3cb746cccd93dffa706fc"
+    },
+    "consumer/binarymodels/record_test.go": {
+      "sha256": "7fb9f376907c4522343766764e336b7b502d20c4eb985ef8e3b0669c30b7a599"
+    },
+    "consumer/bootstrap/bootstrap_test.go": {
+      "sha256": "f789c810e7e4ad9baf6e4049b6c205b07e9c4578db7d78f012d203343f954c46"
+    },
+    "consumer/bootstrap/oracle_test.go": {
+      "sha256": "78caa85626852e26dd1ef487a1f3e0fd1e6c26e6f341824d97897d95275ede4d"
+    },
+    "consumer/bootstrap/persistent_test.go": {
+      "sha256": "221aa07781eddec598ba17d127e03ae31e960f917d6a653901485c96088d79e8"
+    },
+    "consumer/bootstrap/redis_inventory_test.go": {
+      "sha256": "a8bd6bc73cc8f1ffd5816738025ac248d3f3c8597fb27c6188fd869fd2cddf97"
+    },
+    "consumer/bootstrap/tables_test.go": {
+      "paired_tests": [
+        "TestORMActorDeclarationParity"
+      ],
+      "sha256": "8c66e412f0903c6b148a8e7e8f7edf4a7c7590ea7c4aabd94ee7c56fcefe1690"
+    },
+    "consumer/business_assignments_test.go": {
+      "sha256": "78b20596c73aad09b3058aaf6c544f97531959ba749d582cb5ab69b7ef0fb689"
+    },
+    "consumer/caching/counters_test.go": {
+      "sha256": "2ae5df86e065203c5f422d1b5cee2a64a03f1bfb439cd9c563f5878c8cef1ea9"
+    },
+    "consumer/caching/distributed_test.go": {
+      "sha256": "97acfc6dd8dde711fb2cd2e00342ba2879ba9ab6ba3591722447214c47ad5b2d"
+    },
+    "consumer/caching/entries_test.go": {
+      "sha256": "b23f40465e53a744936f9b156e1350721aeef8115b16818fdede7118b0a533f1"
+    },
+    "consumer/caching/flexible_test.go": {
+      "sha256": "333185b4b20f4d850dabe84e02d17cd4bf840eaddc2da70d0f09a04360f09c7e"
+    },
+    "consumer/caching/profiles_test.go": {
+      "sha256": "b343258b01d710e07ca39bb3d6f7b6b87c2f51333ac73f73c53346032ad0ac7a"
+    },
+    "consumer/caching/redis_test.go": {
+      "sha256": "6a221d4c33b3f3b2026b6bd82edc263015606544dc2db2462ff469fd297c7620"
+    },
+    "consumer/caching/tags_test.go": {
+      "sha256": "d8561142bbad38e146731fcb52224919a2753dab9233f647024782d9df2799cf"
+    },
+    "consumer/catalog/oracle_test.go": {
+      "sha256": "047dd6457a52b946b994202bd9ab273072e2cf605e87c064d9426d47d5a01fbd"
+    },
+    "consumer/catalog/orm_test.go": {
+      "paired_tests": [
+        "TestProductORMParity"
+      ],
+      "sha256": "422721915c8964612b19ad0c319155c80d93bdb2372bbe9ae5b90f9ef85db27a"
+    },
+    "consumer/chunkqueries/chunks_postgres_test.go": {
+      "sha256": "9e93b310d1c3ff32ad6a3c200654ac75234972ff4d64694d76b9e859eb6ce0e1"
+    },
+    "consumer/clientcontracts/contracts_test.go": {
+      "sha256": "74ae627175d6e54ee3599f279cc3c7f90d613500b3fbe3e593008ceceb656b57"
+    },
+    "consumer/clientcontracts/descriptors_test.go": {
+      "sha256": "3a758a516be54c2928c405bf784e29f941003a5f6876513caecb19e9c6ac4865"
+    },
+    "consumer/clientcontracts/explicit_map_test.go": {
+      "sha256": "a80e3ac52cf64168fad49611e00bab61b179c7ab902941c6fce40b35931b163b"
+    },
+    "consumer/clientcontracts/form_adapters_test.go": {
+      "sha256": "09625e14606ea85097b1cbd79232bd9f28dcbdb411e672ef55730a0fa260b08e"
+    },
+    "consumer/clientcontracts/reporting_contracts_test.go": {
+      "sha256": "47c0eca4c80d62a8c35921402e31d09707883052c8f2273fed15df7df084a43c"
+    },
+    "consumer/clientcontracts/validation_fields_test.go": {
+      "sha256": "86f4065382a039e4f79240bfe11e8ec73acc755cbaf68dead84fc96fb4e2ad0a"
+    },
+    "consumer/codecs_test.go": {
+      "sha256": "82ffd3d1d2fd0ef567dcb677761c623f2beb1bfb997436a610aae510176f53f2"
+    },
+    "consumer/comparisonqueries/joins_postgres_test.go": {
+      "sha256": "5c4f9098c587cb9d40c514cd72322600fd4df3a6c151bf5e57747f7e28e18d60"
+    },
+    "consumer/comparisonqueries/oracle_test.go": {
+      "sha256": "d0074c49461bcf190af4bc526fffa0a08d3f4a84a3078ece3d7ba003e41b5e6b"
+    },
+    "consumer/comparisonqueries/predicates_postgres_test.go": {
+      "sha256": "1fc7d2d6b8544c74a83d5cda3140697dd590a9d827cefd9839ac05dcfc3c20a6"
+    },
+    "consumer/comparisonqueries/scalar_clause_parity_test.go": {
+      "paired_tests": [
+        "TestAliasedScalarWindowSQLParity"
+      ],
+      "sha256": "4972ff40b9000c239e706676ab09b6213ceccc504376ab9b5770799114fee4c5"
+    },
+    "consumer/comparisonqueries/subqueries_postgres_test.go": {
+      "sha256": "f209cbe08114fd8157f53951c721e8d74b8c3e583558e5da8dbf2379ec1adf0f"
+    },
+    "consumer/compiler_batch_parser_test.go": {
+      "sha256": "d62eac0d414d57828335af6e139cac4d4661f26cd79ed56bcfed8c64c3814edd"
+    },
+    "consumer/compiler_batch_test.go": {
+      "sha256": "5c76c89d01716d731207e8037477c0db8b03ace7ff7fdde1834966dbe4d976c0"
+    },
+    "consumer/compiler_command_other_test.go": {
+      "sha256": "eec9c4987ae744c4df27864f9d64d4580ca6b38033b8b96ff4f10cce14f04c2c"
+    },
+    "consumer/compiler_command_unix_test.go": {
+      "sha256": "17eb78fedb457e1bf0ad25729abad2a60f840df3e8203c11545ade7ea3e126f2"
+    },
+    "consumer/compiler_retired_test.go": {
+      "sha256": "dc20c72a36cbc594fbf8d76ef11e9aea25e01935a66464371f33a269de980e86"
+    },
+    "consumer/configuration_test.go": {
+      "sha256": "56cf2b97beeb645ff02ae83a261b9a61c4c007e1e208db5a7dc0c7caab2ade47"
+    },
+    "consumer/configured/settings_test.go": {
+      "sha256": "3020023c8a44f0879af74c7c90bb86b3b2810b23910745a73aaa7c595749b446"
+    },
+    "consumer/configuredprofile/audit_scope_test.go": {
+      "sha256": "4efac4b9534748a7dba2e9959734b9c39f65ec47ea7385ee49dc0e7daf9caf76"
+    },
+    "consumer/configuredprofile/backend_switch_test.go": {
+      "sha256": "5766bc250957fc4aad07d7665a0738a7d87de184e5b7a61ca700db464a775c1e"
+    },
+    "consumer/configuredprofile/localization_test.go": {
+      "sha256": "6e2723dc98ccc454f39f83b490377404ddf0e6e08aae5e26e740ef1e3e58f250"
+    },
+    "consumer/configuredprofile/logging_test.go": {
+      "sha256": "216df3b7f0b4b7de5541a9ca21bfd875d6909989b49e4a6680b6bc0b714b1ce3"
+    },
+    "consumer/configuredprofile/maintenance_test.go": {
+      "sha256": "166c10492418942d4c450a4a519fe63313f1c1597860453f763da2823f5528e5"
+    },
+    "consumer/configuredprofile/profile_benchmark_test.go": {
+      "sha256": "52a08066eaa275931c1bee1c3c82aabc8f3fcc5e3abeae42c3a19ffd3b6eb9c7"
+    },
+    "consumer/configuredprofile/profile_test.go": {
+      "sha256": "ae5b0cf4fc20eae38d84f54197d7f5fa4aabf6b7ca066a4d2112a44dc25c6260"
+    },
+    "consumer/configuredprofile/timezone_test.go": {
+      "sha256": "a5cc66e553122fa6a29906ef9956d45053b15107f1ae40cf2121ca16cd374a69"
+    },
+    "consumer/contributions_test.go": {
+      "sha256": "b31e39b7373cf78c1af2b681036e9ce9941c357fefb13dbeb93d2bc3d18e0a3f"
+    },
+    "consumer/coordination/members_test.go": {
+      "sha256": "63ed526b994e0596ea0eac17a8f0164e3389b9c5f703f4f1abf4a0a50ad14e27"
+    },
+    "consumer/correlations/correlations_postgres_test.go": {
+      "sha256": "00d2ac04fb444829ca364364f424794f4a9095a6ed1bc12b98c65f8e0be34b17"
+    },
+    "consumer/correlations/nullable/nullable_postgres_test.go": {
+      "sha256": "38c7aafad58b634a4b72d0a7aa5922c92f17714b9b36a8caabbcf9ec2241d03b"
+    },
+    "consumer/correlations/oracle_test.go": {
+      "sha256": "2738e3eddb7489091f13d22177a7464bb254bbdd98dc41353ca98ef39146d5b3"
+    },
+    "consumer/correlations/sql_test.go": {
+      "paired_tests": [
+        "TestORMCorrelatedGroupingAndRelationParity"
+      ],
+      "sha256": "50066e79a4114e985d43e12009a9a1b09e6587fcf776b624bb44a27d57ad2954"
+    },
+    "consumer/ctes/ctes_postgres_test.go": {
+      "sha256": "6fa4712cfd650a1104672a5c700ff36e8c658e92dbcab3563638cb16e9317155"
+    },
+    "consumer/cursorqueries/clauses_postgres_test.go": {
+      "sha256": "9c23894794d7a273de65f1db212fad7db3ee1c81f5b2ff7e959cc0f403c88ee5"
+    },
+    "consumer/cursorqueries/cursors_postgres_test.go": {
+      "sha256": "376d3d91a5e1379f9732267036da9b87bcd7f3176dc3d2143b2a867ca30df2c5"
+    },
+    "consumer/cursorqueries/record_distinct_postgres_test.go": {
+      "sha256": "e5acda544b913c94b7d713c6cd88b93eb921bca30fc1db79e6d044d21455fe9c"
+    },
+    "consumer/database_command_test.go": {
+      "sha256": "1bf20bec94160feaecb02996c9e15d9310bfb2a3e1c6aa58c8cd89619e4875c7"
+    },
+    "consumer/database_example_test.go": {
+      "sha256": "30e3c7f63ae8f69367dbee2bce307394f7fbadfd8f10138f8e7bb94d9a9408c6"
+    },
+    "consumer/distinctqueries/clause_parity_test.go": {
+      "paired_tests": [
+        "TestScalarGroupingDistinctSQLParity",
+        "TestScalarDistinctOnUnselectedKeySQLParity",
+        "TestRecordAndSetDistinctSQLParity",
+        "TestValueSetDistinctSQLParity"
+      ],
+      "sha256": "c305f5a90053c6c0139981598ae16bf1bff63fdde3c3099a63e3fb061f1e5326"
+    },
+    "consumer/distinctqueries/correlated_parity_test.go": {
+      "paired_tests": [
+        "TestCorrelatedDistinctOnSQLParity"
+      ],
+      "sha256": "da12ebb3069ee21d491684d59b872bfd4b8609579d18bb3e4dd8d97d0ebfdb76"
+    },
+    "consumer/distinctqueries/distinct_postgres_test.go": {
+      "sha256": "275f5a76fd7c850f6a839ab720e67488e597a955948a7378e27766e044249fcd"
+    },
+    "consumer/distinctqueries/oracle_test.go": {
+      "sha256": "d911826a46ccfd81981595b953cc679dac5763a9fb483efa4dea44ccda4d7298"
+    },
+    "consumer/distinctqueries/record_distinct_on_test.go": {
+      "paired_tests": [
+        "TestRecordDistinctOnInputOrderingParity"
+      ],
+      "sha256": "91896e6253fd9f29fff7cfdebf206c4ecced3717c90e21d7d9b5e2b48c2e8b72"
+    },
+    "consumer/eventqueries/configured_outbox_postgres_test.go": {
+      "sha256": "e0053449fad8fcc98725509b2daaac6d2a7fd83b5b7df4c3d2fba6187ef1418b"
+    },
+    "consumer/eventqueries/durable_postgres_test.go": {
+      "sha256": "155ddd098164a9b565b2ab320f08a1efa3a7b6320c0c9cce7a34182cbb0f8365"
+    },
+    "consumer/eventqueries/events_postgres_test.go": {
+      "sha256": "9874cea04df5b4ff28ae3ce6db4576382520e0872275fbdcd12793362932f6a1"
+    },
+    "consumer/eventqueries/orm_test.go": {
+      "sha256": "9e270ddd7140b14e82e2f26165033e4dd6ee75f14af65cd66837ee88062c9276"
+    },
+    "consumer/expressionqueries/expressions_postgres_test.go": {
+      "sha256": "1d259f7344637f5377295eec27314d2ea35e584afd1b57b6e12eace3b818ec96"
+    },
+    "consumer/expressionqueries/expressions_test.go": {
+      "sha256": "e60fa097551d6ec19ccd4e20dab2b7d822abad61802a11cc8e9ad47456aa0c97"
+    },
+    "consumer/filterqueries/filters_postgres_test.go": {
+      "sha256": "a38ff5f6ca42f2358df63bd29a912b9e66a00ce6245a1a78eb0468e65ab4f35d"
+    },
+    "consumer/footprint_test.go": {
+      "sha256": "5599d3ab37aad899a69464334eb8d1f947fb0a264989b44a2d5fc2d0c3e44974"
+    },
+    "consumer/framequeries/named_postgres_test.go": {
+      "sha256": "a6a1dca7a8adf5f3d8d264cec9568cd349890ae9e948d1aa14def9a798f94979"
+    },
+    "consumer/framequeries/oracle_test.go": {
+      "sha256": "3976a58c0bcd6b8925e3349da4b93d3243221e1413ace33e039a96e6460a54b0"
+    },
+    "consumer/framequeries/ranges_postgres_test.go": {
+      "sha256": "628f7ef00f7764b07267d52e519d17bb7ebd2bcf87a971ea91116f2ce0894769"
+    },
+    "consumer/framequeries/sql_parity_test.go": {
+      "paired_tests": [
+        "TestNamedFrameSQLParity"
+      ],
+      "sha256": "286f4db86f6133290400e4d125cb00fe2351a91c9e821e8d6df46c6150033903"
+    },
+    "consumer/generated_test.go": {
+      "sha256": "5df6174a16cdf18a06a410750431b0e353af8cc12f60f5572a81bb5c320f11ff"
+    },
+    "consumer/genericdto/envelope_test.go": {
+      "sha256": "67d13a05093fbf43114bbc7a8fe07223178a3653629e520fbceaf49b64cd7e8d"
+    },
+    "consumer/hookqueries/after_commit_error_test.go": {
+      "sha256": "2d175822df147165296dabefbe0785a6cfae5b7c212258a961fd9a18c310ace4"
+    },
+    "consumer/hookqueries/hooks_postgres_test.go": {
+      "sha256": "c59fec1faa2a1bd8c2067db6b50507901ccf11bf4565da74f5c5076f4613bb17"
+    },
+    "consumer/hookqueries/orm_test.go": {
+      "sha256": "851f572cb3395d7c5c0b635638dd95a3cdfe1e72d2507c04685336ed6401ddd7"
+    },
+    "consumer/httpassets/assets_test.go": {
+      "sha256": "d555638cca59cceb5d425ae2d350e44104fa74d0b6382cbbf4f03735d3acb424"
+    },
+    "consumer/httpcompression/compression_test.go": {
+      "sha256": "394ef8ae9340030ecd522bd9d15f87d08a861bbee826210033082564988ee44d"
+    },
+    "consumer/httpcookies/cookies_test.go": {
+      "sha256": "2d0b73a46174719dd944a6743e9ccb220f677fbc361f9e663777aa00db81f6e8"
+    },
+    "consumer/httpcors/router_test.go": {
+      "sha256": "9926bfed198d2f1d3fae4ca357530d3468d96c084e2dab356b133d52a18a9d73"
+    },
+    "consumer/httpdownloads/downloads_test.go": {
+      "sha256": "9fbdf94b3fb488414adeeda37f16820107f894dece9df97e84ca202f83664bea"
+    },
+    "consumer/httpdto/custom_code_test.go": {
+      "sha256": "68f716d694eaf5c4680a0e4b3be45ad73221ec028b7f3a98ba6fca059f64a782"
+    },
+    "consumer/httpdto/dto_test.go": {
+      "sha256": "f4cde94a988d0bacfab153358cb1f98599114e5af9ca25547d85be430422737b"
+    },
+    "consumer/httpdto/encoding_test.go": {
+      "sha256": "71510564d4e73e09333618a0f019fe266d6607f53bbc064eaad75984180f2765"
+    },
+    "consumer/httpdto/map_keys_test.go": {
+      "sha256": "697a3a3247c9ba785f91614700a23889e751fe40e43adf3c71215704a059a659"
+    },
+    "consumer/httpdto/stream_test.go": {
+      "sha256": "dff56135241d36550cd8c00a06a8146a043b9ac766f305d25145684b67efc95c"
+    },
+    "consumer/httpendpoints/deadline_test.go": {
+      "sha256": "264272d4105a586049f1241ce012f6bce7dca15fe9472d634171849e825dd59a"
+    },
+    "consumer/httpendpoints/endpoints_test.go": {
+      "sha256": "f6cf0c432e7060a6ba05f2b9347aa2db77e3368689f407c501c892dc4c8f8ba3"
+    },
+    "consumer/httpendpoints/errors_test.go": {
+      "sha256": "b0b95e720b82c44aa032ec53dda7f320bcf4eef26f7d5d1d1e00b03a7e826c64"
+    },
+    "consumer/httpendpoints/retry_errors_test.go": {
+      "sha256": "f9b8169048f4f9ce636253b25da79b5b19acfe8fb1482682f76f7204fcae8a4e"
+    },
+    "consumer/httpetags/etags_test.go": {
+      "sha256": "d80c3a5fb1317a7bc93081314c53f6925bf0662db9d920985f7c5124ee24a24c"
+    },
+    "consumer/httpkernel/generated_routes_test.go": {
+      "sha256": "bf874749791c87651bccce096f6f963b967d5884b0ac53b4a2af86dbfc1052af"
+    },
+    "consumer/httpkernel/kernel_test.go": {
+      "sha256": "e97d615934e4290cc079b0110885a61cfbb3a62ce29f54655b6c8e21c9687a80"
+    },
+    "consumer/httpkernel/request_test.go": {
+      "sha256": "911bfafd61db71f2508f7cd77b6a94fa7395f694e3a692f7e161e29dbb2864e4"
+    },
+    "consumer/httpkernel/routes_test.go": {
+      "sha256": "f604f40da917f31f01f6ee9a29913d720b948348123b4c7d64b79500cd262c53"
+    },
+    "consumer/httpmiddleware/router_test.go": {
+      "sha256": "333fa77375c4a0cec9c17213f06813e5b61b731606e5e1ea9a0298d98267dba1"
+    },
+    "consumer/httpmodels/bindings_postgres_test.go": {
+      "sha256": "34d56183976fb53f4feef8b49f288515cae699d14f59614cd1bd6afb9a6063db"
+    },
+    "consumer/httpmodels/bindings_test.go": {
+      "sha256": "0c0e882ef058e4a44704c6036721b64309b0be23e955aca3a79f909bcb8f185d"
+    },
+    "consumer/httpmodels/oracle_test.go": {
+      "sha256": "c1ed6fdc7bb7a731dfa3432116cf41c1e206d5423ed897897cf1956325ec50df"
+    },
+    "consumer/httpmodels/sql_parity_test.go": {
+      "paired_tests": [
+        "TestDeclaredBindingsPreserveLegacySQL"
+      ],
+      "sha256": "1bd1b8e74ac6a5a2ed24e29de1060f572c09543db06d7f4e73d3d8acbac8c4aa"
+    },
+    "consumer/httppagination/cursor_test.go": {
+      "sha256": "dffd23ef332ca99c7803760f71db4b18e6fdc98f6be837eae18cb7a207464af4"
+    },
+    "consumer/httppagination/pagination_test.go": {
+      "sha256": "6f5109074e5006bed284f81989db37908be82debe84ef9fdf54d481cacaca40a"
+    },
+    "consumer/httpproxy/router_test.go": {
+      "sha256": "59b12dfbf1735976d3d8c2304dd72f512216763d5e9b8d685b4100ab72b1e9d6"
+    },
+    "consumer/httpquery/composition_test.go": {
+      "sha256": "1d0a316a41cf811257e13e16d2f30ed3fc72d425bda235a84273dbca18cadcdf"
+    },
+    "consumer/httpquery/floats_test.go": {
+      "sha256": "866bbc734f0f258e7ba69058fb21519988e586f4c036385da445bb11c1aeff5f"
+    },
+    "consumer/httpquery/query_test.go": {
+      "sha256": "406a1f6a4709ec6b85ff561f73f88924785186c9a2b78fb50fc80bf5186fd561"
+    },
+    "consumer/httpquery/scalar_metadata_test.go": {
+      "sha256": "66bef09f5f80bd308ecf3f24101dcd40ce64cd1ad24f9ae2fdaf32f70a7da218"
+    },
+    "consumer/httpquery/source_identity_test.go": {
+      "sha256": "9a7d52374ef4bc82a2c1d6fa32b43d4bae66dd42c66d5aab8c7004b43788fc80"
+    },
+    "consumer/httpsecurity/csp_test.go": {
+      "sha256": "4632ffbc30c66115525eab635d40f48136317f42aab300b894358242e33a329e"
+    },
+    "consumer/httpsecurity/public_urls_test.go": {
+      "sha256": "f2f289069b09500a842338826926facc370a7cb607c88a57a14074c751f04725"
+    },
+    "consumer/httpsecurity/router_test.go": {
+      "sha256": "7fb7912901c04c811d29c593092c7b8138a43177e2919b77b6bb89751b388ad2"
+    },
+    "consumer/httpsigned/links_test.go": {
+      "sha256": "ff07907cf3727e685a58afd4f5cd2ad53b6c2cae4a77a8f2f1e2ae5adf3f0067"
+    },
+    "consumer/httpstreams/streams_test.go": {
+      "sha256": "2df4515472688a37f88acc584ba9ce9f874efa6ec7ae12fd754fa2aee850d498"
+    },
+    "consumer/httpuploads/forms_test.go": {
+      "sha256": "2f012b60a24e6a9cca60ee6d12066cad13fc6afea9375441c2db47a3aa0a8241"
+    },
+    "consumer/httpvalidation/async_test.go": {
+      "sha256": "0d3ac3cfe8cf06afa96e7c229eb85d74a310facae4ac59b3bb3ec0529d013a04"
+    },
+    "consumer/httpvalidation/validation_test.go": {
+      "sha256": "4b2295be24d5ef884dc53ce7f4049f798350e779b5cd06e5c084ed892c0bf8d8"
+    },
+    "consumer/idempotenthttp/client_test.go": {
+      "sha256": "d7ad58ba8cef758527b276ba6b7092866c4fae1b17ab48989bb4c3ad7a57bb0a"
+    },
+    "consumer/idempotenthttp/concurrency_test.go": {
+      "sha256": "14be7db4ed04671c4f5df62d2558a452796e66b289ed4a747a68a169db48b442"
+    },
+    "consumer/idempotenthttp/fixture_test.go": {
+      "sha256": "4ea77de8ce330c2fa7619220f8dbf68d532ca673f808b45abd5ce340bf612501"
+    },
+    "consumer/idempotenthttp/process_test.go": {
+      "sha256": "0b784635a961a48200ecb65e3e7ae26bdab4b827e85e4270bc31f518b80e1a1d"
+    },
+    "consumer/idempotenthttp/publication_test.go": {
+      "sha256": "aa461f1bd9a29b50ed1c954e6e4fbfda1c23ad2b1f0ccafea1979c13f80475bb"
+    },
+    "consumer/idempotenthttp/tables_test.go": {
+      "sha256": "b738aff9197288cdf0d0938f2c6dbc0bca4d7936d847f6c29b53544e8132bb73"
+    },
+    "consumer/inputqueries/inputs_postgres_test.go": {
+      "sha256": "d8d516b4fbfe61a1ae03495af6f656e5ed5dc31417badf48ea1c5a5ac9b9b6a1"
+    },
+    "consumer/inputqueries/inputs_test.go": {
+      "sha256": "fddb166adb65402795be91b513bedc1309b3eb6b3c5668056af683887fed3363"
+    },
+    "consumer/inputqueries/orm_test.go": {
+      "sha256": "f4e2814318ed9de7947cb51f29a1c54a7a8ddb6b5441f76dc20bcf11eb57fea7"
+    },
+    "consumer/intervalqueries/calculation_postgres_test.go": {
+      "sha256": "5e251c6e047bf454a52019e2ac65f27bea88a46eabbc9c26d0a0f398f9103c9c"
+    },
+    "consumer/intervalqueries/codec_postgres_test.go": {
+      "sha256": "d06e49ca0395bf1aae6eb3b82ecf64f6e0179c9d2898da16f401be35fbff0965"
+    },
+    "consumer/intervalqueries/failure_postgres_test.go": {
+      "sha256": "c6fd15002a112cfd7d2c787de8bed130c21c398f9990678aee10653bb8448cbf"
+    },
+    "consumer/intervalqueries/fixture_test.go": {
+      "sha256": "0b92d06416e3be4f4902502b85ad8c933cffca021356efede4622b80077fe1d8"
+    },
+    "consumer/intervalqueries/oracle_test.go": {
+      "sha256": "4fc32000d5241eec838811d41bd5fd26923b54e6a9dff451f894f1e03de02fc8"
+    },
+    "consumer/intervalqueries/orm_test.go": {
+      "paired_tests": [
+        "TestIntervalDeclarationSQLParity"
+      ],
+      "sha256": "16235394ac23fe812731400dcfccf849deeefceef58719cd9f4da44ed9addb05"
+    },
+    "consumer/intervalqueries/relations_postgres_test.go": {
+      "sha256": "2cb733b8a489baef8e9f980f1a0779e6a0f4b953d15921c2fe5b0846e83758eb"
+    },
+    "consumer/isolatedhttp/isolation_test.go": {
+      "sha256": "fe220e2de6888970949587640272fa7dda01666c95bdbd5b48642693ad64a768"
+    },
+    "consumer/isolatedhttp/tables_test.go": {
+      "sha256": "b0686e8bb2b53bcb43c06f6c2360958df981a3cc1be42a24e9aed026baa572fa"
+    },
+    "consumer/joinqueries/inner/inner_postgres_test.go": {
+      "sha256": "cf0d24fb047a05e2144820616afff9b9a002ae76c20840277524e3b27a824b74"
+    },
+    "consumer/joinqueries/joins_postgres_test.go": {
+      "sha256": "61dd88b06c58f8ca4c5c754b253a088ab5a3fa9aa9c15474971c8f84c8626b47"
+    },
+    "consumer/joinqueries/natural/natural_postgres_test.go": {
+      "sha256": "80aaae5b65759a65c534844aa7baaac7188f5acdd4dfb5a883aadd21b1d2e4fd"
+    },
+    "consumer/joinqueries/outer/outer_postgres_test.go": {
+      "sha256": "4f6f6a89d2141274e2291553ad2503388aa8eb658cbd9855d10cc8f900ec884d"
+    },
+    "consumer/jsonqueries/composition_postgres_test.go": {
+      "sha256": "a9464de37bb172c1ca7beacd82efa86f7f005e9696e04dd5774992b0adfc744e"
+    },
+    "consumer/jsonqueries/failure_postgres_test.go": {
+      "sha256": "d333e5e5ea8f48854eb47067a461c0ba1dfb02867648e6c66a38af39419e916a"
+    },
+    "consumer/jsonqueries/fixture_test.go": {
+      "sha256": "6099c508cc515fadedcdc1806d0d8d58dc93e501d6c9d42804ff852e76237aad"
+    },
+    "consumer/jsonqueries/oracle_test.go": {
+      "sha256": "0ca287b1d9141bf499bcec2c5d42e1ab088d19eb85f8269f92ed5b4d51d5aead"
+    },
+    "consumer/jsonqueries/path_postgres_test.go": {
+      "sha256": "129725930a1976616d1aece8b3e9917f9dba5a9a1fa503f11594c16edca67a42"
+    },
+    "consumer/jsonqueries/path_sql_test.go": {
+      "paired_tests": [
+        "TestDeclaredJSONPathSQLParity"
+      ],
+      "sha256": "dbd1923a165a70a438ae8f4926712fae0f1e2c406c92b7c17e5a1f500f7896aa"
+    },
+    "consumer/jsonqueries/query_postgres_test.go": {
+      "sha256": "5f62c810a4e3f703a87ebec5708e1a75e05140d41cdc118f51122c7cab6f51dc"
+    },
+    "consumer/jsonqueries/relation_filter_test.go": {
+      "paired_tests": [
+        "TestJSONNaturalKeyRelationFilterParity"
+      ],
+      "sha256": "49424cae47235ac51ac36e8f32378f475dc7539bfabc447a0b9e8092e5588a30"
+    },
+    "consumer/jsonqueries/snapshot_parity_test.go": {
+      "paired_tests": [
+        "TestSnapshotJSONKindIdentityAndSQLParity"
+      ],
+      "sha256": "a31d66eccb72fddea23a53310c0055c60902bb0a3bca58f34537fbee5330687c"
+    },
+    "consumer/jsonqueries/snapshot_postgres_test.go": {
+      "sha256": "2f06edd3855d6756c855df7ed8feaa8028ff0c97a4640299fc3aab2da7b3c058"
+    },
+    "consumer/keyqueries/clause_parity_test.go": {
+      "paired_tests": [
+        "TestCorrelatedSelectedKeySQLParity",
+        "TestValueSetSelectedKeySQLParity"
+      ],
+      "sha256": "dab4fcf3ec0b6bd33ca149f95870ecd4c068a3f230e8d919b3dfe61d007983c3"
+    },
+    "consumer/keyqueries/cursor_compile_test.go": {
+      "sha256": "84c3695b20d37b14547112198ac853279439ec38d297a4fd1b4bbef5cc93a76a"
+    },
+    "consumer/keyqueries/cursor_parity_test.go": {
+      "paired_tests": [
+        "TestCursorCompileSQLParity"
+      ],
+      "sha256": "1afa94b8b18e836b109cfdd7148466ac3d52f3b2e1a475f92c810eb985a15af8"
+    },
+    "consumer/keyqueries/keys_postgres_test.go": {
+      "sha256": "f4818370b435a389e3fac976f5279b83d9a00860a23cbae0930352216cea4146"
+    },
+    "consumer/keyqueries/keys_test.go": {
+      "sha256": "dcddec6d50be4fc9be99db045bd4510b0b739b65745b7e33b0c0ed1dd13da09a"
+    },
+    "consumer/keyqueries/oracle_test.go": {
+      "sha256": "33803402e79a8fb1f255b18d1c5101e16917f58c5ae99905a2e2b91a47217881"
+    },
+    "consumer/lateralqueries/clause_parity_test.go": {
+      "paired_tests": [
+        "TestCorrelatedRecordClauseSQLParity"
+      ],
+      "sha256": "2070b9ffdfca5eb270590fb1ab457300dca76ddc0287f3aed3df112bfed1288e"
+    },
+    "consumer/lateralqueries/composition_postgres_test.go": {
+      "sha256": "872af3c98424225f7be428b06b235780d1aa74d53e7405f86efe7a45ada1703a"
+    },
+    "consumer/lateralqueries/oracle_test.go": {
+      "sha256": "a698d7f430b3fca49b8ffc1b0bee09e873a47c29a80ed887e79c902741de67e3"
+    },
+    "consumer/lateralqueries/records_postgres_test.go": {
+      "sha256": "3dd09d9a01dd85981e16cf96fbc771409a53a809194c59805dd8b4fc7ec95dbd"
+    },
+    "consumer/lifecycle_test.go": {
+      "sha256": "8352a2d98094d48b082281eb5de4f7d75474c249333c32d986f3740966cab9ce"
+    },
+    "consumer/limiting/members_test.go": {
+      "sha256": "53fc8c1bbf88f7f9f07684570affefc609ef02f8cdaedf2f4ad5b51fb4ecdaf0"
+    },
+    "consumer/linkqueries/concurrency_postgres_test.go": {
+      "sha256": "063d6d97e9575b298d80bb8aa83c2d15aebd844ab8e4dba94945fffca449c127"
+    },
+    "consumer/linkqueries/each_concurrency_postgres_test.go": {
+      "sha256": "203748d3ae5f8aa10dcbdeb71c2d3150a7715f376d09964d7f5b41d9570bd4cf"
+    },
+    "consumer/linkqueries/each_modes_postgres_test.go": {
+      "sha256": "734a94fd44d1ebb1b41255150ee4ebc07c72efec57c8d7c3ada1eddc2cc7f1aa"
+    },
+    "consumer/linkqueries/each_postgres_test.go": {
+      "sha256": "b53a98319fe1a823ec716fa3ad5c3e4bbf3ea998ed75ecb067e0d347a920757e"
+    },
+    "consumer/linkqueries/fixture_test.go": {
+      "sha256": "0bf91b9fd40724fe8adb54ee4e5230eddaa207cd0831fea7245afe2d69d7a82b"
+    },
+    "consumer/linkqueries/insert_select_postgres_test.go": {
+      "sha256": "2d3b840a9fdadb306b5bcfaed36e1e3533726c169373b57df4885fd211f58389"
+    },
+    "consumer/linkqueries/keys_postgres_test.go": {
+      "sha256": "9dcaafdb1fb4784ef85ce00085d523c29260e85716f04f32f214e9ee1f82ccdc"
+    },
+    "consumer/linkqueries/lifecycle_postgres_test.go": {
+      "sha256": "b47b5a59010643d67ad33caf831be36ecb3db6268c768929f4146b77740da492"
+    },
+    "consumer/linkqueries/lookup_concurrency_postgres_test.go": {
+      "sha256": "b6b6abc4ff7b6a7ae2408d2786e33e1a1dd6f7d4e5af514f1a30ef55621a03f8"
+    },
+    "consumer/linkqueries/lookup_postgres_test.go": {
+      "sha256": "68e76010aa461227db4be250feac871a182b1dc8c98afb7e8dd608db51f0bd73"
+    },
+    "consumer/linkqueries/oracle_test.go": {
+      "sha256": "172867414b5b873a5106f6a25820a0bf3f2da0297e193b8c50486aff151db826"
+    },
+    "consumer/linkqueries/orm_test.go": {
+      "paired_tests": [
+        "TestORMDeclarationsAndReadParity"
+      ],
+      "sha256": "014e319d2598645e654df3777fdafcab28ed673bfe9b23548336396a02b6a459"
+    },
+    "consumer/linkqueries/source_write_postgres_test.go": {
+      "sha256": "354ecf132c7d1f7d09db8f327bc62a1a6de7e577b28e58efd281719ccd70c68a"
+    },
+    "consumer/localization/locale_preference_test.go": {
+      "sha256": "b3d834bbd48df4e3523804e167454abaa521bf4dd1c6b2703b38dc94e0e20bbb"
+    },
+    "consumer/localization/localization_test.go": {
+      "sha256": "9f78172f0bf9476760c4e23f3c81b99f97529c944eff4f8dc275a2bcbf42abff"
+    },
+    "consumer/localization/supporting_test.go": {
+      "sha256": "0b00d177d694a752b14e4f7cc6b0083a51bbb104f64c63802d56cb5480dcf709"
+    },
+    "consumer/localization/validation_test.go": {
+      "sha256": "10d6c2129a138bbbda0bcb9bfd303f50bb939119fa0812b199fed88c8b95c18b"
+    },
+    "consumer/lockqueries/clauses_postgres_test.go": {
+      "sha256": "887d16be411393ac86935b30e8bbaeb700894c9afc0ba267e67a0bb6b7e987f8"
+    },
+    "consumer/lockqueries/locking_postgres_test.go": {
+      "sha256": "c450afae8d6e5e69374e3e0947ef55e9b046aedbb980201841aad55932d37414"
+    },
+    "consumer/lockqueries/source_acceptance_test.go": {
+      "sha256": "07ced4109032a7331cab210cbbef47eaa4308e1222472ca73feccb5170a7131c"
+    },
+    "consumer/mailing/configured_test.go": {
+      "sha256": "ada2bc9f1212ff0668d5a0abf5dd372490e6be77409da65fcf6239ba89c67d4e"
+    },
+    "consumer/mailing/recipient_test.go": {
+      "sha256": "86e11c9a4a8a067229cf71b2a647f9ca5384ad924bbff449f37b487ba15aa8a2"
+    },
+    "consumer/mailing/uploads_test.go": {
+      "sha256": "8592b43e255b038e2dd2cd1d2dc89b80424714f28ed1768650f6ce9a9cb6db57"
+    },
+    "consumer/mailing/welcome_test.go": {
+      "sha256": "ef5588fb208e0717723ab08c74f3d1400a6a5459373f462310f62632d41dd05b"
+    },
+    "consumer/messaging/members_test.go": {
+      "sha256": "2937b092a4687900e8c3867d1ebd5781f6dc9a05f7a89545b64127a71a0e2956"
+    },
+    "consumer/migrations_test.go": {
+      "sha256": "8cc20d18540d87c64769a4e119d59f74e70a3b6eaee43794fbf737d82f39bc84"
+    },
+    "consumer/model_adapter_editor_test.go": {
+      "sha256": "d530ad081d830b82f2f757cbfb18a47d8255e87398506d9b697b387d12581cc6"
+    },
+    "consumer/model_aggregates_postgres_test.go": {
+      "sha256": "cf83340a8e62c9441c7d1bd14ddb95a09d9dbfb2e9c704d05a53bd2b46525cbb"
+    },
+    "consumer/model_changes_test.go": {
+      "sha256": "003d029bc2c9fec11a6a813a35e1937f04316ea9417b36279c267ddbe3b7ce64"
+    },
+    "consumer/model_pagination_postgres_test.go": {
+      "sha256": "aa181d32b65f6ce41c49eb98bfa31f80b4af9c63ead1677c7127c4c796cf8850"
+    },
+    "consumer/model_query_postgres_test.go": {
+      "sha256": "35b46a3b34988d30775c2f985f1f42c4152579dde4aedfe419a4eb416c7584f9"
+    },
+    "consumer/model_relations_postgres_test.go": {
+      "sha256": "2550f5a913fd4de5db192799bd9e77184efcc4a7cdbd5df0eba5c3154e3e95cc"
+    },
+    "consumer/model_through_postgres_test.go": {
+      "sha256": "b32cccfd392259cb9c3eb3f07f75eeb30a314613d80f566fa97c0ad08373384d"
+    },
+    "consumer/model_validation_named_postgres_test.go": {
+      "sha256": "15623d717d6a1e4378506ad204034bb47d9c2c99d47ee70dc17c0c45eb9ba733"
+    },
+    "consumer/model_validation_postgres_test.go": {
+      "sha256": "87211a95b2a2d536332047ea4abf3b4acb51a8b0743a3c2e04be562958c5c37a"
+    },
+    "consumer/model_write_postgres_test.go": {
+      "sha256": "901565d6b00beebfe782b6320bda1f26aed75c1a91f77fd0ef369a2c9d34dd78"
+    },
+    "consumer/models/oracle_test.go": {
+      "sha256": "44afc19130cad7c4940c6e18740beaaead2ddb211b39a67a04072a8f7be8abe3"
+    },
+    "consumer/models/orm_postgres_test.go": {
+      "paired_tests": [
+        "TestPostgresSharedDeclarationRelationParity"
+      ],
+      "postgres_tests": [
+        "TestPostgresSharedDeclarationRelationParity"
+      ],
+      "sha256": "e1e9aa0f7ef0fa7e800a1f358375f2b4b7307254a0e8ab84eb19a713504e6fea"
+    },
+    "consumer/models/orm_test.go": {
+      "paired_tests": [
+        "TestORMDeclarationSQLParity"
+      ],
+      "sha256": "96944e4f4988f9b4365068861749e20a666e7eb01dda4b4b3c3a4e60a7af0488"
+    },
+    "consumer/multifactor/completion_postgres_test.go": {
+      "sha256": "1e60edcd1deb8b6bfabf7db1f04be96432766aac28dde14bc0ff4e2043b508ea"
+    },
+    "consumer/multifactor/factors_postgres_test.go": {
+      "sha256": "9a4688d5e64f3d383a2349aef3bb3eeabc14506443435c0f953663ba7dec0ec7"
+    },
+    "consumer/multifactor/http_postgres_test.go": {
+      "sha256": "26b58efeec44062693296bf87ee868cdfa47ba22a9abfe8e65d27ed7d2f8d4ac"
+    },
+    "consumer/multifactor/oracle_test.go": {
+      "sha256": "6c3c87141b707029c4dc1717b6061e4ca2b0a4a790718165bb30f6b6d8a90cf1"
+    },
+    "consumer/multifactor/primitives_test.go": {
+      "sha256": "d54a7ee66e77e994cb5a65799c544c9ee5c2811dc7fd6786af67349b8d60146c"
+    },
+    "consumer/multifactor/security_postgres_test.go": {
+      "sha256": "a51df11b75f3627049664d2522c860ec0c1b2de65737610a80a15c2fbaea93f0"
+    },
+    "consumer/multifactor/tables_test.go": {
+      "paired_tests": [
+        "TestORMFoundationParity"
+      ],
+      "sha256": "355e5c3e8d301446eded4768e57782104b895aa470b8c26b3089738431dbfc3b"
+    },
+    "consumer/mutatorqueries/accessors_test.go": {
+      "sha256": "b5d570d049feef3f10c8e09037c6471a56c58f66ea5aa3b424523882ffeaea35"
+    },
+    "consumer/mutatorqueries/changes_postgres_test.go": {
+      "sha256": "34e98456a0a91842df61069822b3559494def767a54d1c51c9fca60be56e6629"
+    },
+    "consumer/mutatorqueries/mutators_postgres_test.go": {
+      "sha256": "e0ccaade7a5836d913b8ac2d392967abb90e8abef72c5f5034bf57903f09d09f"
+    },
+    "consumer/mutatorqueries/orm_test.go": {
+      "sha256": "65e1bb01d2dd7f89b5fff25b3486b3c27ddd87ef862b2e2f5f0ba213a277f00f"
+    },
+    "consumer/mutatorqueries/reference_test.go": {
+      "sha256": "674a4a5d01e159cb9754f90653f67b3a1989db6b9c615a44fa101f1219bd7c9b"
+    },
+    "consumer/nestedbindings/bindings_postgres_test.go": {
+      "sha256": "75b3cdf3509d4ebf9404e27dadd6b718e320b11e5f23a7f8bdb57318e9005e8a"
+    },
+    "consumer/nestedbindings/identity_test.go": {
+      "sha256": "2112c8c67bdb6d74511c65ec9b7e9f5ff94aaa4466060263befefe662acf020c"
+    },
+    "consumer/nestedbindings/tables_test.go": {
+      "sha256": "79b145dfe9a8cb19fe3fdb97e07622b8e165fa4097a8fe5257ab14f210eb4800"
+    },
+    "consumer/notifying/orders_test.go": {
+      "sha256": "e2eaaf9745d03b1ce49f7b3d40266a5f8afeea208c109478015797e7008378b8"
+    },
+    "consumer/observer_ownership_test.go": {
+      "sha256": "22a6c7306b042ae107ae242db86efd9f5e7564a52d6fb740744229a0750dfd0a"
+    },
+    "consumer/observerqueries/observer_scope_postgres_test.go": {
+      "sha256": "78d2ca1edf231f4dbf0cb29ff4fcb4114ab19fd605d2c7392c3aeda88215d6d5"
+    },
+    "consumer/observerqueries/observers_postgres_test.go": {
+      "sha256": "21328afcf2dc185c05abc85e9b20b703d7b0fc5771d89e5c6d473cc0a66176c8"
+    },
+    "consumer/observerqueries/orm_test.go": {
+      "sha256": "4178eec5295410ba486c336ae8315d47014b265a8b16c2464da19897696069f1"
+    },
+    "consumer/observerqueries/row_observers_postgres_test.go": {
+      "sha256": "7482912da80c95dfc68fdfa16ef025422ede290de44a7fd81d29a9b96b63121d"
+    },
+    "consumer/officequeries/desk_scope_compile_test.go": {
+      "sha256": "69565bb317a983b86120ce22c6f89c009eaa5a3a27c87b5f5ae1683351b97c47"
+    },
+    "consumer/officequeries/desk_scope_postgres_test.go": {
+      "sha256": "d039ba9264b386781f85b5132752b035668eed3ab791d142895ad9ff3c24c8df"
+    },
+    "consumer/officequeries/office_postgres_test.go": {
+      "sha256": "b9a14afaa08093a41ab89398e33aeaa02372b718ca43037995dd1d361cdf99c1"
+    },
+    "consumer/officequeries/oracle_test.go": {
+      "sha256": "c834129035bae9ac44358493032377e32142266aee13540101423d0f8345b8a6"
+    },
+    "consumer/officequeries/related_value_test.go": {
+      "paired_tests": [
+        "TestOfficeRelatedValueSQLParity"
+      ],
+      "sha256": "e92eac0ec9e69c10295d140ab844a7654b13e3ac7dab9f14a726f582e0bcda34"
+    },
+    "consumer/officequeries/tables_test.go": {
+      "paired_tests": [
+        "TestORMOfficeDeclarationParity"
+      ],
+      "sha256": "cd1a508d6cf075d199a3f7b5f589516ec15e4c734011a24b3cf0eff05548ff52"
+    },
+    "consumer/orm_benchmark_test.go": {
+      "sha256": "3654f1525fe173b78f85110f456ecc8076deb1a58bd07113b8f9b1369463c4bc"
+    },
+    "consumer/outgoing/client_test.go": {
+      "sha256": "f629f52a5f6aaf9ef98b1039a809451430d62979ddfb4fde8b25339fb4cc3069"
+    },
+    "consumer/package_graph_test.go": {
+      "sha256": "894009597edb8b1a9858d8fe733946e49b5381aed545dfad3fcec22a2710ae10"
+    },
+    "consumer/pagequeries/clauses_postgres_test.go": {
+      "sha256": "046e162231ea7a3dfeeaaf656a7d9276af4dad229802feceb6fd8810a3efc4d9"
+    },
+    "consumer/pagequeries/pages_postgres_test.go": {
+      "sha256": "ca50a1e099dca378e883a1ec6c0ae9dbd3c9af4a0611ab0feedba1e9bb5ed105"
+    },
+    "consumer/pagequeries/record_distinct_postgres_test.go": {
+      "sha256": "b817ecab759318bd930de68070369e5d6c913a136baa09ef08e07bb1d80ea4c3"
+    },
+    "consumer/passwords/account_postgres_test.go": {
+      "sha256": "2fbfef05997c82f498d18dccee862b39261bef73252af809e3a0c39f1ede8125"
+    },
+    "consumer/passwords/lockout_postgres_test.go": {
+      "sha256": "04e38d81a419d346eb6619e06bde882ab5ea5259dce3016b8e14532dd250e5bc"
+    },
+    "consumer/passwords/login_postgres_test.go": {
+      "sha256": "ebb8a6fc4e06bfdffbfee80b48a345b473c4a1c2cf62088e92dfd7c95ab72bce"
+    },
+    "consumer/passwords/oracle_test.go": {
+      "sha256": "4f5e7ef873446552e8c2251831e1ece3e164c8066f001d853e7f37c65fd9c532"
+    },
+    "consumer/passwords/passwords_test.go": {
+      "sha256": "787cb3808903bf6c1aaf6cdb201acfb10e76cd012497d9b793b1872ec54399c0"
+    },
+    "consumer/passwords/tables_test.go": {
+      "paired_tests": [
+        "TestORMFoundationParity"
+      ],
+      "sha256": "b7f68b1491ea2385536e9becf6d39ee2c5582ef9135ffadcd3a9682e6dc7f3ca"
+    },
+    "consumer/pinned_tool_test.go": {
+      "sha256": "d31b428b399dad380f9d23fb4880defffdbd34912d11207629e0d3411878a485"
+    },
+    "consumer/pivothooks/create_or_first_postgres_test.go": {
+      "sha256": "3d2119573ca7bb8ca8040dd55c960afbfbcafcfc8b7ddcbf06de2f9444b91d66"
+    },
+    "consumer/pivothooks/oracle_test.go": {
+      "sha256": "c0f77d777912d33a95a0bfceaae947e95c7d1e541fec61bb6e244c40b01e827c"
+    },
+    "consumer/pivothooks/pivot_hooks_postgres_test.go": {
+      "sha256": "b1bf22d1df2fc1f844e420fb69a4cca911120883e55fb1cee6f1b16443c9c688"
+    },
+    "consumer/pivothooks/tables_test.go": {
+      "paired_tests": [
+        "TestORMPivotDeclarationParity"
+      ],
+      "sha256": "63ded79202316e883a96e0e373d22fdbb983a668f467688ba062fea0d3562d31"
+    },
+    "consumer/pluginusage/migrations_postgres_test.go": {
+      "sha256": "bdde9a3d4ae6014d4f4c65315317dea2d2d265bdb78324377650fcd247544852"
+    },
+    "consumer/pluginusage/plugins_test.go": {
+      "sha256": "b0fef92b37d616bfa991919f5520bab9a8d38bb12b66696d000fe016db481e5f"
+    },
+    "consumer/postgres_test.go": {
+      "sha256": "e8fcda6411aabd1133fc16d325f1dda002e12f4901686cfe44cc98dcfb7ef6ef"
+    },
+    "consumer/productionprofile/field_capabilities_bench_test.go": {
+      "sha256": "8c739db638934ad072f478dc1174e1016714e93672e7d29ad321723ec597816c"
+    },
+    "consumer/productionprofile/queries_test.go": {
+      "sha256": "0fe9b6ef3c05d0066288bcd4e61152cf23903f0936e72a76395cd5fc33d2c2da"
+    },
+    "consumer/profiles/animated_images_test.go": {
+      "sha256": "60bfa62c162451469212b085af568c766a86374664d55404f55b1eb12261b862"
+    },
+    "consumer/profiles/avif_images_test.go": {
+      "sha256": "f578496b56dcafc11475973510864dcbe3355aa4d00c98c3b34b4dc3bdb92804"
+    },
+    "consumer/profiles/image_encoding_test.go": {
+      "sha256": "051243dfe3080f33a15789f157f64f93494a6f29258b8d02d726bc584e938eb8"
+    },
+    "consumer/profiles/image_labels_test.go": {
+      "sha256": "af6071a996cadd5934a9e5689dd0ef09ddde7f8c9b5864e4dd9ccdf1c3172837"
+    },
+    "consumer/profiles/image_runtime_test.go": {
+      "sha256": "a5fb187b7153aefeafd07c88201ccc7af8b4197e79e8eced270a44928d3a14ff"
+    },
+    "consumer/profiles/images_test.go": {
+      "sha256": "8497e98be3057d7ec71edef4af94ac02795b4263928c9cbc33c6772bca864ecf"
+    },
+    "consumer/profiles/native_images_test.go": {
+      "sha256": "35690bc08a9803e6c26ff12f8d531b9f3c446bd1d36da51eb36d8b62aa4b1a97"
+    },
+    "consumer/profiles/oracle_test.go": {
+      "sha256": "db85d58a7bbad53e31cedf1af17c7f12afcbf9cf536458543afce7a93eccd1f2"
+    },
+    "consumer/profiles/profile_test.go": {
+      "sha256": "947dd7e0ae1df4bb48daba0eb9abfa8a447146b1985205fb04c96212467166e7"
+    },
+    "consumer/profiles/tables_test.go": {
+      "paired_tests": [
+        "TestORMFoundationParity",
+        "TestORMProfileExtensionScopeAndVisibilityParity"
+      ],
+      "sha256": "5af26fecb80bf827d2739b416dc4209fb089d9cd0bb12e1ef78ef6e1d6f4fcb9"
+    },
+    "consumer/projectionqueries/aggregate_contracts_test.go": {
+      "paired_tests": [
+        "TestFilteredAggregatePhaseSQLParity"
+      ],
+      "sha256": "ce405f08fb2bec657c5c705b422527ca9232e7365683c1b87c84f7527d0861af"
+    },
+    "consumer/projectionqueries/oracle_test.go": {
+      "sha256": "69c377c06bf1cc9fd7499d222a33b6293e897d6446a7759938afd62f2a07d24c"
+    },
+    "consumer/projectionqueries/projections_postgres_test.go": {
+      "sha256": "b1675f2e045494e0c4d3355f0ff587155653ee9be9da4cfea1df9ab136c80791"
+    },
+    "consumer/realtime/orders_test.go": {
+      "sha256": "17dd071a1a5ecd6d4bab5846560f8c68c05b76dfb113b38486b338da3924bbf3"
+    },
+    "consumer/recordqueries/records_postgres_test.go": {
+      "sha256": "4ee8b861b36b298111ca7db618f49f1494fd686010a9870db32f30c3a2bfd834"
+    },
+    "consumer/recovering/credentials_postgres_test.go": {
+      "sha256": "ce1d15140f5d96a4d0d5e5e262bb8b77e792a20aed48ab4d71232f5b66b014e6"
+    },
+    "consumer/recovering/http_postgres_test.go": {
+      "sha256": "d64a36f5e903c4107a1893a56e80ad6732f2a4cb03ed2bd373958fcf933083dd"
+    },
+    "consumer/recovering/identity_test.go": {
+      "sha256": "bf1981e22031bce7f01c8a928a7002e8eb92f5c96e2bddc81ab1f52eca09e725"
+    },
+    "consumer/recovering/link_requests_postgres_test.go": {
+      "sha256": "468a7bc874faa614e7843cc7319e898440576f0e04e8e69e61ff70856038cc40"
+    },
+    "consumer/recovering/recovery_postgres_test.go": {
+      "sha256": "c326e39350cfb8785cdbe9533e305a21bbc99d596aba82ee4273e37a5944ec9c"
+    },
+    "consumer/recovering/revision_postgres_test.go": {
+      "sha256": "474c2603307b0b44d2495d396148ec2b819ce62d5f8368c8a0ea6be01ec45afc"
+    },
+    "consumer/recovering/tables_test.go": {
+      "sha256": "a08e5db2a4b303663d73f44e4e65bdacdbe280c92f14cac727d32c22ce5e1c94"
+    },
+    "consumer/recursivequeries/oracle_test.go": {
+      "sha256": "3412ec6c90aa95a62e9e6f49caf5d4fd8e079a1ac4e5a8b4042e9c8a68e4c6a0"
+    },
+    "consumer/recursivequeries/recursive_postgres_test.go": {
+      "sha256": "eabefe66d581ac02b143d732dd65f8592fd507d2bc1f36145eb1270e7cc970d5"
+    },
+    "consumer/recursivequeries/sql_parity_test.go": {
+      "paired_tests": [
+        "TestRecursiveRecordSQLParity"
+      ],
+      "sha256": "365e1602c72367dc85ccd2dd345c5595af377d620fa998a61d3d1d78363a3b46"
+    },
+    "consumer/rediscommands/commands_test.go": {
+      "sha256": "47ed40d99567a89ace30a949f6770aadabacb89501e635e78fb630b55c1dda93"
+    },
+    "consumer/redisdata/members_test.go": {
+      "sha256": "2a906870718fa2b7187e25ecc0e713c1e979c8da07326bae7dd85e7485d40261"
+    },
+    "consumer/redisdata/rankings_test.go": {
+      "sha256": "bdf6c81f9743818ee7852f7f5b8cb8ee8c5b851881109863c9df9931fb97cee6"
+    },
+    "consumer/relationshipfilters/filters_postgres_test.go": {
+      "sha256": "509ca87ec2925bda5e38f13c6a391c22c5bb2cb0228e29c08c52f540237b07e2"
+    },
+    "consumer/reporting/application_test.go": {
+      "sha256": "8b58df01f0358d53f3178c382b3a91e47d49648b47328248278a5e6c6bc354e5"
+    },
+    "consumer/reporting/editor_examples_test.go": {
+      "sha256": "1e7281b4ed1322f4fa138f4eb0991621204e67eefc8520d42df57641660e8843"
+    },
+    "consumer/reporting/export_job_postgres_test.go": {
+      "sha256": "c8135c7aa2a0636facd2bfe87caf8ea956e555ad5639ba5672d31d8acbd5a74b"
+    },
+    "consumer/reporting/fixture_test.go": {
+      "sha256": "fcc8329d39b8eba56664bfc02ca97e4a25b7cd0e1d3a60c7562e6f5d11ffc4db"
+    },
+    "consumer/reporting/http_postgres_test.go": {
+      "sha256": "c07f9ad180ce1892ba7b24a65dd4bd0ddeee5d0b44f6f55b9889f4d0ad5c2833"
+    },
+    "consumer/reporting/member_import_test.go": {
+      "sha256": "7500c56c30ac4d33c478940ab9bc679f48accc760f3c592798c0826cbd3daf80"
+    },
+    "consumer/reporting/oracle_test.go": {
+      "sha256": "f22a3b04abd759dd5e5a12a782253290d980ddbe6adf34a406aad46a64fc319f"
+    },
+    "consumer/reporting/orm_test.go": {
+      "paired_tests": [
+        "TestOperatorORMIdentityAndLookupParity"
+      ],
+      "sha256": "c8051269a17dde52bb1af007f574927aa60bf15d6202cf81dc873e67cc91589d"
+    },
+    "consumer/reporting/reporting_postgres_test.go": {
+      "sha256": "15e72c95d416386520be4987f3797068e7b524f462423748b267ae9abfb9e557"
+    },
+    "consumer/reporting/source_golden_test.go": {
+      "paired_tests": [
+        "TestReportSourceGolden"
+      ],
+      "sha256": "4d18d5e72f054cf3877aac1f47a34a59e838a88758ec45ded754fe421f6ac69c"
+    },
+    "consumer/reports/oracle_test.go": {
+      "sha256": "8b585b4539854d48d91968c69a9d8b4248374d01ceba98b8a6b2e60fff7c0275"
+    },
+    "consumer/reports/rows_test.go": {
+      "paired_tests": [
+        "TestRowsSQLParity"
+      ],
+      "sha256": "9b157b7911f06f65270438a81d036cffc785832a7f42c156855a89878a352f38"
+    },
+    "consumer/requestflow/forms_test.go": {
+      "sha256": "eef35e2b0164e34cdf0726143694a6959b72df563f320fd2c3180fad7740cbe4"
+    },
+    "consumer/retrievalqueries/composition_postgres_test.go": {
+      "sha256": "d2e24943101bdd81be6baaa0e092f36e28f5d52a1e50ff9526c887e5637e3e9e"
+    },
+    "consumer/retrievalqueries/iteration_postgres_test.go": {
+      "sha256": "4fe1f122f44720084d40f9ad20379f3cfdf87f6d1216d6ce05872a1685668025"
+    },
+    "consumer/retrievalqueries/orm_test.go": {
+      "sha256": "b1b9fa003c0c5b0b4c047a9f31ebd918fdd459aad70cce8ab9d16e6df372eab2"
+    },
+    "consumer/retrievalqueries/record_iteration_postgres_test.go": {
+      "sha256": "a1adcd0add6e02de65fc80e6af4ce41e9655247461941836205f1dbb57ae7b26"
+    },
+    "consumer/retrievalqueries/retrieval_postgres_test.go": {
+      "sha256": "98895ecc14ced173cfa79d45ee6e275fe5ec0a323f2d1dc4106511a3929bf0ee"
+    },
+    "consumer/scalarqueries/composition_postgres_test.go": {
+      "sha256": "e7e069e4a8038dfbffd4951da245f9a4b25bddc79b0b33298db571b341a39199"
+    },
+    "consumer/scalarqueries/derived_aggregate_postgres_test.go": {
+      "sha256": "a3c5126c01331be7d5c1f834eb83ee84daf0bbee15861267a5665c3c9156b28c"
+    },
+    "consumer/scalarqueries/geographic_test.go": {
+      "sha256": "9b2f5fe976233385ae763c6998ca03233c5aab17443753fa8e4200c18237670f"
+    },
+    "consumer/scalarqueries/oracle_test.go": {
+      "sha256": "846e266b53944af6b1a4568ddae0be66a23409433b68ec3c0ab357ec05ca4b0a"
+    },
+    "consumer/scalarqueries/projection_sql_test.go": {
+      "paired_tests": [
+        "TestCalculationProjectionSQLParity",
+        "TestDerivedAggregateSQLParity",
+        "TestDerivedCountSQLParity"
+      ],
+      "sha256": "3b93318d2f1465cccc6c41043eed6335e980ed838888c0b2cc2b586cc4e41618"
+    },
+    "consumer/scalarqueries/relation_order_postgres_test.go": {
+      "sha256": "91ce748e358e560395da145e5a8730fa7a6f6b40d9c4f653ae48a685b186dd75"
+    },
+    "consumer/scalarqueries/scalars_postgres_test.go": {
+      "sha256": "feef738cb7d71925a086a7ee69f396826a21c1b8be821cae867aeac4af86b33c"
+    },
+    "consumer/scheduling/reports_test.go": {
+      "sha256": "1aef34c131311fa44385a2089c3948876ab3494e98bb615bce3f7eb22527639b"
+    },
+    "consumer/security/configuration_test.go": {
+      "sha256": "c0fd5560303ef958bf0253130a6f371449bf047626d33636195bf00168305841"
+    },
+    "consumer/security/contracts_test.go": {
+      "sha256": "fecc84d42042596638353e396b6c7ea87fb5e32f198c68e88a2f28ab3acdbc70"
+    },
+    "consumer/setqueries/derived_aggregate_postgres_test.go": {
+      "sha256": "bf8cbd9680e7ec3a30059b390fcbc26b6bf0b1f6a0431cb93383c0f7448bae2a"
+    },
+    "consumer/setqueries/derived_aggregate_sql_test.go": {
+      "paired_tests": [
+        "TestDerivedSetAggregateSQLParity"
+      ],
+      "sha256": "14b24a4c2734edafba98fe7e30a17568ec31dcdcb3167aefdc08a229f3128bc6"
+    },
+    "consumer/setqueries/editor_examples_test.go": {
+      "sha256": "d6ca96f0379412fd262b28da0ce1a0d4cd08e85a62e0da46de23e7a15770f4ad"
+    },
+    "consumer/setqueries/oracle_test.go": {
+      "sha256": "64aa882fdfafc36af28e71aaa7ec9e866a3644e6012f21dab6f3c425537a2a23"
+    },
+    "consumer/setqueries/sets_postgres_test.go": {
+      "sha256": "ab4f40e310073aa5dfdab90b8adfd150705e9db4ac016887a40537a656153acc"
+    },
+    "consumer/softqueries/factory_postgres_test.go": {
+      "sha256": "c01efb2b6ce8d4482ae22e7c5c7c693c8322bff7a31b3a65ef2b4409ff40aeb9"
+    },
+    "consumer/softqueries/fixture_test.go": {
+      "sha256": "0593fd07056c9e9925e0005f67c03444d8819a35fa095c4bd992992f31fb237b"
+    },
+    "consumer/softqueries/lifecycle_postgres_test.go": {
+      "sha256": "99af735846849c4543f3188876f8f95c79a38c1be70fc67ebf8422eb3ff5257c"
+    },
+    "consumer/softqueries/orm_test.go": {
+      "sha256": "c40e82949820e90467f37387808b65708c44fca3abe2811bb50edd84eb2490f5"
+    },
+    "consumer/softqueries/visibility_postgres_test.go": {
+      "sha256": "fc7701db813f510c88459fd09ea37c9877739f82fde94351c54dd90f219164c4"
+    },
+    "consumer/spaportals/portals_test.go": {
+      "sha256": "86ad8c8c10ba803f82efa83b10bcf64933dceacb6a9770295989d1169db6f661"
+    },
+    "consumer/startupconfig/settings_test.go": {
+      "sha256": "26d057aeeb907d1c7ad72c93bc3b0f33de7ae2a21c45ffd2d58d9935ace5669a"
+    },
+    "consumer/storing/files_test.go": {
+      "sha256": "5dfdd9649ad28cf7555f25e10284caebb9e388f2f3d389dae802e6e6cb450e76"
+    },
+    "consumer/storing/upload_test.go": {
+      "sha256": "5d488aeb070d2312ba64750aaea89f740a3cef5d55350aa1d9d6a86b9c8ccdd8"
+    },
+    "consumer/teamworkflow/benchmark_test.go": {
+      "sha256": "09f981884447839a926bedc9fa50dd5ad83612a4adde5836df025862d3c1fcbe"
+    },
+    "consumer/teamworkflow/client_test.go": {
+      "sha256": "02df0e1025b8eb0e3bd4653610ccdf26adabf40ab9ce1bd714fb738b2fb78096"
+    },
+    "consumer/teamworkflow/fixture_test.go": {
+      "sha256": "239db3f9a62ad6105f32227f1ac32fe24bc803a5a54edbf934d7253e890fa14a"
+    },
+    "consumer/teamworkflow/process_test.go": {
+      "sha256": "232ff2c91b9f145752f0188982e5cfce7aa003819d18403cd9baf3d1d954381c"
+    },
+    "consumer/teamworkflow/rules_test.go": {
+      "sha256": "3265da5b3034be16f8361e62e637fac720824a7634d542331f014ffacf5e3e7a"
+    },
+    "consumer/teamworkflow/tables_test.go": {
+      "sha256": "a424d8c3a877996f6f79d2c0a1bc06c46412b1727984702bb47708f731918d29"
+    },
+    "consumer/teamworkflow/workflow_test.go": {
+      "sha256": "5a18c53feb47738127261dd316d6ac27b2c8d760fdf65186d2e9ebada93022ee"
+    },
+    "consumer/temporalqueries/calendar_postgres_test.go": {
+      "sha256": "9ba007c3a5a08d661d828bda23195f31a9a19f060e236ac50f49da0004b95624"
+    },
+    "consumer/temporalqueries/composition_postgres_test.go": {
+      "sha256": "85911b3478239c921d0af45961a978c68d271daadf505eed087973813e58038a"
+    },
+    "consumer/temporalqueries/extract_postgres_test.go": {
+      "sha256": "1ce03b3cffa5f2513f9a09c5e5f64f04f61ec26cfb3bef29a76b20a5e8976f12"
+    },
+    "consumer/temporalqueries/fixture_test.go": {
+      "sha256": "edc3c937ad22c178c12c3715b7fdb385003b9ba29c11f592847959b43c95816a"
+    },
+    "consumer/temporalqueries/oracle_test.go": {
+      "sha256": "fb4d125d1c6f4b2f06e6142dfb645f336102c87fff2823caf5c81c49fc902cd1"
+    },
+    "consumer/temporalqueries/orm_test.go": {
+      "paired_tests": [
+        "TestTemporalDeclarationSQLParity"
+      ],
+      "sha256": "8e9087be75d7da851f658bbf538a7a8909ee8df87b66d859b049d9688bcec238"
+    },
+    "consumer/tenantqueries/orm_test.go": {
+      "sha256": "e2cdcee3c427e66b9f62c8e9b92c4083068b31dbac47e421943adc6c92e73ac3"
+    },
+    "consumer/tenantqueries/pivot_concurrency_postgres_test.go": {
+      "sha256": "075437b1eae9b1c8bd1ea8d21744508cf597275d46da3057ef172d5137c3a6b6"
+    },
+    "consumer/tenantqueries/prune_postgres_test.go": {
+      "sha256": "c51eb0e9fd6b8585dc54b95d703fb364e64bdd604ce44daec8e4c6b7f5925fa0"
+    },
+    "consumer/tenantqueries/tenant_postgres_test.go": {
+      "sha256": "8fb5c31fb6be361116c8a1ff63b32e5c520fbf4e5b35508783baf11ad54fcf3d"
+    },
+    "consumer/tenantqueries/upsert_scope_postgres_test.go": {
+      "sha256": "02a469cff2d5091391ccc541f51ab403d2b7ad06ef919261dcc71f347b05cdec"
+    },
+    "consumer/timequeries/clock_callbacks_test.go": {
+      "sha256": "236576af69bdc2a3f8ad71251c2af8a26a73639708323257b1372f0679fd2cda"
+    },
+    "consumer/timequeries/fixture_test.go": {
+      "sha256": "7db8707cd41260382db4935c060b024c1c769d4c3197ca11b87075370865a5bb"
+    },
+    "consumer/timequeries/orm_test.go": {
+      "sha256": "6b3b132aac0d719db5837987f63f4333e1319d98dd87e38c8720fb94f48bff57"
+    },
+    "consumer/timequeries/timestamps_postgres_test.go": {
+      "sha256": "1bf66a958edd03859d2c10586aa3bbd25ef2cc2935b71f9a2bc282adeb319ca8"
+    },
+    "consumer/tooling/database_test.go": {
+      "paired_tests": [
+        "TestUserPlanAndRoutingSQLParity"
+      ],
+      "sha256": "85df4456f6a46e0ad9423bf1f1f02aac4c4f21c2ef01f21d0ea4f37295f882af"
+    },
+    "consumer/tooling/editor_examples_test.go": {
+      "sha256": "58a0169b42e4c2c01fb150f9315b119c0605cacfc8483ef061068b2e91777635"
+    },
+    "consumer/tooling/helpers_test.go": {
+      "sha256": "09702358d74a2797dcb6106eaef0c105130cd38adf374d6324e1f9464fe3fb83"
+    },
+    "consumer/tooling/oracle_test.go": {
+      "sha256": "652b960b013810f80e0acb8e88b67d651fe3872181f11ceb6b65cdf9c3dc2674"
+    },
+    "consumer/tooling/production_test.go": {
+      "sha256": "11d62c2e00ae3071b0d83aa85def260c46727e4d8a44b59bf1fa5fd849016a89"
+    },
+    "consumer/tooling/tooling_test.go": {
+      "sha256": "c4537244d8d48cae93c65279752b28ce9a47ebded723682f019c4b1a4a8ea4fc"
+    },
+    "consumer/transactionqueries/bindings_test.go": {
+      "sha256": "920fa371361d7483553550036a6b3844969207d840aa28f4a72f2cd9dfe8f9fc"
+    },
+    "consumer/transactionqueries/composition_postgres_test.go": {
+      "sha256": "8b9f0a6cf2d3b2349bb0cb35f0893b0b5a64e46c3461c7baa63df4b0f925cc49"
+    },
+    "consumer/transactionqueries/correlations_postgres_test.go": {
+      "sha256": "4b7e4e177aa999b53707486ec3918e9e5bcc53474ba640778ce0135bb5d57ab8"
+    },
+    "consumer/transactionqueries/joins_postgres_test.go": {
+      "sha256": "ae4549e57a8b086677fb3e4672e257d478d78f262dc1ef6e9ea5fa81ab57db9a"
+    },
+    "consumer/transactionqueries/oracle_test.go": {
+      "sha256": "13a45b7e08c7bf90164caa527ce9b878a9b96b201cada1e6cf1288e98423afd1"
+    },
+    "consumer/transactionqueries/orm_test.go": {
+      "paired_tests": [
+        "TestTransactionDeclarationSQLParity"
+      ],
+      "sha256": "1e2d163ab433374371ebeedf44f2b36d36bdc4c2d56bf1de56705d187dc3b7e5"
+    },
+    "consumer/transactionqueries/subqueries_postgres_test.go": {
+      "sha256": "9ce0a7ea0ba9740d3cff5ca51a0f861211b1db07c3662f22c1f4d5bb0299672d"
+    },
+    "consumer/types_test.go": {
+      "sha256": "0a49120a73e960ca88946b878ea0f84e8d848bc18a5514a820d15aeaa53c5c38"
+    },
+    "consumer/unions/payment_test.go": {
+      "sha256": "84df2d2ecd79485341e719138c4a653e672439241a33cdfaa51ca2e5e3a9116c"
+    },
+    "consumer/upsertqueries/calculations_postgres_test.go": {
+      "sha256": "83b1e2ca5f01be76e388dedc3fd4d9b3d5a265eb9998fe3de298f5ec71595327"
+    },
+    "consumer/upsertqueries/index_targets_postgres_test.go": {
+      "sha256": "8d1101b15c2e32053a8421586cbb3baa935f9049c35ca0fbfa08ebfacdb9221c"
+    },
+    "consumer/upsertqueries/orm_test.go": {
+      "sha256": "bea3483e0ba7d464b1edee1be14af8b1adf7dabc394b7789c0af838316e8fce8"
+    },
+    "consumer/upsertqueries/upserts_postgres_test.go": {
+      "sha256": "2f35cf32b234f71c70fa7a4c50f59250c12c4dd15085dfae0991163be440e7c8"
+    },
+    "consumer/validationinput/input_test.go": {
+      "sha256": "abfed2d9e99fa54f48a5510741fb4b2f0b4b9cd8f981a175e83ed3544a04a07f"
+    },
+    "consumer/validationrules/expanded_test.go": {
+      "sha256": "8d8fa89a4e59db63885686266b9973cb66e781c077cd0c61f3f5cf37fc13ad29"
+    },
+    "consumer/validationrules/preferences_test.go": {
+      "sha256": "145543fe9998545aab9a9c33829c984520325c8003b53ad65af4e7b3534a1ba5"
+    },
+    "consumer/validationrules/presence_http_boundary_test.go": {
+      "sha256": "78e478246ecc532dae56b47cc49e7c74ba0420d7ff6014215527366f5ac02cf7"
+    },
+    "consumer/validationrules/presence_http_test.go": {
+      "sha256": "156ab5907db1b78c00c68bfea23a553d130620740af8389e81319e1abdd7ce4d"
+    },
+    "consumer/validationrules/presence_test.go": {
+      "sha256": "d0c57ed7134d3ca8bfa8b2af6ab53472a35463b01254d5f1ad43e376fb3dc0a5"
+    },
+    "consumer/validationrules/rules_test.go": {
+      "sha256": "ac24a01210a30cad9ebb75d4861d58476a5df55aaabe1f39171bb30571b29620"
+    },
+    "consumer/validationrules/window_test.go": {
+      "sha256": "4b5a1dbd2aeaa16436de4e0eb15b8e201282c4014c6a0af2d6797c2aa96421f6"
+    },
+    "consumer/values_test.go": {
+      "sha256": "f59068d0846a7d64c32850878afdec32c5afc5995c033ea6e8f98233a9f23b13"
+    },
+    "consumer/vault/entry_postgres_test.go": {
+      "sha256": "d5e8e962910482c73360dd3699323e5343ea10476c67ebaf7df4d0f378d2c553"
+    },
+    "consumer/vault/orm_test.go": {
+      "sha256": "390d04c78ae7ed89c46967f115dfd0d0bc035944099512f16454ab76b7b39d98"
+    },
+    "consumer/windowqueries/oracle_test.go": {
+      "sha256": "6a115aee22d271ed73cfd1352528f60f0a0e6f9e370a03062619bbab7070dc60"
+    },
+    "consumer/windowqueries/orm_test.go": {
+      "paired_tests": [
+        "TestWindowReportSQLParity"
+      ],
+      "sha256": "053ac7575f2a75832d408f6df52b48dd7f2c04c14b64b07fa995c986cfe14032"
+    },
+    "consumer/windowqueries/windows_postgres_test.go": {
+      "sha256": "fac328fed23efa26caf7213156b864891f0d1f07abb77e279074bb1de6db0b43"
+    },
+    "goway/adjustments_golden_test.go": {
+      "paired_tests": [
+        "TestAdjustmentsGolden"
+      ],
+      "sha256": "4e25731c98e78a8c5f716a8b2bc18d760f26891a97507d28c264648e31dcfaab"
+    },
+    "goway/aggregate_golden_test.go": {
+      "paired_tests": [
+        "TestStage6a3AggregateGolden"
+      ],
+      "sha256": "e61e50914a86f8fae72dafa4c9623c2f85bcc18f4c0f816590108866d42b1b57"
+    },
+    "goway/audit_golden_test.go": {
+      "paired_tests": [
+        "TestAuditOldAndNewAgree"
+      ],
+      "sha256": "05930c0773245d6c5e7d6cc6b44d5e7b3fc153d96f54ffecee8db4cc705635e8"
+    },
+    "goway/bench/chain_test.go": {
+      "sha256": "55b7ddbfed6074cd0f66a688d0dd6d4d96913facbdaaa182e3917724cbaf0bed"
+    },
+    "goway/bench/hydrate_test.go": {
+      "sha256": "a2f7767c957513d05e33ee054d2758546c70daf7568af4d373eaf8b92b1bdd97"
+    },
+    "goway/bench/insert_test.go": {
+      "sha256": "a3033a10ed83cecdde62fad173bec909cbdce35328ebaf6171e52303a05449fb"
+    },
+    "goway/bridge_capability_test.go": {
+      "sha256": "4958fbd25c344515a19543e4e05a30d95e64c070edd0af4fe9a1c9be4946cd1f"
+    },
+    "goway/column_kinds_test.go": {
+      "sha256": "c9df9aff6f0351c108458bc05f2551986eb81c5c344e8b31064823b601dc5be4"
+    },
+    "goway/compiler_batch_parser_test.go": {
+      "sha256": "a1407bfa3d8a8b35ffede40c477c662527acfb8a90b60c0c2fc5e72335f89c07"
+    },
+    "goway/compiler_batch_test.go": {
+      "sha256": "8af03f60e4a065ca96de7e91dd7254bcf2eb5123ccc86b82548cc0d720549422"
+    },
+    "goway/compiler_cases_test.go": {
+      "sha256": "fbeff942c0c53f2705c0ef137b576d9fc66a2250a985f81d24635672744d35a4"
+    },
+    "goway/compiler_command_other_test.go": {
+      "sha256": "e0c52efc5f2cd673de96e17aa09e66d83585776f57bdc17148e19f2363a3f81a"
+    },
+    "goway/compiler_command_unix_test.go": {
+      "sha256": "a7cbbd74876b47acb94758c4c4f11764c61d8a5601d497a28fc2a303d6f45dda"
+    },
+    "goway/composition_golden_test.go": {
+      "paired_tests": [
+        "TestStage6c2CompositionGolden"
+      ],
+      "sha256": "cbae41554ad25906de972ba759f23fd5c5e12eb12bbcfe8dd51043449d3695b8"
+    },
+    "goway/conditional_golden_test.go": {
+      "paired_tests": [
+        "TestStage6a2ConditionalGolden"
+      ],
+      "sha256": "518fde0c5aa64c2e1ea411905d17a4bd69d3b69bf40314ebf74e90e80567f9fc"
+    },
+    "goway/conflict_advanced_golden_test.go": {
+      "paired_tests": [
+        "TestAdvancedConflictOldAndNewAgree"
+      ],
+      "sha256": "b170b9cc36f477c9f9a7ba6bc4f43f36f50f77ae5c56d8c05617c9a164323ced"
+    },
+    "goway/conflict_advanced_test.go": {
+      "sha256": "573333dd6d6ec95987a4006a2762abb02fa1762bdccdf7f69480a2632addcc17"
+    },
+    "goway/conflict_embedding_test.go": {
+      "sha256": "b327d53e6953b08a76eee9ea892b7695ff7499354640864cede3605cd372a92d"
+    },
+    "goway/conflict_golden_test.go": {
+      "paired_tests": [
+        "TestConflictOldAndNewAgree"
+      ],
+      "sha256": "cff5a23e4a34208c4f1c0dbb16087b536d806bb36d4b46a16c312f7f3e110050"
+    },
+    "goway/correlation_lateral_golden_test.go": {
+      "paired_tests": [
+        "TestStage6b3CorrelationAndLateralGolden"
+      ],
+      "sha256": "017f231c45cb63fe78fe0ee9c55ea2f6efd0f49b54014819c89b11dac0d2cddf"
+    },
+    "goway/expression_golden_test.go": {
+      "paired_tests": [
+        "TestStage6a1ExpressionGolden"
+      ],
+      "sha256": "8902759c518186a8ae2180c257f5d139ea518958c789aca38c2659f3dfbe6270"
+    },
+    "goway/extension_handles_behavior_test.go": {
+      "sha256": "e0c30699ad7503e7880879080f6daa1becf73c8c4d188ab28df93f87cda769e1"
+    },
+    "goway/extension_handles_test.go": {
+      "paired_tests": [
+        "TestThinExtensionHandlesPreserveLegacyPoliciesAndUnboundBehavior"
+      ],
+      "sha256": "75180e475bb7fdf7f116749420bda8478b88ecc4d3ad11d82bf15696b6605e63"
+    },
+    "goway/extension_matching_test.go": {
+      "paired_tests": [
+        "TestExtensionMatchingUsesBoundedManagerQueries"
+      ],
+      "sha256": "d205cb3fe86c8c2747e1b107108c8685ae5015e305e50e7d07c8e23ab4632d1c"
+    },
+    "goway/footprint_test.go": {
+      "sha256": "472aba8d05a458839c857854954930b16f178a01489bc2ba2b33cbb34b91a093"
+    },
+    "goway/golden_driver_test.go": {
+      "sha256": "0cfc6d9e86f6ffe9d12184c09ca342d1671e1fb2cdcd98a6f15d12e9215ef182"
+    },
+    "goway/golden_new_loading_test.go": {
+      "sha256": "e62122ffd36197b54c2975e498c311efca1be07653680c67026731a78874f13a"
+    },
+    "goway/golden_new_queries_test.go": {
+      "sha256": "4fec79094d8eeba64af5d2997ced8aafa7b75b96ba17effb6b70a6c5c485a9ff"
+    },
+    "goway/golden_new_relations_test.go": {
+      "sha256": "35022877b6dfaf054f8faa585508654503abc77b7208f163ec38205b4ace41ad"
+    },
+    "goway/golden_test.go": {
+      "paired_tests": [
+        "TestOldAndNewDataLayersAgree"
+      ],
+      "sha256": "68a2d1cfc73d2239273b15babef5af59c7a555233855cc0363c6272caedd6d8c"
+    },
+    "goway/guideadapters/auth_test.go": {
+      "sha256": "711372b579d7a4cef1685c2928c60ffdbf8392b58d417c38867593c795d215a9"
+    },
+    "goway/guideadapters/examples_behavior_test.go": {
+      "sha256": "c383b0af1b20b44d9f5ba686b5295d060cf47b653b217a12d85e4f041ba29aa5"
+    },
+    "goway/guideadapters/examples_test.go": {
+      "sha256": "03024f8e49e9701719c24ae3eb32d92f6ea6e0a3cb1d6dd1f516a0dcbb2b81f6"
+    },
+    "goway/guideadapters/scaffold_test.go": {
+      "sha256": "a0e1e7ae50f9afaca3ac5657d2c63efbffd1a08e1a45e1640fbcc9b165378c65"
+    },
+    "goway/guideadapters/slots_test.go": {
+      "sha256": "eb40d17a4325cb9f1831014f7dd890a0472a6d3688989eff792f53fa5779c7a8"
+    },
+    "goway/guideadapters/snippets_test.go": {
+      "sha256": "f0f223e12e9dae68312e0a54e12603e00d4c499a73981ec0d572318edec7bca4"
+    },
+    "goway/guideexamples/guides_test.go": {
+      "sha256": "051fc66a007801eb01e1dddeb75b0192ebc1ab73112c745f51fb1193ca56a2f1"
+    },
+    "goway/integration_adapters_behavior_test.go": {
+      "sha256": "b5ab67e094818306d4d64b273c3ac7d828cba0aec61aefb5af92f24dfc2564a7"
+    },
+    "goway/integration_adapters_test.go": {
+      "paired_tests": [
+        "TestFactoryORMAndGeneratedParity",
+        "TestORMModelBindingScopeAndDuplicateParity"
+      ],
+      "sha256": "402f6e9d534dcf8d8564d4abdd6b7522c97a2c7901fc26397e5756a0b316225e"
+    },
+    "goway/integrations/oracle_test.go": {
+      "sha256": "5dbe7b04267b2663584b266b382f71b63b68575fccf2bd1a1e153973e11b96d9"
+    },
+    "goway/integrations/pagination_test.go": {
+      "paired_tests": [
+        "TestORMPaginationKeepsTransportIdentity"
+      ],
+      "sha256": "3e25d33a3424716ed88688c152507d5a6878ebd8a1428982c3c4e8503b61dc09"
+    },
+    "goway/join_boundary_test.go": {
+      "sha256": "413d9aae03c463fd1e0b036f34f4d8c764c6b95523a4954d36a1c29434defd76"
+    },
+    "goway/joins_golden_test.go": {
+      "paired_tests": [
+        "TestStage6b1JoinGolden"
+      ],
+      "sha256": "eef8dc76e531d7246c1b152c8804ec6691962872bacd8bf844ed532480b05234"
+    },
+    "goway/json_path_golden_test.go": {
+      "paired_tests": [
+        "TestStage6d3JSONGolden"
+      ],
+      "sha256": "0450e7f333d662c4c114a2cf80130af8c1f30961a1345fcaf139a1b20cba392a"
+    },
+    "goway/lifecycle_golden_test.go": {
+      "paired_tests": [
+        "TestLifecycleOldAndNewAgree"
+      ],
+      "sha256": "0405ae06c1ff1744a37657b911ce3ae6158671ecc81db1209d02efe61c7e5f7d"
+    },
+    "goway/load_query_golden_test.go": {
+      "paired_tests": [
+        "TestLoadFromQuerySQLMatchesLegacy"
+      ],
+      "sha256": "e71068b692ddd308458945f3b2e06ce420bc5261b013db024acddee3527efdc7"
+    },
+    "goway/migration/examples_test.go": {
+      "sha256": "23941d7ff425a9a9121c7555c66008e493e17a52a644c8755227bcb7ae1a8ca0"
+    },
+    "goway/migration/guide_test.go": {
+      "paired_tests": [
+        "TestDeclarationsAndReadSQL"
+      ],
+      "sha256": "184107aaac60a7816274ac63a9cfe09106a604b304b965dd9bb6eb34d246b547"
+    },
+    "goway/migration/lifecycle_test.go": {
+      "sha256": "daf803e8340febca56430a2d6392c6c4b34be82016dd8337bb6f1b3aa75daaae"
+    },
+    "goway/migration/oracle_test.go": {
+      "sha256": "458911da9de8df0b0cdabe8e6da909691bba596efbd74f3ae442947156fee609"
+    },
+    "goway/migration/pilot2_test.go": {
+      "sha256": "47c766c312ede3d033a512d81b07f37d5bd634f6b97b6d05630be20f7174c755"
+    },
+    "goway/migration/pilot_test.go": {
+      "sha256": "ed5cd8f8552bc528c7bf31c0085b6c4913b09615b601b8594ebf8034a5cccf8e"
+    },
+    "goway/migration/sql_test.go": {
+      "sha256": "8736f81693f7a77dd038d3dd71dfa15d58e15b2d516b8da45af215122f4c8f3e"
+    },
+    "goway/migration/timestamps_test.go": {
+      "sha256": "aaff22fa4714c5a4052f3f5a712810253c948338afcbfa6f9774f674b2b0aa34"
+    },
+    "goway/models/identity/models_test.go": {
+      "sha256": "b9884a6ab1e0056d30562fdd27b0ff94fb28c5d1bbc28e7cc56d37ea0635819e"
+    },
+    "goway/models/tables_test.go": {
+      "sha256": "e18c4b42f0fd37f72d09ad2a5332cec2935290ce4e62e6a49327439548831a44"
+    },
+    "goway/mutators_behavior_test.go": {
+      "sha256": "4285b873906ca01b2f711ee30aee4420597df6ecaec265169a456045731b2719"
+    },
+    "goway/mutators_golden_test.go": {
+      "paired_tests": [
+        "TestInputPrimaryKeyOldAndNewAgree",
+        "TestMutatorsOldAndNewAgree"
+      ],
+      "sha256": "132650ef4242f67a05f0dc435ce5563f174035d2f4e8f61418c76163dda401e3"
+    },
+    "goway/nested_binding_orm_test.go": {
+      "paired_tests": [
+        "TestNestedORMBindingHasNoGlobalFallback"
+      ],
+      "sha256": "f592f7a98652411194a32a9c416c32bba44b0a07380efae5222ee3e5a5b2cc01"
+    },
+    "goway/on_conditions_golden_test.go": {
+      "paired_tests": [
+        "TestStage6b2OnGolden"
+      ],
+      "sha256": "f4815fb28202155e67fc4df226dc7f2792782b64e0550b668adce4248909803d"
+    },
+    "goway/oracle_hydration_test.go": {
+      "sha256": "94609dfec5510bd998831be2d3cb2cb396b6b930494c1206cb2705497030a02e"
+    },
+    "goway/oracle_test.go": {
+      "sha256": "6b21dfdab01f351b4891fab59131ec96fdbc0cc5c1ea9f4e702502de2561f288"
+    },
+    "goway/pgsmoke/adjustment_test.go": {
+      "sha256": "53894c13f5c7dd1abc679c551fe969cdcb00efc8dd19a7a8475a691c0d3e7ddf"
+    },
+    "goway/pgsmoke/aggregates_test.go": {
+      "sha256": "8a4f5888c7ff2b4396303b800099890eb748c6e1a07bfadd6d4ccacd230279ff"
+    },
+    "goway/pgsmoke/audit_test.go": {
+      "sha256": "e498b78ca64eef8d0b8d58ddf51f27197289a5da29c68b93a811c322def3a8fc"
+    },
+    "goway/pgsmoke/codecs_test.go": {
+      "sha256": "1d8c4ac58951e117c10da6965282c7c30500c0a260d7f33ed9ce90b4efa9b397"
+    },
+    "goway/pgsmoke/composition_test.go": {
+      "sha256": "705f2a941052cbb503c6af60efe090bdd5338ef728c86bd6df255535209abe03"
+    },
+    "goway/pgsmoke/conditionals_test.go": {
+      "sha256": "fe3b82590ddf8ba2effc0635fe2c570feaf343d865ec92e88874c44e7c9c2615"
+    },
+    "goway/pgsmoke/conflict_advanced_test.go": {
+      "sha256": "e8851f24b9d7ddf2a49c4a538e3eec7526e57d60eee67b8747a43904b2a184ca"
+    },
+    "goway/pgsmoke/conflict_test.go": {
+      "sha256": "1d775b9ea5e5cb49ba8c2c122c3884ffec000e9628aa09237b8d2f5f81dc1223"
+    },
+    "goway/pgsmoke/correlation_lateral_test.go": {
+      "sha256": "62414d51626bb82c19bdb01007f882f3a528e937250fdaf4e2efe32d136ef782"
+    },
+    "goway/pgsmoke/expressions_test.go": {
+      "sha256": "062a9986f22fa2a18ace33257d692fbe6e7e005f749b6231d68105a5541f21d1"
+    },
+    "goway/pgsmoke/integration_adapters_test.go": {
+      "sha256": "55bfeb7b61351bcf1d25eb7c3ca4213a890ef446322448f757b9d3231bed2662"
+    },
+    "goway/pgsmoke/joins_test.go": {
+      "sha256": "04cd57dd2dc4a4e7f1c86c1d692907fddc7ab380502dcf2dacbdb873e6f480f8"
+    },
+    "goway/pgsmoke/json_paths_test.go": {
+      "sha256": "c2dab716ba4627daadafa0eef374d35346a3742ddb966cc0f9d31ebc83d5890a"
+    },
+    "goway/pgsmoke/lifecycle_test.go": {
+      "sha256": "65831c7d086cc3d3eb5f2fc0546857d17643fc54cb57a724bcfa038728facd27"
+    },
+    "goway/pgsmoke/load_query_test.go": {
+      "sha256": "0df5eaae0bc2f4acd088dcabf47b277162b949f2b44c5180cf704a8b5e20b644"
+    },
+    "goway/pgsmoke/mutators_test.go": {
+      "sha256": "37683de038b3dadd89a69b1f225cf9e0e2dc61aa0a74f7724df37bad5791d5d4"
+    },
+    "goway/pgsmoke/oracle_hydration_test.go": {
+      "postgres_tests": [
+        "TestMutatorHydrationParity"
+      ],
+      "sha256": "0e1a25ba85791d052071a7deb5df276dd1f9236987701637b2624bebdecb5c0c"
+    },
+    "goway/pgsmoke/oracle_test.go": {
+      "sha256": "daf5b76c3dcad5bc36cd53fa592de46823391319e1c7d5595f0c983b2752383b"
+    },
+    "goway/pgsmoke/prune_registry_test.go": {
+      "sha256": "2f9de7749ac8819b137940de7486b6a4d75e1ee1e0f75047f48982ae3a4e7d49"
+    },
+    "goway/pgsmoke/raw_fragments_test.go": {
+      "sha256": "467e6762863ffac907ddc82657f12bb93d3f9554746a297764dec0cc15939163"
+    },
+    "goway/pgsmoke/raw_test.go": {
+      "sha256": "492389164776383b55c34bd765f77a72c9a57d3def747febd313468c1fd4e850"
+    },
+    "goway/pgsmoke/read_terminal_test.go": {
+      "sha256": "3a054ba1e3a28b49e43b4438f4a7f43181ba7114b16243b14aa11b53cdf27f0f"
+    },
+    "goway/pgsmoke/reads_test.go": {
+      "sha256": "8fa2251e21528bb4b7adf5bd2434dfe33dd71e642a1d43e0eef53d5a63797704"
+    },
+    "goway/pgsmoke/records_test.go": {
+      "sha256": "d0ac0edf326f1209e049c95b6a94475c509fa0bcd0c2e3bab47e25662d20054a"
+    },
+    "goway/pgsmoke/related_value_test.go": {
+      "sha256": "865ff2da94946f92750a6984fcb859957835f2a761d3d4b41d9c9139d987b716"
+    },
+    "goway/pgsmoke/relation_aggregates_test.go": {
+      "sha256": "64eaf2fd1df65174e544edf2efa01a2c8dc0e756edeb8467b20d212be722ac27"
+    },
+    "goway/pgsmoke/relation_writes_test.go": {
+      "sha256": "b65e219028d9c523dc5663d27673697e45948527ba5ca893d8dc644af535385f"
+    },
+    "goway/pgsmoke/relations_joined_test.go": {
+      "sha256": "14712733ac94779c0cc79dba5237b48c731df56a5ebcd70aefabe7c599fa7a94"
+    },
+    "goway/pgsmoke/relations_test.go": {
+      "sha256": "a9d27191382035d96e1c7faf011dbcc25c551bc1b14aa1bee50f6bb84cde6dec"
+    },
+    "goway/pgsmoke/report_projection_test.go": {
+      "sha256": "6db13e8e6a2ea58ff32ffb0a9b2b267aa7011c064a4e23aaf2073a150d05aef1"
+    },
+    "goway/pgsmoke/result_cursor_test.go": {
+      "sha256": "a3a4301074027ab5ded859f18a3b7dc5349e16a36115ffb19dc9f3df8ed7135a"
+    },
+    "goway/pgsmoke/retrieval_scope_test.go": {
+      "sha256": "c8319bdcd95cdc0049be71fed31ddec6332807da523cc3f78a60b0bcf1e3901f"
+    },
+    "goway/pgsmoke/scalars_test.go": {
+      "sha256": "c97b97c5bec809a6c6f4c48ce746de7a00a2886f41be55003cf25f673812fd43"
+    },
+    "goway/pgsmoke/seeder_pagination_test.go": {
+      "sha256": "e05209f309cdef052aba365d30092914d0dca2d48b65c3af69e8fb0b0951751a"
+    },
+    "goway/pgsmoke/sensitive_test.go": {
+      "sha256": "cda1350aea371a50816fe0d40292f8241437a687645943ce41cb9b5cbfdece79"
+    },
+    "goway/pgsmoke/smoke_test.go": {
+      "sha256": "d91d1f24471793c46f12f7a288a57b9b1fc3dd4f1de52aaffeb2eeb897d4b639"
+    },
+    "goway/pgsmoke/source_write_test.go": {
+      "sha256": "937392450c1ccdf576dcbbae0134c55c88670ac9c1a64aaffce71c2016f4b127"
+    },
+    "goway/pgsmoke/store_capabilities_test.go": {
+      "sha256": "fc2c08626491bc9e82be2d95acc75dcaf0829f04098ccc88886b0f3b075fa2da"
+    },
+    "goway/pgsmoke/subqueries_test.go": {
+      "sha256": "25c55130eb8465a460ec3e176100f4e565d79b338326725ae63c3de0c8b87bdd"
+    },
+    "goway/pgsmoke/terminal_writes_test.go": {
+      "sha256": "90f178f4fdb4d9ae39102995392208963f9e7fb58723fe68ef4ca96efe3a75bc"
+    },
+    "goway/pgsmoke/transaction_composition_test.go": {
+      "sha256": "294f39db83613f5fe646e35dff86b3e38c68b1dddc397948e2601449340845bc"
+    },
+    "goway/pgsmoke/update_order_test.go": {
+      "sha256": "7fa59522c00a3307c2447426eac5b77a107e0e89640ecc4975a039ba94ff2691"
+    },
+    "goway/pgsmoke/windows_test.go": {
+      "sha256": "c49adc895364aa48587b7adf37471b7c19d6f7eb4f28008201119efd6885838a"
+    },
+    "goway/prune_registry_test.go": {
+      "sha256": "facaac392abaca96b45c639ad5d693bc92045f2f50095625370d847cd01e0d35"
+    },
+    "goway/raw_fragment_test.go": {
+      "sha256": "c8cda2550629767002e3be42b0ef6fa88f21be04c146a2191f242e0dd08d034c"
+    },
+    "goway/read_terminal_golden_test.go": {
+      "paired_tests": [
+        "TestStage9ReadCTEScalarAndValueSetParity",
+        "TestStage9ReadScalarCompileParity"
+      ],
+      "sha256": "e4cee0b185cb547edf2df389eebe6101a11e9c0bb64f5b5acc924436ae57bf7e"
+    },
+    "goway/reads_golden_test.go": {
+      "paired_tests": [
+        "TestReadSQLAndCursorTokensAgree"
+      ],
+      "sha256": "e29ffd98c6e9ea502e874598ba16f8330a85abc313642950f3543b231254cc7b"
+    },
+    "goway/records_golden_test.go": {
+      "paired_tests": [
+        "TestStage6c1RecordGolden"
+      ],
+      "sha256": "c44158f78480566eecf422339ed13f675469c3da9dee114714eaeba0c454ec62"
+    },
+    "goway/relation_aggregate_source_test.go": {
+      "sha256": "5b9a91c6f82200f057294fe818976aa3a8e8272eecb5b49473158bda6ad92c2b"
+    },
+    "goway/relation_aggregates_bench_test.go": {
+      "sha256": "3f6f782b85ebe3c6861ee9cf04301c443aedec4c3b79e23b128489d2822e26a3"
+    },
+    "goway/relation_aggregates_golden_test.go": {
+      "paired_tests": [
+        "TestRelationAggregateGoldens"
+      ],
+      "sha256": "f5df274ebfc96a4115d32705ffec0ce89ef88a2210388cd67f417e69cd9268c8"
+    },
+    "goway/relation_aggregates_test.go": {
+      "sha256": "0e4f68bbb7c1686dfe19d1df2ea8b2272f9742616b931e8a3a66a7b592d791e6"
+    },
+    "goway/relation_filter_behavior_test.go": {
+      "sha256": "739efbe8c8ceba4e2b5ec1fbdbf524bc8978501efe34701a6c209141adbce116"
+    },
+    "goway/relation_filter_test.go": {
+      "paired_tests": [
+        "TestRelationExpressionFilterSQLParity"
+      ],
+      "sha256": "62b357a003968f1e089cc4f86e3b10966f72535f6d3f5c7e1c3c63bc1d898ed8"
+    },
+    "goway/relation_order_behavior_test.go": {
+      "sha256": "544c449346dd8852040d7d1c4995ca3170a659e2f407dce166831c29c66eccaf"
+    },
+    "goway/relation_order_golden_test.go": {
+      "paired_tests": [
+        "TestComputedRelationOrderSQLMatchesOldAPI"
+      ],
+      "sha256": "10d964b30b22d722a8eb67fc0314c50c557ac8d06520010d507bb1e2a7c35787"
+    },
+    "goway/relation_writes_behavior_test.go": {
+      "sha256": "92f88b4b129cd0cbcfd4116363f045b2853b4abd5be4ba052734e7ffd3f66edf"
+    },
+    "goway/relation_writes_test.go": {
+      "paired_tests": [
+        "TestRelationWriteGoldens"
+      ],
+      "sha256": "2c3f3ea2abd2631711cbcc9ae87b526fa5109aa367d7033c2f39f84ebfc0c325"
+    },
+    "goway/relations_golden_test.go": {
+      "paired_tests": [
+        "TestDirectRelationSQLMatchesOldAPI"
+      ],
+      "sha256": "984ad329e4917f8ae2f0a2bd55261d1df99636d622779ba0c63327453ed27d3f"
+    },
+    "goway/relations_joined_golden_test.go": {
+      "paired_tests": [
+        "TestJoinedExistenceSQLMatchesOldAPI",
+        "TestJoinedFamiliesSQLMatchesOldAPI"
+      ],
+      "sha256": "307a0617a72ea27d01bea68360ecfee104bd54fd15b9d079590ded604b18ed62"
+    },
+    "goway/relations_joined_test.go": {
+      "sha256": "d4085f0057fb29de3a139601695ee2470042accac649b2a3298e17943f724c58"
+    },
+    "goway/report_projection_behavior_test.go": {
+      "sha256": "e1d15cb02f58cb4ae53030291a39917d1848d5b14c0c142ca41f6ccf91bc86e2"
+    },
+    "goway/report_projection_golden_test.go": {
+      "paired_tests": [
+        "TestReportFilterAdaptersGolden",
+        "TestReportProjectionGolden"
+      ],
+      "sha256": "d36d4655a2e0dd5341a0864ef5d4bff875eea28aa64c80754380aec79fba8b3e"
+    },
+    "goway/report_text_capability_test.go": {
+      "sha256": "77cedc6c8a4ad5b7332641de08c8599cb614931eda95b832561be098c61e0fa1"
+    },
+    "goway/result_read_golden_test.go": {
+      "paired_tests": [
+        "TestStage6c3ResultGolden"
+      ],
+      "sha256": "90793991ba49e6e55c2ffcc130f02c70659e73c9a6a30cdd49cf437d292cb0d9"
+    },
+    "goway/retrieval_scope_behavior_test.go": {
+      "sha256": "59361ce6ee9d7bfb4a37882ea0b014d83ec573106aade1d61b2baa1c6941562a"
+    },
+    "goway/retrieval_scope_golden_test.go": {
+      "paired_tests": [
+        "TestRetrievalAndScopeOldAndNewAgree"
+      ],
+      "sha256": "9c26c2613cd5a8f2cbef1e9ce81077da018286b694088e84f1f474bd42fbac22"
+    },
+    "goway/scalar_golden_test.go": {
+      "paired_tests": [
+        "TestStage6d2ScalarGolden"
+      ],
+      "sha256": "dde9a76db2f2730f581d4f2b259a97446c0bef392a5bad64d06c32d7e3a0d00a"
+    },
+    "goway/sensitive_driver_test.go": {
+      "sha256": "c1f62efab752d343240dccb6115d76c7a962a00bdba16cd140c1a9944f71f89c"
+    },
+    "goway/sensitive_golden_test.go": {
+      "paired_tests": [
+        "TestPasswordOldAndNewAgree",
+        "TestSensitiveOldAndNewAgree",
+        "TestSensitiveStreamingFailureParity"
+      ],
+      "sha256": "7a41770956086f288c30c3b307d08a841fcf2cf42e315292ee487263f71c9250"
+    },
+    "goway/source_write_golden_test.go": {
+      "paired_tests": [
+        "TestSourceWriteOldAndNewAgree"
+      ],
+      "sha256": "ad514e68cde3fe7a8abb1bd466710cb197e9580262b4375d025052d70644a900"
+    },
+    "goway/source_write_test.go": {
+      "sha256": "e6eb2a61ca74296776a565f01a273c55b9498ca7a573c72fd7adfa6b16533f2c"
+    },
+    "goway/stage7_remainder_golden_test.go": {
+      "paired_tests": [
+        "TestStage7CursorMappingSQLParity",
+        "TestStage7SeederSQLParity"
+      ],
+      "sha256": "9024d83ee5a50c38abe759b66d24bcd0d4e2a3490cc7c773c8e9d5197a4ca057"
+    },
+    "goway/statement_detector_behavior_test.go": {
+      "sha256": "3dc2d69d034108b96fcbab7eb072c1ddbc204b8b2567bfbe97d6c8293300569d"
+    },
+    "goway/statement_detector_test.go": {
+      "paired_tests": [
+        "TestCompiledStatementsCarryTrustedShapes",
+        "TestCursorStatementsCarryTrustedShapes"
+      ],
+      "sha256": "a7a99b15f39b4b995c1b9d298f6ee8efa5911f82c641e4856fccbf34fda1ac4a"
+    },
+    "goway/store_capabilities_golden_test.go": {
+      "paired_tests": [
+        "TestStoreEachLifecycleGolden",
+        "TestStoreUUIDSeekGolden"
+      ],
+      "sha256": "26714471fb20ef8acbe5b372b85355ae4208c6217b869c82bcc0e6a53e816cbc"
+    },
+    "goway/subqueries_golden_test.go": {
+      "paired_tests": [
+        "TestStage6b2SubqueryGolden"
+      ],
+      "sha256": "6bb4e4527824ff08061ccd51c9ef43be2949dda5b361712e0087a0e91d60ea5d"
+    },
+    "goway/terminal_writes_golden_test.go": {
+      "paired_tests": [
+        "TestTerminalWritesGolden"
+      ],
+      "sha256": "cc383ea024354775e9cee75921580bed38276825d5667ef44a27c7ebc3e81bd8"
+    },
+    "goway/transaction_composition_golden_test.go": {
+      "paired_tests": [
+        "TestStage6b4TransactionCompositionGolden"
+      ],
+      "sha256": "6e0e899921dc145ffdcb25b8d0e3706e3062d29c63a7542913bf276e0102e821"
+    },
+    "goway/validation_database_behavior_test.go": {
+      "sha256": "49fe10a644afaf77c08fa797c13091b429f3ee077977af2ab6ad80b76264ef7a"
+    },
+    "goway/validation_database_test.go": {
+      "paired_tests": [
+        "TestValidationDatabaseGlobalScopesWithoutRetrieval",
+        "TestValidationDatabaseObservationParity",
+        "TestValidationDatabaseRulesAndDescriptions"
+      ],
+      "sha256": "3b3ebf5aa0a7a4c6325822efac8d98d819c86f0db4d30287fb7adf03b431ddf1"
+    },
+    "goway/window_golden_test.go": {
+      "paired_tests": [
+        "TestStage6d1WindowGolden"
+      ],
+      "sha256": "3230c7fb8d488ea510c77a9b8dc763bd281a83b8e3c7a4491bbc755e54445202"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+package goway_test
+
+import (
+	"context"
+	"database/sql/driver"
+	"fmt"
+	"testing"
+	"time"
+
+	"anvil.test/goway/coremodels"
+	n "anvil.test/goway/models/hooks"
+
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/database/lifecycle"
+	"github.com/alexchangmy/anvil/database/orm"
+)
+
+func TestConflictOldAndNewAgree(t *testing.T) {
+	var transcripts []string
+	{
+		now := time.Date(2026, 1, 2, 3, 4, 5, 123456000, time.UTC)
+		stored := [][]driver.Value{{int64(1), "stored", "label", []byte{1}, now, now, nil}}
+		capture := &goldenCapture{scriptedColumns: []string{"id", "name", "note", "body", "created_at", "updated_at", "deleted_at"}, scriptedBatches: [][][]driver.Value{stored, {}, stored, stored, {}}}
+		var trace []string
+		ctx := coremodels.LifecycleContext(t.Context(), &trace)
+		db, err := database.Prepare(database.Adapter{Connector: connector{capture}}, database.DefaultPoolConfig(), database.WithClock(fixedClock{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var observer lifecycle.Declaration
+
+		observer, err = orm.NewObserver[n.Member]("upsert").Declare(func() orm.Hooks[n.Member] { return n.Hooks("observer") })
+
+		if err != nil {
+			t.Fatal(err)
+		}
+		set, err := lifecycle.NewObservers(observer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check(db.BindObservers(set))
+		check(db.Start(ctx))
+		t.Cleanup(func() { check(db.Close(context.Background())) })
+
+		f := n.Members
+		// Replay the legacy visibility for the recorded SQL and scripted skips.
+		query := f.Query().WithTrashed()
+		draft := []orm.Assignment[n.Member]{orm.Set(f.Key(), 1), orm.Set(f.Name, " proposed "), orm.Set(f.Note, coremodels.LabelInput{Text: " input "}), orm.Set(f.Body, []byte{1})}
+		policy := orm.OnConflict(orm.ConflictKey(f.Key())).DoUpdate(orm.ConflictIncoming(f.Name), orm.ConflictSet(f.Note, coremodels.LabelInput{Text: " literal "}))
+		got, e := orm.Upsert(ctx, db, query, policy, draft...)
+		check(e)
+		fmt.Fprintln(&capture.output, oracleSnapshot([]any{got.IsSet()}))
+		got, e = orm.Upsert(ctx, db, f.Query(), orm.OnConflictConstraint[n.Member]("hook_members_pkey").DoNothing(), draft...)
+		check(e)
+		fmt.Fprintln(&capture.output, oracleSnapshot([]any{got.IsSet()}))
+		second := append([]orm.Assignment[n.Member]{orm.Set(f.Key(), 2)}, draft[1:]...)
+		items, e := orm.UpsertMany(ctx, db, query, policy, [][]orm.Assignment[n.Member]{draft, second})
+		check(e)
+		fmt.Fprintln(&capture.output, oracleSnapshot([]any{len(items)}))
+		got, e = orm.Upsert(ctx, db, query, policy.DoUpdate(orm.ConflictNull(f.Note)), draft...)
+		check(e)
+		fmt.Fprintln(&capture.output, oracleSnapshot([]any{got.IsSet()}))
+		got, e = orm.Upsert(ctx, db, query, policy.Where(orm.Eq(f.Name, "condition")), draft...)
+		check(e)
+		fmt.Fprintln(&capture.output, oracleSnapshot([]any{got.IsSet()}))
+
+		if len(trace) != 0 {
+			t.Fatal("upsert dispatched callbacks", trace)
+		}
+		transcripts = append(transcripts, capture.output.String())
+	}
+	if !oracleEqual(t, "conflict_golden/1", transcripts[0]) {
+		t.Fatal("frozen legacy comparison differs")
+	}
+}

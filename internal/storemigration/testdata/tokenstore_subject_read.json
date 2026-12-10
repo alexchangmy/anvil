@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_token_subjects\".\"key\", \"anvil_token_subjects\".\"scope\", \"anvil_token_subjects\".\"identity\" FROM \"anvil_token_subjects\" WHERE (\"anvil_token_subjects\".\"key\" = $1) ORDER BY \"anvil_token_subjects\".\"key\" ASC LIMIT $2",
+      "Args": [
+        "subject",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "928b0d04c55fdb7881831959aa49abec2858b3e434b6c7f3534bcf13f42e7659"
+}

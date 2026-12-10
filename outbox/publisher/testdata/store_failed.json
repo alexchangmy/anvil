@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_outbox\".\"id\", \"anvil_outbox\".\"kind\", \"anvil_outbox\".\"destination\", \"anvil_outbox\".\"name\", \"anvil_outbox\".\"version\", \"anvil_outbox\".\"payload\", \"anvil_outbox\".\"origin\", \"anvil_outbox\".\"created_at\", \"anvil_outbox\".\"publish_state\", \"anvil_outbox\".\"publish_attempts\", \"anvil_outbox\".\"publish_after\", \"anvil_outbox\".\"published_at\", \"anvil_outbox\".\"publish_reason\" FROM \"anvil_outbox\" WHERE (\"anvil_outbox\".\"publish_state\" = $1) AND (\"anvil_outbox\".\"kind\" = $2) ORDER BY \"anvil_outbox\".\"created_at\" ASC, \"anvil_outbox\".\"id\" ASC LIMIT $3",
+      "Args": [
+        "failed",
+        "event",
+        2
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0
+}

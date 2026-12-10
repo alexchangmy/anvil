@@ -1,0 +1,292 @@
+package schedule_test
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/alexchangmy/anvil/keyspace"
+	"github.com/alexchangmy/anvil/lease"
+	"github.com/alexchangmy/anvil/lease/memory"
+	"github.com/alexchangmy/anvil/schedule"
+	"github.com/alexchangmy/anvil/testkit"
+)
+
+// cursorBackend adds persisted catch-up cursors to the memory lease backend,
+// standing in for a shared coordination store across scheduler processes.
+type cursorBackend struct {
+	*memory.Backend
+	mu      sync.Mutex
+	cursors map[lease.Key]time.Time
+	// readEntered/readGate, when set, hold every cursor read until readGate closes.
+	readEntered chan struct{}
+	readGate    chan struct{}
+}
+
+func (b *cursorBackend) ScheduleCursor(_ context.Context, key lease.Key) (time.Time, bool, error) {
+	if b.readGate != nil {
+		select {
+		case b.readEntered <- struct{}{}:
+		default:
+		}
+		<-b.readGate
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	at, ok := b.cursors[key]
+	return at, ok, nil
+}
+
+func (b *cursorBackend) AdvanceScheduleCursor(_ context.Context, key lease.Key, at time.Time, _ time.Duration) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if at.After(b.cursors[key]) {
+		b.cursors[key] = at
+	}
+	return nil
+}
+
+func newCursorTestManager(t *testing.T) (*lease.Manager, *cursorBackend) {
+	t.Helper()
+	store, err := memory.New(128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend := &cursorBackend{Backend: store, cursors: make(map[lease.Key]time.Time)}
+	manager, err := lease.NewManager(backend, lease.DefaultConfig(keyspace.Namespace{Application: "schedule", Environment: "test"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = manager.Close(context.Background()); store.Close() })
+	return manager, backend
+}
+
+// A restarted scheduler resumes catch-up after the last handled occurrence
+// instead of replaying occurrences a previous process already completed.
+func TestPersistedCursorPreventsCatchUpReplayAfterRestart(t *testing.T) {
+	manager, _ := newCursorTestManager(t)
+	clock := testkit.NewClock(time.Date(2026, 9, 16, 0, 0, 0, 0, time.UTC))
+	var calls atomic.Int32
+	options := schedule.DefaultOptions()
+	options.CatchUp = schedule.CatchUp{Window: 5 * time.Minute, Max: 10}
+	declaration := every(t, "cursor", func(context.Context, schedule.Invocation) error { calls.Add(1); return nil }, options)
+	run := func() {
+		wake := make(chan struct{}, 1)
+		config := schedule.DefaultConfig("default")
+		config.Clock, config.Wake, config.PollInterval = clock, wake, time.Millisecond
+		registry, err := schedule.NewRegistry(declaration)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scheduler, err := schedule.New(manager, registry, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- scheduler.Run(t.Context()) }()
+		waitFor(t, func() bool { return scheduler.Snapshot().Leader })
+		// The second wake is buffered only after the first was consumed, so the
+		// epoch's initial catch-up tick has completed.
+		wake <- struct{}{}
+		wake <- struct{}{}
+		waitFor(t, func() bool { return scheduler.Snapshot().Active == 0 })
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := scheduler.Stop(ctx); err != nil {
+			t.Fatal(err)
+		}
+		<-done
+	}
+	run()
+	if calls.Load() != 6 {
+		t.Fatal("catch-up did not run the window's occurrences", calls.Load())
+	}
+	run()
+	if calls.Load() != 6 {
+		t.Fatal("restart replayed completed occurrences", calls.Load())
+	}
+}
+
+func TestPersistedCursorResumesAfterLaterHandledOccurrence(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		state  schedule.State
+		reason schedule.Reason
+	}{
+		{name: "later_completion", state: schedule.Succeeded},
+		{name: "overlap_skip", state: schedule.Skipped, reason: schedule.OverlapBusy},
+		{name: "capacity_skip", state: schedule.Skipped, reason: schedule.CapacityReached},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				testCatchUpAfterLaterHandledOccurrence(t, tc.state, tc.reason)
+			})
+		})
+	}
+}
+
+func testCatchUpAfterLaterHandledOccurrence(t *testing.T, state schedule.State, reason schedule.Reason) {
+	manager, backend := newCursorTestManager(t)
+	earlier := time.Date(2026, 9, 16, 0, 0, 0, 0, time.UTC)
+	later := earlier.Add(time.Minute)
+	clock := testkit.NewClock(earlier)
+	wake := make(chan struct{})
+	config := schedule.DefaultConfig("default")
+	config.Clock, config.Wake = clock, wake
+	if reason == schedule.CapacityReached {
+		config.Concurrency = 1
+	}
+	options := schedule.DefaultOptions()
+	options.CatchUp = schedule.CatchUp{Window: 90 * time.Second, Max: 2}
+	options.WithoutOverlap = reason == schedule.OverlapBusy
+	spec, err := schedule.IntervalFrom(time.Minute, earlier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := make(chan struct{}, 1)
+	declaration, err := schedule.Define("cursor", spec, func(ctx context.Context, invocation schedule.Invocation) error {
+		if invocation.IntendedAt.Equal(earlier) {
+			started <- struct{}{}
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		return nil
+	}, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, err := schedule.NewRegistry(declaration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := func() (*schedule.Scheduler, func()) {
+		scheduler, err := schedule.New(manager, registry, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- scheduler.Run(t.Context()) }()
+		stop := sync.OnceFunc(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			if err := scheduler.Stop(ctx); err != nil {
+				t.Error(err)
+				return
+			}
+			if err := <-done; err != nil {
+				t.Error(err)
+			}
+		})
+		t.Cleanup(stop)
+		synctest.Wait()
+		if !scheduler.Snapshot().Leader {
+			t.Fatal("scheduler did not acquire leadership")
+		}
+		return scheduler, stop
+	}
+	advance := func(elapsed time.Duration) {
+		clock.Advance(elapsed)
+		wake <- struct{}{}
+		synctest.Wait()
+	}
+
+	first, stop := start()
+	select {
+	case <-started:
+	default:
+		t.Fatal("earlier callback did not start")
+	}
+	advance(time.Minute)
+	if reason == schedule.CapacityReached {
+		if history := first.Snapshot().History; len(history) != 1 {
+			t.Fatalf("later occurrence did not wait for capacity: %+v", history)
+		}
+		advance(config.CapacityWait)
+	}
+	history := first.Snapshot().History
+	if len(history) != 2 || !history[0].Invocation.IntendedAt.Equal(earlier) || history[0].State != schedule.Running ||
+		!history[1].Invocation.IntendedAt.Equal(later) || history[1].State != state || history[1].Reason != reason {
+		t.Fatalf("want earlier still running and later %s (%s), got %+v", state, reason, history)
+	}
+
+	// Wait has let the cursor write finish while the earlier handler is blocked.
+	backend.mu.Lock()
+	persisted := make([]time.Time, 0, len(backend.cursors))
+	for _, at := range backend.cursors {
+		persisted = append(persisted, at)
+	}
+	backend.mu.Unlock()
+	if len(persisted) != 1 || !persisted[0].Equal(later) {
+		t.Fatalf("persisted cursor = %v, want %s before stopping", persisted, later)
+	}
+
+	stop()
+	if record := first.Snapshot().History[0]; record.State != schedule.Cancelled || record.Reason != schedule.Stopped {
+		t.Fatalf("earlier callback did not exit due to shutdown: %+v", record)
+	}
+	clock.Advance(time.Second)
+	if clock.Now().Sub(earlier) >= options.CatchUp.Window {
+		t.Fatal("restart must keep the earlier occurrence inside the catch-up window")
+	}
+	restarted, _ := start()
+	snapshot := restarted.Snapshot()
+	if len(snapshot.History) != 0 || !snapshot.Schedules[0].Next.Equal(later.Add(time.Minute)) {
+		t.Fatalf("restart did not resume strictly after %s: next = %s, history = %+v", later, snapshot.Schedules[0].Next, snapshot.History)
+	}
+}
+
+// Guide (docs/guides/scheduler.md:107): "admission stops while running tasks keep
+// leadership". A drain requested while a new leader is still reading its catch-up
+// cursor must not let that epoch admit a due occurrence afterwards.
+func TestDrainDuringCatchUpCursorReadAdmitsNoWork(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		manager, backend := newCursorTestManager(t)
+		backend.readEntered, backend.readGate = make(chan struct{}, 1), make(chan struct{})
+		clock := testkit.NewClock(time.Date(2026, 9, 16, 0, 0, 0, 0, time.UTC))
+		config := schedule.DefaultConfig("default")
+		config.Clock, config.Wake = clock, make(chan struct{})
+		var calls atomic.Int32
+		options := schedule.DefaultOptions()
+		options.CatchUp = schedule.CatchUp{Window: 90 * time.Second, Max: 2}
+		declaration := every(t, "drain.cursor", func(context.Context, schedule.Invocation) error { calls.Add(1); return nil }, options)
+		registry, err := schedule.NewRegistry(declaration)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scheduler, err := schedule.New(manager, registry, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- scheduler.Run(t.Context()) }()
+		synctest.Wait()
+		select {
+		case <-backend.readEntered:
+		default:
+			t.Fatal("epoch never reached the cursor read")
+		}
+		cancelled, cancel := context.WithCancel(context.Background())
+		cancel()
+		if err := scheduler.Drain(cancelled); !errors.Is(err, context.Canceled) {
+			t.Fatalf("drain with a cancelled wait context returned %v", err)
+		}
+		close(backend.readGate)
+		synctest.Wait()
+		select {
+		case <-scheduler.Done():
+		default:
+			t.Fatal("scheduler did not finish draining")
+		}
+		<-done
+		if n := calls.Load(); n != 0 {
+			t.Fatalf("handler ran %d time(s) after drain began", n)
+		}
+		if history := scheduler.Snapshot().History; len(history) != 0 {
+			t.Fatalf("drained scheduler admitted work: %+v", history)
+		}
+	})
+}

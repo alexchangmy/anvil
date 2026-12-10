@@ -1,0 +1,12 @@
+# Anvil owned backup
+[Unit]
+Description=Anvil @TASK@ backup timer (@IDENTITY@)
+
+[Timer]
+Unit=anvil-backup-@TASK@-@IDENTITY@.service
+OnCalendar=@CALENDAR@
+Persistent=true
+RandomizedDelaySec=@JITTER_SECONDS@
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,24 @@
+{
+  "Statements": [
+    {
+      "SQL": "SAVEPOINT anvil_sp_1",
+      "Args": []
+    },
+    {
+      "SQL": "UPDATE \"anvil_settings\" SET \"kind\" = $1, \"updated_at\" = $2 WHERE (\"anvil_settings\".\"name\" = $3) RETURNING \"anvil_settings\".\"name\", \"anvil_settings\".\"version\", \"anvil_settings\".\"value\", \"anvil_settings\".\"kind\", \"anvil_settings\".\"parameters\", \"anvil_settings\".\"group_name\", \"anvil_settings\".\"label\", \"anvil_settings\".\"description\", \"anvil_settings\".\"sort_order\", \"anvil_settings\".\"is_public\", \"anvil_settings\".\"presentation_declared\", \"anvil_settings\".\"created_at\", \"anvil_settings\".\"updated_at\"",
+      "Args": [
+        "updated",
+        "2026-10-24T00:00:00Z",
+        "stored"
+      ]
+    },
+    {
+      "SQL": "RELEASE SAVEPOINT anvil_sp_1",
+      "Args": []
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "0a94abb35058dcf63d90e5bbba65b72551fc7d1fbb16d74c68c2a2d241065efe"
+}

@@ -1,0 +1,75 @@
+package guideadapters_test
+
+import (
+	"context"
+	"fmt"
+
+	"anvil.test/goway/models"
+	"github.com/alexchangmy/anvil/auth"
+	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/model"
+	"github.com/alexchangmy/anvil/testkit/factory"
+	"github.com/alexchangmy/anvil/value"
+)
+
+// doc-example:begin model-references-user-identity
+var UserIdentity = orm.IdentityOf(models.Users.Table, models.Users.Key())
+
+func restoreUser(user models.User) (model.Reference[models.User, model.ID[models.User]], error) {
+	reference := UserIdentity.ReferenceOf(user)
+	identity, err := reference.Identity()
+	if err != nil {
+		return model.Reference[models.User, model.ID[models.User]]{}, err
+	}
+	return UserIdentity.Parse(identity)
+}
+
+// doc-example:end model-references-user-identity
+
+// doc-example:begin authentication-account
+type Account struct {
+	ID      int64
+	Enabled bool
+}
+
+type AccountTable struct {
+	orm.Table[Account, int64]
+	Enabled orm.Column[Account, bool]
+}
+
+var Accounts = orm.Define("guide_accounts", func(b orm.Builder[Account], m *Account) AccountTable {
+	return AccountTable{orm.TableOf(b, &m.ID), orm.ColumnOf(b, &m.Enabled)}
+})
+var AccountIdentity = orm.IdentityOf(Accounts.Table, Accounts.Key())
+
+func (a Account) AnvilIdentity() (model.Identity, error) {
+	return AccountIdentity.ReferenceOf(a).Identity()
+}
+
+func accountProvider(db database.Executor) auth.Provider[Account, int64] {
+	return auth.DefineProvider("accounts", AccountIdentity.Reference(0),
+		func(ctx context.Context, id int64) (value.Optional[Account], error) {
+			return orm.Find(ctx, db, Accounts.Table, id)
+		},
+		func(_ context.Context, account Account) (bool, error) {
+			return account.Enabled, nil
+		},
+	)
+}
+
+// doc-example:end authentication-account
+
+// doc-example:begin developer-tooling-and-testing-users-factory
+func usersFactory() (*factory.Factory[models.User, []orm.Assignment[models.User]], error) {
+	return factory.Define(models.Users.Table, func(_ context.Context, n factory.Sequence) ([]orm.Assignment[models.User], error) {
+		return []orm.Assignment[models.User]{
+			orm.Set(models.Users.Email, fmt.Sprintf("reader-%d@example.test", n)),
+			orm.Set(models.Users.Age, 18),
+			orm.Set(models.Users.Status, models.StatusActive),
+			orm.Set(models.Users.Level, models.LevelBasic),
+		}, nil
+	})
+}
+
+// doc-example:end developer-tooling-and-testing-users-factory

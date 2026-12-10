@@ -1,0 +1,136 @@
+package orm
+
+import (
+	"github.com/alexchangmy/anvil/database/relation"
+	"github.com/alexchangmy/anvil/internal/querycore"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/internal/sqlowner"
+	"reflect"
+	"unsafe"
+)
+
+// Through identifies a typed pivot slot. Example: Groups orm.Through[User,Group,Membership].
+type Through[M, N, P any] struct {
+	_    [0]*M
+	_    [0]*N
+	_    [0]*P
+	core *slotCore
+}
+
+// ThroughOf binds a pivot slot during Define. Example: orm.ThroughOf(b,&u.Groups).
+func ThroughOf[M, N, P any](b Builder[M], ptr *relation.Through[N, P]) Through[M, N, P] {
+	core := bindSlot(b.state, unsafe.Pointer(ptr), reflect.TypeFor[relation.Through[N, P]](), reflect.TypeFor[N]())
+	core.pivot = reflect.TypeFor[P]()
+	return Through[M, N, P]{core: core}
+}
+
+// ThroughRelation retains source, target and pivot owners in a thin immutable plan.
+// Example: UserRelations.Groups.WherePivot(orm.Eq(Memberships.Role, "admin")).
+type ThroughRelation[M, N, P any] struct {
+	_    [0]*M
+	_    [0]*N
+	_    [0]*P
+	plan *relationPlan
+}
+
+func (r ThroughRelation[M, N, P]) relationPlan(*M) *relationPlan { return r.plan }
+func (r ThroughRelation[M, N, P]) relationTarget(*N)             {}
+func (r ThroughRelation[M, N, P]) ormError() error               { return validateRelation(r.plan, nil) }
+
+// ManyToManyOf unifies both key pairs and binds a concrete pivot slot.
+// Example: orm.ManyToManyOf(Users.Groups, orm.JoinKeys(Users.ID, Memberships.UserID), orm.JoinKeys(Memberships.GroupID, Groups.ID)).
+func ManyToManyOf[M, N, P any, A, B comparable](slot Through[M, N, P], parentToPivot KeyLink[M, P, A], pivotToTarget KeyLink[P, N, B]) ThroughRelation[M, N, P] {
+	a, pa, pb, b := parentToPivot.local, parentToPivot.foreign, pivotToTarget.local, pivotToTarget.foreign
+	paCore, pbCore := columnCoreOf(pa), columnCoreOf(pb)
+	p := newRelationCore(slot.core, columnCoreOf(a), columnCoreOf(b), reflect.TypeFor[M](), reflect.TypeFor[N]())
+	if paCore == nil || pbCore == nil || paCore.owner == nil || paCore.owner != pbCore.owner {
+		p.err = safeerror.Join("operation failed", p.err, invalid("pivot keys must belong to one bound model"))
+	} else {
+		if slot.core == nil || slot.core.pivot != reflect.TypeFor[P]() || paCore.owner.typ != reflect.TypeFor[P]() {
+			p.err = safeerror.Join("operation failed", p.err, invalid("pivot slot/model mismatch"))
+		}
+		p.join = &relationJoin{pivot: newQuery(paCore.owner), first: querycore.FieldRef{Table: paCore.owner.model.Table, Column: paCore.metadata.Name}, second: querycore.FieldRef{Table: pbCore.owner.model.Table, Column: pbCore.metadata.Name}}
+		p.err = safeerror.Join("operation failed", p.err, declarationCoreError(paCore.owner))
+	}
+	if p.err == nil {
+		p.loaded = func(base unsafe.Pointer) bool {
+			return (*relation.Through[N, P])(unsafe.Add(base, slot.core.offset)).IsLoaded()
+		}
+		p.load = throughLoader[M, N, P](a, pa, pb, b, func(parent *M, links []relation.Link[N, P]) {
+			*(*relation.Through[N, P])(unsafe.Add(unsafe.Pointer(parent), slot.core.offset)) = relation.AnvilLinked(sqlowner.Collections(), links)
+		})
+	}
+	return ThroughRelation[M, N, P]{plan: p}
+}
+
+// Where derives an immutable joined descriptor for its typed side. Example: links.Where(orm.Eq(Groups.Name, "maintainers")).
+func (r ThroughRelation[M, N, P]) Where(ps ...Predicate[N]) ThroughRelation[M, N, P] {
+	r.plan = relationWhere(r.plan, ps)
+	return r
+}
+
+// OrderBy derives an immutable joined descriptor for its typed side. Example: links.OrderBy(orm.Asc(Groups.Name)).
+func (r ThroughRelation[M, N, P]) OrderBy(orders ...Order[N]) ThroughRelation[M, N, P] {
+	r.plan = relationThroughOrder(r.plan, orders, false)
+	return r
+}
+
+// With derives an immutable joined descriptor for its typed side. Example: links.With(GroupRelations.Owner).
+func (r ThroughRelation[M, N, P]) With(children ...Relation[N]) ThroughRelation[M, N, P] {
+	r.plan = relationWith(r.plan, children)
+	return r
+}
+
+// WherePivot derives an immutable joined descriptor for its typed side. Example: links.WherePivot(orm.Eq(Memberships.Role, "admin")).
+func (r ThroughRelation[M, N, P]) WherePivot(ps ...Predicate[P]) ThroughRelation[M, N, P] {
+	r.plan = relationPivotWhere(r.plan, ps)
+	return r
+}
+
+// OrderByPivot derives an immutable joined descriptor for its typed side. Example: links.OrderByPivot(orm.Asc(Memberships.ID)).
+func (r ThroughRelation[M, N, P]) OrderByPivot(orders ...Order[P]) ThroughRelation[M, N, P] {
+	r.plan = relationThroughOrder(r.plan, orders, true)
+	return r
+}
+
+// WithPivot derives an immutable joined descriptor for its typed side. Example: links.WithPivot(MembershipRelations.Inviter).
+func (r ThroughRelation[M, N, P]) WithPivot(children ...Relation[P]) ThroughRelation[M, N, P] {
+	r.plan = relationPivotWith(r.plan, children)
+	return r
+}
+
+// WithTrashed sets visibility for this side only. Example: links.WithTrashed().
+func (r ThroughRelation[M, N, P]) WithTrashed() ThroughRelation[M, N, P] {
+	r.plan = relationVisibility(r.plan, querycore.AllRecords, false)
+	return r
+}
+
+// OnlyTrashed sets visibility for this side only. Example: links.OnlyTrashed().
+func (r ThroughRelation[M, N, P]) OnlyTrashed() ThroughRelation[M, N, P] {
+	r.plan = relationVisibility(r.plan, querycore.TrashedRecords, false)
+	return r
+}
+
+// WithoutTrashed sets visibility for this side only. Example: links.WithoutTrashed().
+func (r ThroughRelation[M, N, P]) WithoutTrashed() ThroughRelation[M, N, P] {
+	r.plan = relationVisibility(r.plan, querycore.ActiveRecords, false)
+	return r
+}
+
+// WithTrashedPivot sets visibility for this side only. Example: links.WithTrashedPivot().
+func (r ThroughRelation[M, N, P]) WithTrashedPivot() ThroughRelation[M, N, P] {
+	r.plan = relationVisibility(r.plan, querycore.AllRecords, true)
+	return r
+}
+
+// OnlyTrashedPivot sets visibility for this side only. Example: links.OnlyTrashedPivot().
+func (r ThroughRelation[M, N, P]) OnlyTrashedPivot() ThroughRelation[M, N, P] {
+	r.plan = relationVisibility(r.plan, querycore.TrashedRecords, true)
+	return r
+}
+
+// WithoutTrashedPivot sets visibility for this side only. Example: links.WithoutTrashedPivot().
+func (r ThroughRelation[M, N, P]) WithoutTrashedPivot() ThroughRelation[M, N, P] {
+	r.plan = relationVisibility(r.plan, querycore.ActiveRecords, true)
+	return r
+}

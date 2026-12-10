@@ -1,0 +1,119 @@
+package httpstreams
+
+import (
+	"context"
+	"io"
+	stdhttp "net/http"
+	"time"
+
+	"anvil.test/consumer/models"
+
+	anvilhttp "github.com/alexchangmy/anvil/http"
+	"github.com/alexchangmy/anvil/model"
+)
+
+// doc-example:begin report-stream-contracts
+// UserPath selects the user whose report is exported.
+//
+//anvil:path pattern=/users/{user}
+type UserPath struct{ User model.ID[models.User] }
+
+// ExportRequest carries the decoded user identity to the stream handler.
+type ExportRequest = anvilhttp.Input[UserPath, anvilhttp.NoQuery, anvilhttp.NoBody]
+
+// ReportSource authorizes access before returning a context-aware reader.
+type ReportSource interface {
+	Open(context.Context, model.ID[models.User]) (io.ReadCloser, error)
+}
+
+// doc-example:end report-stream-contracts
+
+func registerReportExport(reports ReportSource) anvilhttp.RouteRegistration {
+	// doc-example:begin http-streams-1
+	route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{
+		ID: "reports.export", Method: anvilhttp.GET, Access: anvilhttp.Public,
+	}, UserPathDescriptor())
+	endpoint := anvilhttp.DefineEndpoint(
+		route,
+		anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(),
+		anvilhttp.StreamResponse("text/csv; charset=utf-8"),
+	)
+	registration := endpoint.Handle(func(ctx context.Context, input ExportRequest) (anvilhttp.Stream, error) {
+		return anvilhttp.StreamFrom(func(ctx context.Context) (anvilhttp.StreamContent, error) {
+			body, err := reports.Open(ctx, input.Path.User)
+			return anvilhttp.StreamContent{
+				Body: body, Name: "report.csv", MediaType: "text/csv; charset=utf-8",
+			}, err
+		}), nil
+	})
+	// doc-example:end http-streams-1
+	return registration
+}
+
+// doc-example:begin order-event-contracts
+// OrderEvent carries one order transition to a subscriber.
+//
+//anvil:dto
+type OrderEvent struct {
+	Number string `json:"number"`
+	State  string `json:"state"`
+}
+type orderUpdate struct {
+	Cursor string
+	Event  OrderEvent
+}
+type orderWatcher interface {
+	// Watch closes its channel when ctx ends.
+	Watch(context.Context, string) <-chan orderUpdate
+}
+
+// doc-example:end order-event-contracts
+
+func registerRawEvents(orders orderWatcher) anvilhttp.RouteRegistration {
+	// doc-example:begin http-streams-2
+	route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{
+		ID: "orders.events", Method: anvilhttp.GET, Access: anvilhttp.Public,
+	}, anvilhttp.StaticPath("/orders/events"))
+	route = anvilhttp.ConfigureRoute(route, anvilhttp.Timeout(time.Hour))
+
+	registration := anvilhttp.HandleRaw(route, func(w stdhttp.ResponseWriter, r *stdhttp.Request, _ anvilhttp.NoPath) {
+		err := anvilhttp.ServeEvents(w, r, OrderEventJSON(), anvilhttp.DefaultEventStreamConfig(),
+			func(ctx context.Context, sink *anvilhttp.EventSink[OrderEvent]) error {
+				for update := range orders.Watch(ctx, r.Header.Get("Last-Event-ID")) {
+					if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Name: "order", Data: update.Event}); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+		if err != nil {
+			// If the stream has started, the response is already committed.
+			return
+		}
+	})
+	// doc-example:end http-streams-2
+	return registration
+}
+
+func registerOrderEvents(orders orderWatcher) anvilhttp.RouteRegistration {
+	// doc-example:begin http-streams-3
+	route := anvilhttp.DefineRoute(anvilhttp.RouteSpec{ID: "orders.events", Method: anvilhttp.GET, Access: anvilhttp.Public}, anvilhttp.StaticPath("/orders/events"))
+
+	orderEvents := anvilhttp.DefineEndpoint(route, anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(),
+		anvilhttp.EventStreamResponse(OrderEventJSON()))
+	orderEvents = anvilhttp.ConfigureEndpoint(orderEvents, anvilhttp.Timeout(time.Hour))
+
+	registration := orderEvents.Handle(func(ctx context.Context, in anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, anvilhttp.NoBody]) (anvilhttp.Events[OrderEvent], error) {
+		return anvilhttp.EventsFrom(func(ctx context.Context, sink *anvilhttp.EventSink[OrderEvent]) error {
+			after, _ := anvilhttp.LastEventID(ctx) // Set when the client resumes.
+			for update := range orders.Watch(ctx, after) {
+				if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Data: update.Event}); err != nil {
+					return err
+				}
+			}
+			return nil
+		}), nil
+	})
+	// doc-example:end http-streams-3
+	return registration
+}

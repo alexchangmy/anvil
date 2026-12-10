@@ -1,0 +1,25 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT COUNT(*) FROM (SELECT 1 FROM \"anvil_outbox\" WHERE (\"anvil_outbox\".\"publish_state\" = $1)) AS \"anvil_count\"",
+      "Args": [
+        "pending"
+      ]
+    },
+    {
+      "SQL": "SELECT COUNT(*) FROM (SELECT 1 FROM \"anvil_outbox\" WHERE (\"anvil_outbox\".\"publish_state\" = $1)) AS \"anvil_count\"",
+      "Args": [
+        "published"
+      ]
+    },
+    {
+      "SQL": "SELECT COUNT(*) FROM (SELECT 1 FROM \"anvil_outbox\" WHERE (\"anvil_outbox\".\"publish_state\" = $1)) AS \"anvil_count\"",
+      "Args": [
+        "failed"
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0
+}

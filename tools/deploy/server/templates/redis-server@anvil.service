@@ -1,0 +1,27 @@
+# Anvil-owned Redis: @OWNERSHIP_TOKEN@
+[Unit]
+Description=Anvil shared Redis (TLS only)
+After=network.target
+
+[Service]
+# Notify readiness only after the dataset loads, so restarts and After= ordering wait for it.
+Type=notify
+User=anvil-redis
+Group=anvil-redis
+ExecStart=/usr/bin/redis-server /etc/anvil/redis/redis.conf
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=90
+TimeoutStopSec=90
+KillSignal=SIGTERM
+LimitNOFILE=4096
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/anvil/redis
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

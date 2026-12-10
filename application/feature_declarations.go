@@ -1,0 +1,142 @@
+package application
+
+import (
+	"github.com/alexchangmy/anvil/attachments"
+	"github.com/alexchangmy/anvil/datatable"
+	"github.com/alexchangmy/anvil/extensions"
+	"github.com/alexchangmy/anvil/extensions/slots"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/foundation"
+	"github.com/alexchangmy/anvil/health"
+	"github.com/alexchangmy/anvil/i18n"
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/metadata"
+	"github.com/alexchangmy/anvil/notifications"
+	"github.com/alexchangmy/anvil/outbox/publisher"
+	"github.com/alexchangmy/anvil/settings"
+	"github.com/alexchangmy/anvil/translations"
+)
+
+// FeatureDeclarations retains the framework's typed registration envelopes.
+// This is an assembly boundary, never a dynamic runtime model/service container.
+type FeatureDeclarations struct {
+	Owners []extensions.Declaration
+	// Settings registers application settings with the settings manager. Enabling extensions is required.
+	Settings     []settings.Registration
+	Metadata     []metadata.Registration
+	Translations []translations.Registration
+	// Attachments registers attachment declarations with the attachment manager. Enabling attachments is
+	// required.
+	Attachments   []attachments.Registration
+	Notifications []notifications.Registration
+	// Reports registers datatable reports with the report manager. Enabling reports is required.
+	Reports []datatable.Registration
+	// Messages adds message definitions to the locale catalog. Enabling locales is required.
+	Messages []i18n.MessageDefinition
+	// Catalog supplies locale message templates by locale and message key. Declaring the same key for the
+	// same locale in two Features constructors is refused when the declarations are merged. Enabling locales is required.
+	Catalog   map[i18n.LocaleID]map[i18n.MessageKey]i18n.Template
+	Outbox    []publisher.Route
+	Readiness []health.Probe
+	// Pruning joins application stores to the maintenance schedule
+	// (features.maintenance); it is ignored while that schedule is disabled.
+	Pruning []Pruning
+}
+
+// Features constructs feature declarations from application services.
+type Features func(Services) (FeatureDeclarations, error)
+
+// Models registers handwritten model extension declarations, constructed with
+// slots.DeclareORM. Each registers its owner, its translated,
+// attachment and metadata slots, and a hard-delete cleanup observer on every
+// configured database connection: on the extension store's it cleans inside the
+// deletion transaction, on another after the deletion commits, or through the
+// features.extension_cleanup job.
+func (b *Builder) Models(declarations ...slots.Declaration) *Builder {
+	b.mutate(func() {
+		for _, declaration := range declarations {
+			if err := declaration.Validate(); err != nil {
+				b.state.err = err
+				return
+			}
+		}
+		b.state.models = append(b.state.models, declarations...)
+	})
+	return b
+}
+
+// Features adds a feature constructor, recording an invalid fault if it is nil.
+func (b *Builder) Features(construct Features) *Builder {
+	b.mutate(func() {
+		if construct == nil {
+			b.state.err = safeerror.NewFault(fault.Invalid, "nil feature declarations")
+			return
+		}
+		b.state.features = append(b.state.features, construct)
+	})
+	return b
+}
+
+const FeatureDeclarationsProvider foundation.ProviderID = "anvil.application.feature-declarations"
+
+var featureDeclarationsKey = foundation.NewKey[FeatureDeclarations](string(FeatureDeclarationsProvider))
+
+func mergeFeatures(r foundation.Resolver, s FeatureSettings, constructors []Features, models []slots.Declaration) (FeatureDeclarations, error) {
+	var result FeatureDeclarations
+	for _, declaration := range models {
+		parts := declaration.Parts()
+		result.Owners = append(result.Owners, declaration.Owner())
+		result.Metadata = append(result.Metadata, parts.Metadata...)
+		result.Translations = append(result.Translations, parts.Translations...)
+		result.Attachments = append(result.Attachments, parts.Attachments...)
+	}
+	services, err := FromResolver(r)
+	if err != nil {
+		return result, err
+	}
+	for _, construct := range constructors {
+		d, err := construct(services)
+		if err != nil {
+			return result, err
+		}
+		result.Owners = append(result.Owners, d.Owners...)
+		result.Settings = append(result.Settings, d.Settings...)
+		result.Metadata = append(result.Metadata, d.Metadata...)
+		result.Translations = append(result.Translations, d.Translations...)
+		result.Attachments = append(result.Attachments, d.Attachments...)
+		result.Notifications = append(result.Notifications, d.Notifications...)
+		result.Reports = append(result.Reports, d.Reports...)
+		result.Messages = append(result.Messages, d.Messages...)
+		result.Outbox = append(result.Outbox, d.Outbox...)
+		result.Readiness = append(result.Readiness, d.Readiness...)
+		result.Pruning = append(result.Pruning, d.Pruning...)
+		if result.Catalog == nil {
+			result.Catalog = make(map[i18n.LocaleID]map[i18n.MessageKey]i18n.Template)
+		}
+		for locale, messages := range d.Catalog {
+			if result.Catalog[locale] == nil {
+				result.Catalog[locale] = make(map[i18n.MessageKey]i18n.Template)
+			}
+			for key, template := range messages {
+				if _, exists := result.Catalog[locale][key]; exists {
+					return result, safeerror.NewFault(fault.Duplicate, "locale message was declared twice")
+				}
+				result.Catalog[locale][key] = template
+			}
+		}
+	}
+	for _, condition := range []bool{
+		!s.Extensions.Enabled && (len(result.Owners)+len(result.Settings)+len(result.Metadata)+len(result.Translations) > 0),
+		!s.Locales.Enabled && (len(result.Messages)+len(result.Catalog)+len(result.Translations) > 0),
+		!s.Attachments.Enabled && len(result.Attachments) > 0,
+		!s.Notifications.Enabled && len(result.Notifications) > 0,
+		!s.Reports.Enabled && len(result.Reports) > 0,
+		!s.Outbox.Enabled && len(result.Outbox) > 0,
+		!s.Health.Enabled && len(result.Readiness) > 0,
+	} {
+		if condition {
+			return result, safeerror.NewFault(fault.Invalid, "feature declarations require the corresponding feature to be enabled")
+		}
+	}
+	return result, nil
+}

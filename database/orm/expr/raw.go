@@ -1,0 +1,28 @@
+package expr
+
+import (
+	"github.com/alexchangmy/anvil/internal/safeerror"
+	"reflect"
+
+	"github.com/alexchangmy/anvil/database/codec"
+	"github.com/alexchangmy/anvil/internal/ormcore"
+	"github.com/alexchangmy/anvil/internal/querycore"
+)
+
+// Raw declares a selected-phase SQL fragment with a built-in result codec.
+// Use ? for bound arguments and ?? for a literal question mark. The caller owns
+// SQL semantics and result type; scopes and transactions belong to the query.
+//
+// Example: expr.Raw[User, string](sql, args...)
+func Raw[S, V any](sql string, args ...any) Selected[S, V] {
+	return RawWithCodec[S](ormcore.ResultCodec[V](), sql, args...)
+}
+
+// RawWithCodec supplies an explicit result codec, including custom/nullable types.
+//
+// Example: expr.RawWithCodec[User](c, sql, args...)
+func RawWithCodec[S, V any](c codec.Codec[V], sql string, args ...any) Selected[S, V] {
+	node := querycore.NewRawFragment(sql, args)
+	column := columnCodec(c)
+	return Selected[S, V]{data: rowData[V]{column: column, core: ormcore.Expression{Node: node, ReferenceFree: true, Refs: []ormcore.Reference{{Scope: reflect.TypeFor[S]()}}, Err: safeerror.Join("operation failed", node.Validate(), column.Err)}}}
+}

@@ -1,0 +1,381 @@
+# Deployment operator contract
+
+Anvil owns the Python deployment tooling under `tools/deploy`. Applications
+own their identity, profiles, topology, and nonsecret application configuration.
+The bundle implements layout v2, dedicated shared services, role lifecycle,
+Cloudflare certificates, and off-host recovery. Container acceptance is a
+release requirement; unit tests do not establish live package or provider behavior.
+
+This guide covers a standard instance: topology schema 1 and an ordinary
+application. An instance with custom services or declared host capabilities
+(topology schema 2 and profile schema 3, which the tools register as a feature
+instance) follows the [host capabilities guide](host-capabilities.md) for its
+maintenance, rollback, configuration, backup and recovery operations, and for the
+operations a feature instance refuses. Bootstrap, tools upgrades, SSH, credentials,
+project identity and certificates in the files listed below apply to both.
+
+<a id="agent-entry"></a>
+## Agent entry
+
+- [Declare host capabilities](host-capabilities-declarations.md#recipe-declarations)
+- [Invoke pinned deployment tools](#recipe-deploy)
+- [Probe release storage](deployment-storage.md#recipe-storage-probe)
+- [Upgrade the host tools after a new framework pin](deployment-releases.md#recipe-upgrade-tools)
+- [Prepare readiness](production-operations.md#recipe-startup-readiness)
+
+## Task files
+
+Read the row for your task and the file it names. Each file works alone and links the others where it depends on them. Files marked "contributor" are for framework work, not for applications.
+
+| Task | Where | Reader |
+| --- | --- | --- |
+| Deploy, restart, stop, read status, logs, migration status, maintenance mode, server shell, host report | this file (Invocation, Host report) | operator |
+| Declare project identity, environment profile and topology schema 1; validate offline in CI | [deployment-declarations.md](deployment-declarations.md) | application agent, operator |
+| Roll back, change configuration, rotate encryption keys, upgrade the tool bundle | [deployment-releases.md](deployment-releases.md) | operator |
+| Register the storage probe; declare R2 attachment disks | [deployment-storage.md](deployment-storage.md) | application agent, operator |
+| Supply bootstrap secrets; replace backup keys, age recipients or the DNS token | [deployment-credentials.md](deployment-credentials.md) | operator |
+| Host layout, PostgreSQL, Redis, foreign services, capacity, Cloudflare and certificates | [deployment-host-services.md](deployment-host-services.md) | operator |
+| Backups, restore drills, point-in-time recovery | [deployment-backups.md](deployment-backups.md) | operator |
+| Recover onto a replacement host | [deployment-recovery.md](deployment-recovery.md) | operator |
+| Large-upload ingress and upload volumes | [deployment-uploads.md](deployment-uploads.md) | application agent, operator |
+| Custom services, host capabilities, numbered copies | [host-capabilities.md](host-capabilities.md) | application agent, operator |
+| Container and VM acceptance, bundle interfaces | [deployment-acceptance.md](deployment-acceptance.md) | contributor |
+
+<a id="recipe-deploy"></a>
+## Invocation
+
+`go tool anvil deploy` runs the Python tool from the application's pinned
+Anvil module and refuses a known tool/framework version mismatch. It passes
+`--dir`, which defaults to the current directory, to the Python tool as the
+application directory. An application Makefile can contain these thin targets:
+
+```makefile
+.PHONY: bootstrap deploy release
+bootstrap deploy release:
+	@GOWORK=off go tool anvil deploy --dir "$(CURDIR)" "$@"
+```
+
+The operator's machine needs Python 3.11 or later. Deployment rules stay in the
+Python tool. The application directory must contain `go.mod`. Framework tools
+remain in the selected module, and local state remains in the application directory.
+
+| Command or action | Purpose |
+| --- | --- |
+| `make bootstrap` | Select or create an environment, then inspect or plan preparation |
+| `ACTION=inspect make bootstrap` | Inspect public identity and host state |
+| `ACTION=recover make bootstrap` | Recover an existing instance onto an empty replacement server |
+| `make release` | Build a local release archive |
+| `ENVIRONMENT=production ACTION=status make deploy` | Read the selected instance status |
+| `ACTION=down make deploy` | Put the selected instance into maintenance mode |
+| `ACTION=up make deploy` | Leave maintenance mode and verify readiness |
+| `ACTION=shell make deploy` | Open an interactive server shell in the current release |
+| `ACTION=logs ROLE=http LINES=500 make deploy` | Read the selected role's recent journal entries |
+| `ACTION=logs ROLE=worker FOLLOW=yes make deploy` | Stream the selected role's journal until Ctrl-C |
+| `ACTION=migrate-status make deploy` | Read migration status or a bounded failure diagnosis for the selected instance |
+| `ACTION=deploy make deploy` | Select or build a release, then request activation |
+| `ACTION=config make deploy` | Submit up to 16 related configuration values together |
+| `ACTION=report make deploy` | Read the public host report without sudo |
+| `ACTION=sync make deploy` | Show the local profile and topology diff against the registry |
+| `ACTION=capacity make deploy` | Review and apply RAM-based PostgreSQL and Redis sizing |
+| `ACTION=tools-plan make deploy` | Stage the selected framework bundle and inspect an upgrade plan |
+| `ACTION=tools-apply make deploy` | Apply the reviewed tool plan with `PLAN_TOKEN` and `OPERATION` |
+| `ACTION=upgrade-resume make deploy` | Resume that same tool operation after interruption |
+| `ACTION=backup-configure make deploy` | Reconcile the persisted backup binding and schedules |
+| `ACTION=backup-run BACKUP_KIND=full make deploy` | Complete a database and encrypted key/config backup |
+| `ACTION=restore-drill BACKUP_ID=<UUID> make deploy` | Restore an isolated PostgreSQL recovery target |
+
+`ENVIRONMENT` selects an existing profile. `RELEASE` selects an exact retained
+release version, or `build`. Interactive operations request confirmation after
+showing their plan. `CONFIRM=yes` supplies that confirmation in automation.
+Tool upgrades require the reviewed `PLAN_TOKEN` and a stable UUIDv4 in `OPERATION`.
+An interrupted `make bootstrap` has already registered its tool bundle on the host.
+To resume it with a newer Anvil pin, run `tools-plan` and `tools-apply` first.
+Otherwise the bootstrap plan stops with `host_upgrade_required`.
+
+Put a deployed instance into maintenance mode and resume it with:
+
+```sh
+ENVIRONMENT=production ACTION=down CONFIRM=yes make deploy
+ENVIRONMENT=production ACTION=up CONFIRM=yes make deploy
+```
+
+Both actions show status and require confirmation. Register
+`application.MaintenanceCommands()` in the active application's CLI registry
+and configure a shared non-null `maintenance.store`.
+The commands publish to that store, so other applications sharing the same
+maintenance namespace also pause or resume. The tools read the live shared
+record through `maintenance:status`, including changes made directly with artisan.
+A release without `maintenance:status` is treated as serving.
+
+`down` accepts these optional environment variables; `up` rejects all of them
+when set, including empty values:
+
+| Parameter | Meaning |
+| --- | --- |
+| `MESSAGE` | Public UTF-8 message, at most 512 bytes, without control characters |
+| `RETRY` | Whole Retry-After seconds from 0 through 86400 |
+| `ALLOW` | Comma-separated IP addresses or CIDRs, at most 64 entries |
+| `EXCEPT` | Comma-separated `[METHOD ]/path[/*]` rules, at most 64 entries; methods are uppercase |
+| `BYPASS=yes` | Generate a bypass secret; other non-empty values are rejected |
+
+For example:
+
+```sh
+ENVIRONMENT=production ACTION=down MESSAGE="Upgrading, back soon" RETRY=60 \
+  ALLOW="203.0.113.0/24" EXCEPT="POST /hooks/*" BYPASS=yes CONFIRM=yes make deploy
+```
+
+`BYPASS=yes` prints `bypass_path` once, in the JSON response to this action.
+Keep that path private: visiting it grants the maintenance bypass cookie. The
+path is never saved in server state, operation receipts, local `.deploy` files,
+logs, journals, or error messages. It cannot be retrieved from `status` or `report`.
+
+While the live probe reports maintenance, deploy, restart, configuration restarts,
+reconciliation and rollback verify `/health/live` instead of `/health/ready`.
+They still verify listener PID, executable identity, stability and background
+roles. Readiness remains false while paused because it describes admission of new
+work. `up` clears the shared pause and verifies normal readiness; a readiness
+failure reports `readiness_failed` and leaves maintenance off without rolling back.
+Inspect `ACTION=logs ROLE=http` in that case.
+
+`status` and root `report` show the live `maintenance: {"down":true,"since":"<UTC timestamp>"}`
+or `maintenance: {"down":false}`. The `since` field is absent when the store has no
+timestamp. An unsupported status command produces `maintenance: null`.
+A root report labels HTTP readiness as `maintenance` while the probe reports down,
+without treating the expected not-ready response as a problem. Other service
+failures remain problems. Non-root reports leave `maintenance` null and do not
+probe. When readiness is false, they add `maintenance_probe_unavailable` with an
+instruction to run the report as root to distinguish maintenance from an outage.
+
+`ACTION=restart` and `ACTION=stop` accept `ROLE=http`, `ROLE=worker`, or
+`ROLE=scheduler` when that role is declared in the instance topology. Without
+`ROLE`, both actions operate on all declared roles. An explicitly empty `ROLE=`
+is an error. Confirmation names the selected role. A named action leaves the
+other roles unchanged. Pending background recovery must first complete through
+a plain restart. Restart waits for the selected role within the existing
+90-second readiness budget; background roles do not require HTTP readiness.
+Named actions record `degraded`, since they do not establish whole-instance
+health; naming the only role a topology declares acts as the plain action. Reports
+show inactive roles and raise `role_inactive` and `instance_degraded` as applicable;
+a deliberately `stopped` instance raises neither. A plain restart or deploy starts and verifies
+every declared role, including when deploying the same release again.
+
+Unit enablement is the single source of truth for which roles should run.
+A named `ACTION=stop` disables and stops its unit. Plain `ACTION=stop` disables
+and stops every declared role. Stops therefore survive a reboot, and bootstrap
+reruns preserve enablement. After upgrading the tools on a stopped instance,
+run `ACTION=stop` again. The report raises `stopped_role_enabled` when an inactive
+role on a stopped or degraded instance is still enabled and would start on reboot.
+On a degraded instance, use `ACTION=stop ROLE=<role>` for that inactive role
+to preserve the roles that are running.
+
+Rollback requires the target release's persisted declaration. A retained release
+without it refuses with `rollback_declaration_missing` before stopping services;
+deploy a current release instead. Rollback cannot reconstruct a declaration from
+a supplied topology or the current release.
+
+Each fresh successful feature deploy can remove older host release directories.
+A fresh rollback review returns `rollback_payload_absent` when its target directory is gone.
+Deploy that source again to restore the payload. See [feature release retention](deployment-releases.md#feature-release-retention).
+
+Config changes, encryption key rotation, and rollback preserve enablement. They
+apply their change and restart only enabled roles, including during failure
+recovery. With no enabled roles, they start nothing and retain `stopped`. With
+only some roles enabled, they check those roles and retain `degraded`. They only
+record full health after every declared role is enabled and ready. Their internal
+stops never disable units, so interruption cannot silently change reboot behavior.
+A web-only instance does not prepare or validate a disabled worker's connection.
+
+A named restart enables and verifies only its selected role. Plain restart and
+deploy are the deliberate ways to start everything. Plain restart enables every
+role; deploy enables every role after readiness succeeds. Failed deploy recovery
+starts only the roles enabled before deployment, preserving disabled backgrounds
+for later configuration changes or rollback. If final enablement or completion
+fails after a deploy starts enabling previously disabled roles, the deploy stays
+pending for reconciliation. It does not disable units or automatically restore
+the old release.
+
+Attempts record their selected role or enabled role set. Reconcile and failure
+recovery honor that selection. Deploy reconciliation starts and enables all roles
+only when the attempt reached the switch or health phase and its target release
+is active. Otherwise it restores the recorded role set without enabling units.
+A failed restart reconciliation records a terminal failure, allowing another
+restart, stop, or deploy. Attempts recorded without a role selection act on
+all roles. Replaying a completed rollback or key rotation with the same
+operation ID returns its recorded result without starting disabled roles.
+
+The local tooling uses Python 3.11 or later, Git, Bash, OpenSSH, and Docker with
+Buildx for release builds. The inherited builder resolves Go from the app's
+`go.mod` and Node from `web/package.json`. It builds `cmd/artisan`, packages
+`config/deploy.toml`, and includes public assets and private source maps when
+present. Existing `client` and `web` packages use their declared build scripts.
+The module's build tools are mounted read-only separately from the app source.
+No compiler runs on the server.
+
+`DEPLOY_BUILDER_ARCHITECTURE` selects the builder's Linux userland:
+
+- `native` (default) uses the Docker **server** architecture.
+- `target` uses the environment profile's `architecture`.
+- `amd64` or `arm64` selects that architecture explicitly.
+
+Every image build and builder run passes `--platform linux/<architecture>`;
+`DOCKER_DEFAULT_PLATFORM` does not select the builder. The target Go architecture
+still comes from the profile. Builder fingerprints, image tags, BuildKit names,
+containers and cache volumes are scoped by builder architecture. The local
+`.deploy/builds/<operation>.json` records `builder_architecture`; the host release
+manifest retains its existing contract and target `architecture`.
+When the builder differs from the Docker server, a preflight runs the pinned
+Ubuntu base and checks `dpkg --print-architecture`. A failure refuses the build
+with instructions to enable Rosetta/binfmt or use a native builder.
+
+Emulated target builders are supported for release builds when the Docker engine
+can run `linux/<architecture>`, as checked by that preflight. They are slower than
+native builders. On an Apple-silicon Mac with Docker Desktop's Rosetta, the
+deploy-acceptance fixture release took 511 seconds with an emulated amd64 builder.
+A native arm64 build of the same input took 111 seconds, including building its
+builder image. Both started with an empty Go build cache. Expect roughly five times
+the native build time. Acceptance and rehearsal host runs still require native
+platforms; this support applies to compiling and packaging releases.
+
+Caches are named `anvil-cache-<project-id>-<architecture>`. A volume without the
+architecture suffix is never touched by the tool; after confirming no builder uses it,
+an operator can remove it with `docker volume rm anvil-cache-<project-id>`.
+
+The release builder pins Ubuntu, Go, and Node images by multi-architecture index
+digest in `tools/deploy/docker/build-inputs.json`. To add a Go version or Node
+major, add its reviewed digest there before building. Apt packages float within
+noble: `ports.ubuntu.com` has no snapshot service, so arm64 silently ignores
+`apt-get update --snapshot`. The manifest's `build_inputs` records the image
+digests, Go, Node, npm, and C compiler versions, and a hash of the sorted package
+inventory. Archive headers use the source commit's committer time, or zero for a
+non-production build without a commit, and gzip headers omit the filename and
+use time zero. Packaging the same stage with the same inputs produces identical
+archive bytes. The release ID remains an input because the app embeds it.
+Byte-identical compiler output across machines is not claimed.
+
+Except for `ACTION=shell` and `ACTION=logs FOLLOW=yes`, SSH requires noninteractive authentication. All actions
+require an established host key. `make
+bootstrap` of a profile not yet bound to a server, and recovery to a replacement
+address, record an unknown host key on first contact (OpenSSH `accept-new`), which trusts whatever answers at that address. To verify
+it instead, add the key to `known_hosts` first. A changed key is always refused, and
+every other operation requires the recorded key. The private
+key path saved for a host in `.deploy/settings.json` is enough: the tool offers only
+that key and, on macOS, unlocks it from Keychain, so no SSH config entry is needed.
+A key whose passphrase isn't in Keychain must be loaded into an SSH agent. Personal
+aliases must resolve to the hostname and port in the committed profile. Host
+mutations require root or passwordless `sudo -n`. Private configuration values
+travel through stdin, never command-line arguments.
+
+### Journal logs
+
+`ACTION=logs` reads the last 100 journal entries. `ROLE` selects a role declared in
+`deploy/topology.json`; it defaults to `http` and is prompted for in a terminal.
+`LINES` accepts an integer from 1 to 2000, inclusive, for snapshots and follow mode.
+
+```sh
+ENVIRONMENT=production ACTION=logs ROLE=http LINES=500 make deploy
+ENVIRONMENT=production ACTION=logs ROLE=worker LINES=200 FOLLOW=yes make deploy
+```
+
+Snapshots return JSON without a terminal and print the journal text in a terminal.
+The server rejects snapshots whose encoded JSON, including its trailing newline,
+exceeds 4 MiB. Large individual entries can reach this limit even within the
+2,000-entry maximum. Reduce `LINES` or use `FOLLOW=yes` if the snapshot is too large.
+
+`FOLLOW=yes` streams directly over SSH using your saved target and key, strict
+host-key checking, and root or passwordless `sudo -n`. It allows interactive SSH
+authentication without requesting a remote terminal, so output can also be piped.
+Ctrl-C ends the stream quietly. SSH connection
+failures still report an error. Follow mode makes no server JSON request and
+needs no `CONFIRM`.
+
+`FOLLOW` accepts only `yes` when supplied. Other actions reject both `LINES` and
+`FOLLOW`, including empty values.
+
+### Migration status
+
+`ACTION=migrate-status` runs the current release's `artisan migrate:status --database primary`
+as the instance user with a fixed 90-second timeout, independent of the host report
+budget. It does not change any release, state, journal attempt, lock, or service; on
+feature instances it writes the same idempotent console binding descriptor that the
+report's probe writes. It requires root or passwordless `sudo -n`, needs no `CONFIRM`,
+and rejects `ROLE`, `COPY`, `LINES`, and `FOLLOW`.
+
+```sh
+ENVIRONMENT=production ACTION=migrate-status make deploy
+```
+
+When the status is readable, the action prints JSON with `instance`, `live_version`,
+`available: true`, `pending`, per target the `schema`, counts of `applied` and
+`pending` migrations, and `disabled_pending`, rounded `seconds`, and
+`report_limit_seconds` (`5.0`), then exits zero. If `seconds` exceeds
+`report_limit_seconds`, the readable response also includes
+`"exceeds_report_limit": true` (absent otherwise) to show that the command succeeded
+within the action's 90-second timeout but would exceed the host report's 5-second
+limit; the client still exits zero because the status is available. When it is not
+readable, it prints JSON with `available: false`, a closed `reason`, the tool's
+`code` and `detail`, rounded `seconds`, `report_limit_seconds`, `exit_code` when the
+command ran, bounded 8 KiB tails of `stderr` and invalid `stdout` (decoded leniently
+with control characters other than newline and tab removed), and bounded per-target
+`problems` and unexpected-state `migrations` when history needs reconciliation (at
+most 64 entries total across both, each at most 1 KiB), then exits non-zero. The
+failure text is the application's own console output and goes only to the operator
+who ran the action; the host report never includes application output or logs.
+
+This action requires host tools of the [current generation](deployment-releases.md#tool-protocol-and-upgrades); a host whose tools lack it is updated
+with `ACTION=tools-plan` and `ACTION=tools-apply`. Like `config-keys` and `sync`,
+`migrate-status` is unavailable while a tools upgrade is pending.
+
+### Server shell
+
+If the installed tools need an update, follow the [tool upgrade procedure](deployment-releases.md#tool-protocol-and-upgrades).
+With a release deployed on the host, run:
+
+```sh
+ENVIRONMENT=production ACTION=shell make deploy
+```
+
+The shell lands in `/opt/anvil/<instance>/current`. It uses your saved SSH target
+and key, requires a known host key and a terminal on stdin and stdout, and needs
+no `CONFIRM`. Exit the shell to return to your local terminal.
+
+Run `./artisan down`, `./artisan up`, or `./artisan maintenance:status` there
+without flags. These commands use the release profile and run as the app user
+when the shell is root. The server tool writes `config/deploy-runtime.json` into
+each release it unpacks or activates, supplying the instance, user, environment
+file, and work directory without secrets. The archive format is unchanged.
+The deploy tool reads the shared maintenance record, so a down from either place
+keeps deploys and restarts working.
+
+## Host report
+
+`ACTION=report make deploy` runs `anvil-host-report` without changing the selected
+release or services. A privileged feature report can prepare the console binding
+descriptor for its application probes. Every item in `problems` needs a look.
+`complete` is false when there are any. Unknown
+values are `null`, never zero or false.
+
+| Field | Source | Problem codes |
+| --- | --- | --- |
+| `host.failed_units` | systemd failed units, at most 32 | `units_failed`, `failed_units_unavailable` |
+| `host.network.public_listeners` | TCP ports listening off loopback, excluding verified confined sockets | `unexpected_public_listener` for a socket outside the declared public listener inventory and ports 22, 80 and 443, or `network_unavailable` if the observation fails |
+| `host.network.firewall` | `ufw status`, root only | None: a cloud firewall cannot be seen from the host |
+| `host.ssh` | `sshd -T`, root only: password login and root login settings | `ssh_password_login` |
+| `host.resources` | Memory and disk | `memory_low` under 10% available; `disk_low` under 10% or 2 GiB available |
+| root report, selected instance `boot_admission.boot`, `boot_admission.open` | Exact units’ `active_state`, `result`, `invocation_id` and `exec_main_start_timestamp_monotonic` (microseconds as a decimal string). Each phase’s `last_failure` is null or contains `error_code`, UTC `failed_at` and `boot_id`. | `boot_coordinator_failed`, `boot_opener_failed` while that unit is failed |
+| root report, selected instance `boot_admission.closure` | Private closure’s `state`, `recorded_boot_id` and UTC `observed_at`. An unavailable observer can return only `boot_admission.state=unknown`. | `boot_closure_missing`, `boot_closure_stale` when the coordinator has a recorded start this boot |
+| instance `certificate` | TLS handshake on 443 | `certificate_expiring` under 14 days; `certificate_invalid`, `certificate_renewal_unverified` |
+| instance `backup` | Backup receipts | `backup_missing`, `backup_stale`, `backup_failed` |
+| instance `migrations` | Live application `migrate:status`, root only (5-second limit, capped by remaining report budget) | `migration_status_unavailable` (detail: `The probe exceeded its 5-second limit. Run ACTION=migrate-status to see how long the command takes.` on probe timeout; `Run ACTION=migrate-status to see why.` for every other failure) |
+| instance `maintenance` | Live application `maintenance:status`, root only (5-second limit, capped by remaining report budget) | `maintenance_probe_unavailable` |
+
+The root-only fields are `null` for a nonroot reader. Only maintenance adds a
+problem, and only when readiness is false, asking the operator to run the report
+as root to distinguish maintenance from an outage. Both application console probes
+(`migrate:status` and `maintenance:status`) use a 5-second per-probe limit capped by
+the remaining report budget, while local host checks stay at 1 second. The report
+never includes application output or logs; run `ACTION=migrate-status` to inspect
+why migration status is unavailable or how long the command takes.
+
+The report runs only when someone asks for it, and nothing alerts on a failed or missing
+backup or certificate renewal. The tool sends no alerts.

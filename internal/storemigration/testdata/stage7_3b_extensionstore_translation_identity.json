@@ -1,0 +1,15 @@
+{
+  "Statements": [
+    {
+      "SQL": "SELECT \"anvil_model_translations\".\"key\", \"anvil_model_translations\".\"owner\", \"anvil_model_translations\".\"scope\", \"anvil_model_translations\".\"subject_key\", \"anvil_model_translations\".\"identity\", \"anvil_model_translations\".\"field\", \"anvil_model_translations\".\"locale\", \"anvil_model_translations\".\"value\", \"anvil_model_translations\".\"created_at\", \"anvil_model_translations\".\"updated_at\" FROM \"anvil_model_translations\" WHERE (\"anvil_model_translations\".\"key\" = $1) ORDER BY \"anvil_model_translations\".\"key\" ASC LIMIT $2",
+      "Args": [
+        "stored",
+        1
+      ]
+    }
+  ],
+  "Begins": 1,
+  "Commits": 1,
+  "Rollbacks": 0,
+  "Result": "ad7b8d9fb138e5b0f292cc67945025ecae12a1caeb7275ea146ef010bcefcc24"
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "files": {
+    "bank_dto_anvil.gen.go": "6e7a45a420c80a2b77660fca70af8f0eb9b13a4806f8bcb79c30e62c716b60c6",
+    "card_dto_anvil.gen.go": "be26e656d6f7ea1ec0ea5573fbe12d219b06ba0a5f0f6184411f8390a7a6e595",
+    "delivery_anvil.gen.go": "f5ccebe533c4157f7a09c9c349e69f2678093c782ad6db9f47d01c8ba28aace1",
+    "payment_method_anvil.gen.go": "fcddc1d9014eb07c489da497a6ef369ee4cf1addf0e05e156552d59f29ed3e2b",
+    "payment_request_anvil.gen.go": "4e8e34c4bcb6b8a896cf1b1ba4f0353b6150646c044c1feb8c5e920f3c0e8bcd"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "files": {
+    "alert_state_anvil.gen.go": "9f5a84e630ae7eaa737147bd820b19c15086fd71fb7b7946113bd0ba9564fc6b",
+    "browser_code_anvil.gen.go": "d8eff12a0c5b66ede504199159ba1a1abb60b2298d4fe3c2ba1481d9091bb94a",
+    "rule_anvil.gen.go": "884906b9bb5c89114e2aad556bcbec4e72386e2fbbf0691051b71d8a5338c502",
+    "source_anvil.gen.go": "3778e4578faaba77a7190facff0db4426ffc0a0708718d3e5d217f79bb0cc948"
+  }
+}

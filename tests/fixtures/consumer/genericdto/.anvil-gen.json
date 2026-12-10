@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": {
+    "combined_anvil.gen.go": "fd94b4a2d025a36033ec4ddf7ce81a75c039d2c0860626f63fbf287ac39fe878",
+    "envelope_anvil.gen.go": "2571a961b6ab1565c613faa09ea240ba176467cd6f91a8f5d57aa65c670b104f",
+    "lookup_anvil.gen.go": "28204850ff63af37eecfce6dd026b02364087d58b4e33fdfe17bbb250cfe6a33",
+    "project_dto_anvil.gen.go": "238c5529ec17a76d05b3357f130ec969c935fa84ee1d15f3c21156325965a5bc",
+    "user_dto_anvil.gen.go": "da514f027a419eeca0c8c647ceb11455247f36982b1821501f7243db5fdd828c",
+    "user_envelope_anvil.gen.go": "de621aa0169da020f00f49cc9d4747a287ca832a80eb55c4322896d48be25148"
+  }
+}

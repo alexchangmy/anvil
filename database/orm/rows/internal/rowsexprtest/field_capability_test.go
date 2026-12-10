@@ -1,0 +1,64 @@
+package rowsexprtest
+
+import "github.com/alexchangmy/anvil/database/orm/rows"
+
+import (
+	"errors"
+	"github.com/alexchangmy/anvil/database/orm"
+	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/value"
+	"testing"
+)
+
+func TestFieldCapabilityFunctionsPreservePointersNullsAndInvalidDescriptors(t *testing.T) {
+	f := declareAggregateRecords()
+	var selected expr.Expression[aggregateRecord, int64, value.Nullable[int64]] = expr.Value(f.MaybeExact)
+	var parameter expr.RowExpression[aggregateRecord, int64] = expr.Param(f.MaybeExact, int64(3))
+	if _, err := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.Row(selected))))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(parameter)))); err != nil {
+		t.Fatal(err)
+	}
+	var missing orm.NullableNumber[aggregateRecord, int64]
+	checks := []func() error{
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.Row(expr.Value(missing))))))
+			return e
+		},
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.Param(missing, int64(3))))))
+			return e
+		},
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.CountField(missing)))))
+			return e
+		},
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.CountDistinctField(missing)))))
+			return e
+		},
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.Min(missing)))))
+			return e
+		},
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.Max(missing)))))
+			return e
+		},
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.Sum(missing)))))
+			return e
+		},
+		func() error {
+			_, e := rows.CompileRead(rows.ReadScalar(rows.SelectScalar(rows.From(f.Query()), expr.AsSelected(expr.Avg(missing)))))
+			return e
+		},
+	}
+	for i, check := range checks {
+		if err := check(); !errors.Is(err, fault.Invalid) {
+			t.Errorf("nil descriptor %d: %v", i, err)
+		}
+	}
+}
