@@ -7,8 +7,8 @@ tool github.com/alexchangmy/anvil/cmd/anvil
 require (
 	anvil.test/pluginbase v0.0.0
 	anvil.test/plugindep v0.0.0
-	github.com/andybalholm/brotli v1.3.0
 	github.com/alexchangmy/anvil v0.0.0
+	github.com/andybalholm/brotli v1.3.0
 )
 
 require (
@@ -33,7 +33,7 @@ require (
 	github.com/aws/smithy-go v1.28.11 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/coder/websocket v1.8.15 // indirect
+	github.com/coder/websocket v1.8.16 // indirect
 	github.com/disintegration/gift v1.2.1 // indirect
 	github.com/gen2brain/gav1d v0.2.5 // indirect
 	github.com/gen2brain/vpx v0.2.2 // indirect
@@ -43,14 +43,14 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0 // indirect
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/microcosm-cc/bluemonday v1.0.27 // indirect
-	github.com/nyaruka/phonenumbers/v2 v2.0.16 // indirect
+	github.com/nyaruka/phonenumbers/v2 v2.1.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/redis/go-redis/v9 v9.22.0 // indirect
 	github.com/robfig/cron/v3 v3.0.1 // indirect
 	github.com/yuin/goldmark v1.8.7 // indirect
 	go.uber.org/atomic v1.11.0 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/image v0.46.0 // indirect
+	golang.org/x/image v0.48.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
