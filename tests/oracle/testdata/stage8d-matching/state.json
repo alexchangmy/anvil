@@ -1,6 +1,6 @@
 {
   "version": 1,
   "phase": "frozen",
-  "bundle_sha256": "78f33e0f1699272e151ce680363bd504ffb533e9c1b4cd8962b3ae1a1113345a",
+  "bundle_sha256": "d279c4f1511faa64617b756014a97fc0950558d5ae9a8dd3f696951d69b25a48",
   "authorization_command": "go run ./cmd/freeze-oracles --refreeze"
 }

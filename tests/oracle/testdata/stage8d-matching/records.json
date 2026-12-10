@@ -6329,7 +6329,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6339,7 +6339,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6364,7 +6364,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6374,7 +6374,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6399,7 +6399,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6409,7 +6409,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6434,7 +6434,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6444,7 +6444,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6469,7 +6469,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6479,7 +6479,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6504,7 +6504,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6514,7 +6514,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6539,7 +6539,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6549,7 +6549,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6574,7 +6574,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6584,7 +6584,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6609,7 +6609,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6619,7 +6619,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6644,7 +6644,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6654,7 +6654,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6679,7 +6679,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6689,7 +6689,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
@@ -6714,7 +6714,7 @@
       "kind": "golden",
       "transcript": "{\"kind\":\"slice\",\"value\":[{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":false},{\"kind\":\"bool\",\"value\":true},{\"kind\":\"bool\",\"value\":false}]}",
       "provenance": {
-        "working_directory": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway",
+        "working_directory": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway",
         "build": {
           "GOFLAGS": "-p=4",
           "GOWORK": "off",
@@ -6724,7 +6724,7 @@
           "CGO_ENABLED": "1",
           "GOEXPERIMENT": "",
           "GOTOOLCHAIN": "local",
-          "GOMOD": "/Users/weiloon/Projects/rust-go/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
+          "GOMOD": "/workspace/Anvil-goway-laneC2/tests/fixtures/goway/go.mod",
           "GOROOT": "/usr/local/go",
           "GOVERSION": "go1.27.1",
           "GCFlags": ""
