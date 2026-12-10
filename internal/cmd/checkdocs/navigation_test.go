@@ -139,7 +139,7 @@ func TestFrameworkGuideDeclarations(t *testing.T) {
 
 func TestRepositorySkillsReceiveRetirementCheck(t *testing.T) {
 	root := testRepository(t)
-	writeTestFile(t, root, ".claude/skills/example/SKILL.md", "Use orm.DoesntHave.\n")
+	writeTestFile(t, root, ".claude/skills/example/SKILL.md", "Use `translations.Text.Values().Entries()`.\n")
 	err := checkRepository(root)
 	if err == nil || !strings.Contains(err.Error(), ".claude/skills/example/SKILL.md:1:") || !strings.Contains(err.Error(), "retired") {
 		t.Fatalf("skill bypassed retirement: %v", err)

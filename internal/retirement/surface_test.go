@@ -348,30 +348,30 @@ func TestBaselineVersionAgreesWithTheChangelogHeading(t *testing.T) {
 		changelog []byte
 		want      string
 	}{
-		"release commit":                {baseline("v0.53.0"), changelog("## v0.53.0 (2026-12-01)", "## v0.52.0"), ""},
-		"between releases":              {baseline("v0.52.0"), changelog("## v0.52.0"), ""},
-		"heading without the baseline":  {baseline("v0.52.0"), changelog("## v0.53.0", "## v0.52.0"), "records v0.52.0 but CHANGELOG.md's newest released version is v0.53.0"},
-		"baseline without the heading":  {baseline("v0.53.0"), changelog("## v0.52.0"), "records v0.53.0 but CHANGELOG.md's newest released version is v0.52.0"},
-		"baseline without a version":    {[]byte("pkg\tfunc\tA\t()\n"), changelog("## v0.52.0"), "must start with the line"},
-		"changelog without any release": {baseline("v0.52.0"), changelog(), "has no released version heading"},
+		"release commit":                {baseline("v0.1.1"), changelog("## v0.1.1 (2026-12-01)", "## v0.1.0"), ""},
+		"between releases":              {baseline("v0.1.0"), changelog("## v0.1.0"), ""},
+		"heading without the baseline":  {baseline("v0.1.0"), changelog("## v0.1.1", "## v0.1.0"), "records v0.1.0 but CHANGELOG.md's newest released version is v0.1.1"},
+		"baseline without the heading":  {baseline("v0.1.1"), changelog("## v0.1.0"), "records v0.1.1 but CHANGELOG.md's newest released version is v0.1.0"},
+		"baseline without a version":    {[]byte("pkg\tfunc\tA\t()\n"), changelog("## v0.1.0"), "must start with the line"},
+		"changelog without any release": {baseline("v0.1.0"), changelog(), "has no released version heading"},
 	} {
 		err := CheckBaselineVersion(tc.baseline, tc.changelog)
 		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
 			t.Errorf("%s: got %v, want %q", name, err, tc.want)
 		}
 	}
-	if err := CheckBaselineVersion(baseline("v0.52.0"), changelog("## v0.53.0", "## v0.52.0")); err == nil || !strings.Contains(err.Error(), "run go run ./internal/cmd/exportsurface --release v0.53.0 in the release commit, with the heading") {
+	if err := CheckBaselineVersion(baseline("v0.1.0"), changelog("## v0.1.1", "## v0.1.0")); err == nil || !strings.Contains(err.Error(), "run go run ./internal/cmd/exportsurface --release v0.1.1 in the release commit, with the heading") {
 		t.Errorf("the message names the release step: %v", err)
 	}
 }
 
 func TestReleaseTagForm(t *testing.T) {
-	for tag, want := range map[string]bool{"v0.53.0": true, "v1.20.3": true, "0.53.0": false, "v0.53": false, "v0.53.0-rc1": false, "v01.2.3": false, "v0.53.0\n# x": false, "": false} {
+	for tag, want := range map[string]bool{"v0.1.1": true, "v1.20.3": true, "0.1.1": false, "v0.1": false, "v0.1.1-rc1": false, "v01.2.3": false, "v0.1.1\n# x": false, "": false} {
 		if ValidReleaseTag(tag) != want {
 			t.Errorf("ValidReleaseTag(%q) = %v, want %v", tag, !want, want)
 		}
 	}
-	if version, ok := ReleaseVersion([]byte("# Recorded at release v0.52.0.\nrest")); !ok || version != "v0.52.0" {
+	if version, ok := ReleaseVersion([]byte("# Recorded at release v0.1.0.\nrest")); !ok || version != "v0.1.0" {
 		t.Fatalf("version of a baseline: %q %v", version, ok)
 	}
 }
@@ -490,8 +490,8 @@ func TestStableLineRefusesRemovalsLedgeredOrNot(t *testing.T) {
 		name, module, release, ledger string
 		wantErr                       string
 	}{
-		{"v0 ledgered passes", module, "v0.69.0", ledgered, ""},
-		{"v0 unledgered gets ledger advice", module, "v0.69.0", "{}", "pkg.Gone (func) was removed since the previous release; add it to"},
+		{"v0 ledgered passes", module, "v0.1.0", ledgered, ""},
+		{"v0 unledgered gets ledger advice", module, "v0.1.0", "{}", "pkg.Gone (func) was removed since the previous release; add it to"},
 		{"v1 ledgered is refused", module, "v1.0.0", ledgered, "pkg.Gone (func) was removed since v1.0.0; v1 is a stable line and keeps every exported declaration: restore it, or make the change on the next major line (docs/compatibility.md, \"Release lines\")"},
 		{"v1 unledgered is refused the same way", module, "v1.0.0", "{}", "[removal-on-stable-line] pkg.Gone (func) was removed since v1.0.0; v1 is a stable line"},
 		{"v1 baseline on a v2 module ledgered passes", module + "/v2", "v1.4.2", ledgered, ""},
@@ -534,14 +534,14 @@ func TestStableLineReportsOneFindingForAPackageOrType(t *testing.T) {
 
 func TestRemovalCheckNeedsModuleAndReleaseLine(t *testing.T) {
 	const module = "github.com/alexchangmy/anvil"
-	root := removalRoot(t, module, "# Recorded at release v0.69.0.\n", "{}")
+	root := removalRoot(t, module, "# Recorded at release v0.1.0.\n", "{}")
 	if err := os.Remove(filepath.Join(root, "go.mod")); err != nil {
 		t.Fatal(err)
 	}
 	if err := CheckRemovalsOf(root, surfaceOf("pkg\tfunc\tGone\t()", "pkg\tfunc\tKept\t()")); err == nil {
 		t.Fatal("a missing go.mod must be an error")
 	}
-	root = removalRoot(t, "", "# Recorded at release v0.69.0.\n", "{}")
+	root = removalRoot(t, "", "# Recorded at release v0.1.0.\n", "{}")
 	if err := CheckRemovalsOf(root, surfaceOf("pkg\tfunc\tGone\t()", "pkg\tfunc\tKept\t()")); err == nil {
 		t.Fatal("a go.mod without a module path must be an error")
 	}
@@ -582,7 +582,7 @@ func TestReleaseTagProblemOrderingAndModule(t *testing.T) {
 		name, module, recorded, tag, want string
 	}{
 		{"numeric minor compare", module, "v1.10.0", "v1.9.0", "v1.9.0 is lower than the recorded release v1.10.0"},
-		{"unsuffixed serves v0 below v1", module, "v1.0.0", "v0.70.0", "v0.70.0 is lower than the recorded release v1.0.0"},
+		{"unsuffixed serves v0 below v1", module, "v1.0.0", "v0.1.1", "v0.1.1 is lower than the recorded release v1.0.0"},
 		{"equal accepted", module, "v1.2.3", "v1.2.3", ""},
 		{"next patch accepted", module, "v1.2.3", "v1.2.4", ""},
 		{"v10 module serves v10", module + "/v10", "v10.0.0", "v10.0.0", ""},

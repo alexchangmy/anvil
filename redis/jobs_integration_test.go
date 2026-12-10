@@ -1,10 +1,12 @@
 package redis
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	driver "github.com/redis/go-redis/v9"
 	"maps"
+	"reflect"
 	"strconv"
 	"testing"
 	"time"
@@ -512,7 +514,7 @@ func TestRedisWakeupsArePerQueue(t *testing.T) {
 	}
 }
 
-func TestRedisWorkflowSettlesLegacyCancelledCompletion(t *testing.T) {
+func TestRedisWorkflowSettlesCancelledBlockedCompletion(t *testing.T) {
 	f := newQuarantineFixture(t)
 	ctx := t.Context()
 	group := f.workflow(t, true, 1, true)
@@ -523,24 +525,6 @@ func TestRedisWorkflowSettlesLegacyCancelledCompletion(t *testing.T) {
 	if changed, err := f.backend.JobCancel(ctx, f.key, completion.Target()); err != nil || !changed {
 		t.Fatal("cancel blocked completion", changed, err)
 	}
-
-	// The previous script wrote the same cancellation and accounting with failed=false.
-	stored, err := f.client.raw.HGet(ctx, f.keys[6], group.ID().String()).Bytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(stored, &fields); err != nil {
-		t.Fatal(err)
-	}
-	fields["failed"] = json.RawMessage("false")
-	stored, err = json.Marshal(fields)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := f.client.raw.HSet(ctx, f.keys[6], group.ID().String(), stored).Err(); err != nil {
-		t.Fatal(err)
-	}
 	status := func() jobs.WorkflowStatus {
 		t.Helper()
 		found, err := f.backend.JobWorkflowStatus(ctx, f.key, group.ID())
@@ -550,13 +534,12 @@ func TestRedisWorkflowSettlesLegacyCancelledCompletion(t *testing.T) {
 		}
 		return value
 	}
-	// Pin the pre-upgrade state: Failed stays false until the remaining step settles.
-	if s := status(); s.Failed || s.Pending != 1 || s.Cancelled != 1 || s.Finished() {
-		t.Fatalf("legacy fixture: %+v", s)
+	if s := status(); !s.Failed || s.Pending != 1 || s.Cancelled != 1 || s.Finished() {
+		t.Fatalf("after cancelling blocked completion: %+v", s)
 	}
 	step := f.reserve(t)
 	if step.Envelope.ID() != envelope.Steps()[0].ID() {
-		t.Fatal("legacy completion released a callback before the step settled")
+		t.Fatal("cancelling blocked completion released a callback before the step settled")
 	}
 	f.finish(t, step, jobs.Succeeded)
 	if s := status(); !s.Failed || s.FailedJobs != 0 || s.Cancelled != 1 || s.Finished() {
@@ -577,4 +560,492 @@ func TestRedisWorkflowSettlesLegacyCancelledCompletion(t *testing.T) {
 	if s := status(); !s.Failed || !s.Finished() {
 		t.Fatalf("finished workflow: %+v", s)
 	}
+}
+
+func TestRedisJobRetainedOwnerFinishContract(t *testing.T) {
+	const leaseTTL = time.Hour
+	decodeHeader := func(t *testing.T, client *Client, keys []string, id jobs.ExecutionID) (string, jobs.State, string) {
+		t.Helper()
+		raw, err := client.raw.HGet(t.Context(), keys[0], id.String()).Result()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var header struct {
+			State jobs.State `json:"state"`
+			Owner string     `json:"owner"`
+		}
+		if err := json.Unmarshal([]byte(raw), &header); err != nil {
+			t.Fatal(err)
+		}
+		return raw, header.State, header.Owner
+	}
+	nonOwnerFields := func(t *testing.T, raw string) map[string]any {
+		t.Helper()
+		var fields map[string]any
+		if err := json.Unmarshal([]byte(raw), &fields); err != nil {
+			t.Fatal(err)
+		}
+		delete(fields, "owner")
+		return fields
+	}
+	advance := func(t *testing.T, client *Client, keys []string, d time.Duration) {
+		t.Helper()
+		now, err := client.raw.HGet(t.Context(), keys[4], "time").Int64()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := client.raw.HSet(t.Context(), keys[4], "time", now+d.Milliseconds()).Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reserve := func(t *testing.T, backend *JobBackend, key jobs.Key) jobs.Reservation {
+		t.Helper()
+		owner, err := lease.NewOwner()
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, err := backend.JobReserve(t.Context(), key, owner, leaseTTL)
+		res, ok := found.Get()
+		if err != nil || !ok {
+			t.Fatalf("reserve = (%t, %v)", ok, err)
+		}
+		return res
+	}
+	unrelatedProof := func(t *testing.T, id jobs.ExecutionID) jobs.Ownership {
+		t.Helper()
+		owner, err := lease.NewOwner()
+		if err != nil {
+			t.Fatal(err)
+		}
+		proof, err := jobs.NewOwnership(id, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return proof
+	}
+	captureOne := func(t *testing.T, key jobs.Key) jobs.Pending[jobtest.Payload] {
+		t.Helper()
+		policy := jobs.DefaultPolicy(key.Queue())
+		policy.Attempts = 1
+		def := jobs.Define[jobtest.Payload]("retained.owner.work", 1, policy)
+		p, err := def.Capture(t.Context(), jobtest.Payload{Exact: 1<<62 + 7, Text: "retained-owner"}, jobs.Options[jobtest.Payload]{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	inspectRecord := func(t *testing.T, backend *JobBackend, key jobs.Key, id jobs.ExecutionID) jobs.Record {
+		t.Helper()
+		found, err := backend.JobInspect(t.Context(), key, id)
+		rec, ok := found.Get()
+		if err != nil || !ok {
+			t.Fatalf("inspect(%s) = (%t, %v)", id, ok, err)
+		}
+		return rec
+	}
+	assertLastTransition := func(t *testing.T, rec jobs.Record, wantState jobs.State, wantReason jobs.Reason) {
+		t.Helper()
+		if rec.State != wantState {
+			t.Fatalf("record %s state = %q, want %q", rec.Envelope.ID(), rec.State, wantState)
+		}
+		if len(rec.History) == 0 {
+			t.Fatalf("record %s has empty history", rec.Envelope.ID())
+		}
+		last := rec.History[len(rec.History)-1]
+		if last.State != wantState || last.Reason != wantReason {
+			t.Fatalf("record %s last transition = (%q, %q), want (%q, %q)", rec.Envelope.ID(), last.State, last.Reason, wantState, wantReason)
+		}
+	}
+	assertListContains := func(t *testing.T, backend *JobBackend, key jobs.Key, want jobs.Record) {
+		t.Helper()
+		for _, opts := range []jobs.ListOptions{
+			{Limit: jobs.MaxListLimit},
+			{Limit: jobs.MaxListLimit, State: want.State},
+			{Limit: jobs.MaxListLimit, State: want.State, Name: want.Envelope.Name(), Version: want.Envelope.Version()},
+		} {
+			page, err := backend.JobList(t.Context(), key, opts)
+			if err != nil {
+				t.Fatalf("list %+v failed: %v", opts, err)
+			}
+			if !page.Next.IsZero() {
+				t.Fatalf("list %+v returned unexpected continuation %s", opts, page.Next)
+			}
+			matched := false
+			for _, row := range page.Records {
+				if row.Envelope.ID() == want.Envelope.ID() {
+					if !reflect.DeepEqual(want, row) {
+						t.Fatalf("list %+v differs from inspect:\ngot:  %+v\nwant: %+v", opts, row, want)
+					}
+					matched = true
+				}
+			}
+			if !matched {
+				t.Fatalf("list %+v omitted %s", opts, want.Envelope.ID())
+			}
+		}
+	}
+	assertConsumeClearsOnlyOwner := func(t *testing.T, client *Client, backend *JobBackend, key jobs.Key, keys []string, res jobs.Reservation, wantReason jobs.Reason) {
+		t.Helper()
+		wantOwner := hex.EncodeToString(res.Ownership.Owner().Bytes())
+		beforeRaw, state, owner := decodeHeader(t, client, keys, res.Envelope.ID())
+		if state != jobs.Failed || owner != wantOwner {
+			t.Fatalf("reaped record header = (%q, %q), want (%q, %q)", state, owner, jobs.Failed, wantOwner)
+		}
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, unrelatedProof(t, res.Envelope.ID()), jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
+			t.Fatalf("unrelated finish = (%q, %q, %v), want empty", gotState, gotReason, err)
+		}
+		if afterUnrelated, _, _ := decodeHeader(t, client, keys, res.Envelope.ID()); afterUnrelated != beforeRaw {
+			t.Fatal("unrelated finish mutated raw record")
+		}
+		beforeFields := nonOwnerFields(t, beforeRaw)
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, res.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != jobs.Failed || gotReason != wantReason {
+			t.Fatalf("consuming finish = (%q, %q, %v), want (%q, %q, nil)", gotState, gotReason, err, jobs.Failed, wantReason)
+		}
+		afterRaw, _, afterOwner := decodeHeader(t, client, keys, res.Envelope.ID())
+		if afterOwner != "" {
+			t.Fatalf("owner after consume = %q, want empty", afterOwner)
+		}
+		if !reflect.DeepEqual(beforeFields, nonOwnerFields(t, afterRaw)) {
+			t.Fatal("consuming finish modified fields other than owner")
+		}
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, res.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
+			t.Fatalf("repeat finish = (%q, %q, %v), want empty", gotState, gotReason, err)
+		}
+		if afterRepeat, _, _ := decodeHeader(t, client, keys, res.Envelope.ID()); afterRepeat != afterRaw {
+			t.Fatal("repeat finish mutated raw record")
+		}
+	}
+
+	t.Run("attempt_limit", func(t *testing.T) {
+		client, backend, key := jobFixture(t)
+		keys := jobKeys(key)
+		if inserted, err := backend.JobEnqueue(t.Context(), key, captureOne(t, key).Envelope()); err != nil || !inserted {
+			t.Fatalf("enqueue = (%t, %v)", inserted, err)
+		}
+		res := reserve(t, backend, key)
+		if attempt, err := backend.JobStart(t.Context(), key, res.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("start = (%d, %v)", attempt, err)
+		}
+		advance(t, client, keys, leaseTTL)
+		if _, err := backend.JobStats(t.Context(), key); err != nil {
+			t.Fatal(err)
+		}
+		rec := inspectRecord(t, backend, key, res.Envelope.ID())
+		assertLastTransition(t, rec, jobs.Failed, jobs.AttemptLimit)
+		if rec.Attempts != 1 || !rec.LeaseExpiresAt.IsZero() {
+			t.Fatalf("attempt-limit record attempts=%d expiry=%v", rec.Attempts, rec.LeaseExpiresAt)
+		}
+		assertListContains(t, backend, key, rec)
+		assertConsumeClearsOnlyOwner(t, client, backend, key, keys, res, jobs.AttemptLimit)
+	})
+
+	t.Run("delivery_limit", func(t *testing.T) {
+		client, backend, key := jobFixture(t)
+		keys := jobKeys(key)
+		if inserted, err := backend.JobEnqueue(t.Context(), key, captureOne(t, key).Envelope()); err != nil || !inserted {
+			t.Fatalf("enqueue = (%t, %v)", inserted, err)
+		}
+		var res jobs.Reservation
+		for range 3 {
+			res = reserve(t, backend, key)
+			advance(t, client, keys, leaseTTL)
+			if _, err := backend.JobStats(t.Context(), key); err != nil {
+				t.Fatal(err)
+			}
+		}
+		rec := inspectRecord(t, backend, key, res.Envelope.ID())
+		assertLastTransition(t, rec, jobs.Failed, jobs.DeliveryLimit)
+		if rec.Attempts != 0 || !rec.LeaseExpiresAt.IsZero() {
+			t.Fatalf("delivery-limit record attempts=%d expiry=%v", rec.Attempts, rec.LeaseExpiresAt)
+		}
+		assertListContains(t, backend, key, rec)
+		assertConsumeClearsOnlyOwner(t, client, backend, key, keys, res, jobs.DeliveryLimit)
+	})
+
+	t.Run("workflow_head_and_cancelled_child", func(t *testing.T) {
+		config := jobs.DefaultQueueConfig()
+		config.Retention = time.Hour
+		client, backend, key := jobFixtureWithConfig(t, config)
+		keys := jobKeys(key)
+		chain, err := jobs.NewChain(captureOne(t, key).Step(), captureOne(t, key).Step())
+		if err != nil {
+			t.Fatal(err)
+		}
+		env := chain.Envelope()
+		steps := env.Steps()
+		if inserted, err := backend.JobWorkflow(t.Context(), key, env); err != nil || !inserted {
+			t.Fatalf("workflow = (%t, %v)", inserted, err)
+		}
+		headRes := reserve(t, backend, key)
+		if headRes.Envelope.ID() != steps[0].ID() {
+			t.Fatalf("reserved %s, want head %s", headRes.Envelope.ID(), steps[0].ID())
+		}
+		if attempt, err := backend.JobStart(t.Context(), key, headRes.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("start = (%d, %v)", attempt, err)
+		}
+		advance(t, client, keys, leaseTTL)
+		stats, err := backend.JobStats(t.Context(), key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stats.Failed != 1 || stats.Retained != 2 || stats.Quarantined != 0 {
+			t.Fatalf("workflow stats = %+v, want failed=1 retained=2 quarantined=0", stats)
+		}
+		headRawBefore, headState, headOwner := decodeHeader(t, client, keys, steps[0].ID())
+		wantHeadOwner := hex.EncodeToString(headRes.Ownership.Owner().Bytes())
+		if headState != jobs.Failed || headOwner != wantHeadOwner {
+			t.Fatalf("workflow head header = (%q, %q), want (%q, %q)", headState, headOwner, jobs.Failed, wantHeadOwner)
+		}
+		childRawBefore, childState, childOwner := decodeHeader(t, client, keys, steps[1].ID())
+		if childState != jobs.Cancelled || childOwner != "" {
+			t.Fatalf("workflow child header = (%q, %q), want (%q, empty)", childState, childOwner, jobs.Cancelled)
+		}
+		wfFound, err := backend.JobWorkflowStatus(t.Context(), key, chain.ID())
+		wf, ok := wfFound.Get()
+		if err != nil || !ok {
+			t.Fatalf("workflow status = (%t, %v)", ok, err)
+		}
+		if wf.Kind != jobs.ChainKind || !wf.Failed || !wf.Finished() || wf.Cancelling ||
+			wf.Total != 2 || wf.Processed != 2 || wf.Pending != 0 || wf.Succeeded != 0 || wf.FailedJobs != 1 || wf.Cancelled != 1 {
+			t.Fatalf("failed chain status = %+v", wf)
+		}
+		if reserveOwner, err := lease.NewOwner(); err != nil {
+			t.Fatal(err)
+		} else if found, err := backend.JobReserve(t.Context(), key, reserveOwner, leaseTTL); err != nil || found.IsSet() {
+			t.Fatalf("reserve on failed chain = (%t, %v), want absent", found.IsSet(), err)
+		}
+		headRec := inspectRecord(t, backend, key, steps[0].ID())
+		assertLastTransition(t, headRec, jobs.Failed, jobs.AttemptLimit)
+		if !headRec.LeaseExpiresAt.IsZero() {
+			t.Fatalf("head expiry = %v, want zero", headRec.LeaseExpiresAt)
+		}
+		if headRec.Workflow != chain.ID() || headRec.Position != 0 {
+			t.Fatalf("head workflow/position = (%s, %d), want (%s, 0)", headRec.Workflow, headRec.Position, chain.ID())
+		}
+		assertListContains(t, backend, key, headRec)
+		childRec := inspectRecord(t, backend, key, steps[1].ID())
+		assertLastTransition(t, childRec, jobs.Cancelled, jobs.DependencyFailed)
+		if childRec.Workflow != chain.ID() || childRec.Position != 1 {
+			t.Fatalf("child workflow/position = (%s, %d), want (%s, 1)", childRec.Workflow, childRec.Position, chain.ID())
+		}
+		assertListContains(t, backend, key, childRec)
+		if changed, err := backend.JobCancelWorkflow(t.Context(), key, chain.ID()); err != nil || changed {
+			t.Fatalf("cancel finished workflow = (%t, %v), want (false, nil)", changed, err)
+		}
+		if headRawMid, _, _ := decodeHeader(t, client, keys, steps[0].ID()); headRawMid != headRawBefore {
+			t.Fatal("status, inspect, list or cancel mutated head record")
+		}
+		if childRawMid, _, _ := decodeHeader(t, client, keys, steps[1].ID()); childRawMid != childRawBefore {
+			t.Fatal("status, inspect, list or cancel mutated child record")
+		}
+		assertConsumeClearsOnlyOwner(t, client, backend, key, keys, headRes, jobs.AttemptLimit)
+		headRawAfter, _, _ := decodeHeader(t, client, keys, steps[0].ID())
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, headRes.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
+			t.Fatalf("stale finish after consume = (%q, %q, %v)", gotState, gotReason, err)
+		}
+		if headRawFinal, _, _ := decodeHeader(t, client, keys, steps[0].ID()); headRawFinal != headRawAfter {
+			t.Fatal("stale finish mutated head record")
+		}
+		if childRawAfter, _, _ := decodeHeader(t, client, keys, steps[1].ID()); childRawAfter != childRawBefore {
+			t.Fatal("consume or stale finish mutated child record")
+		}
+		advance(t, client, keys, config.Retention)
+		stats, err = backend.JobStats(t.Context(), key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stats.Failed != 0 || stats.Retained != 0 || stats.Quarantined != 0 {
+			t.Fatalf("stats after retention = %+v, want zero", stats)
+		}
+		if wfAfter, err := backend.JobWorkflowStatus(t.Context(), key, chain.ID()); err != nil || wfAfter.IsSet() {
+			t.Fatalf("workflow status after retention = (%t, %v), want absent", wfAfter.IsSet(), err)
+		}
+		for _, id := range []jobs.ExecutionID{steps[0].ID(), steps[1].ID()} {
+			if found, err := backend.JobInspect(t.Context(), key, id); err != nil || found.IsSet() {
+				t.Fatalf("inspect(%s) after retention = (%t, %v), want absent", id, found.IsSet(), err)
+			}
+		}
+	})
+
+	t.Run("independent_records_removed_at_retention_deadline", func(t *testing.T) {
+		config := jobs.DefaultQueueConfig()
+		config.Retention = time.Hour
+		client, backend, key := jobFixtureWithConfig(t, config)
+		keys := jobKeys(key)
+
+		// Failed owner-kept record physically removed by maintenance at its exact retention deadline.
+		if inserted, err := backend.JobEnqueue(t.Context(), key, captureOne(t, key).Envelope()); err != nil || !inserted {
+			t.Fatalf("enqueue failed job = (%t, %v)", inserted, err)
+		}
+		failedRes := reserve(t, backend, key)
+		if attempt, err := backend.JobStart(t.Context(), key, failedRes.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("start failed job = (%d, %v)", attempt, err)
+		}
+		advance(t, client, keys, leaseTTL)
+		if _, err := backend.JobStats(t.Context(), key); err != nil {
+			t.Fatal(err)
+		}
+		advance(t, client, keys, config.Retention)
+		if raw, err := client.raw.HGet(t.Context(), keys[0], failedRes.Envelope.ID().String()).Result(); err != nil || raw == "" {
+			t.Fatalf("failed record disappeared before maintenance: raw=%q err=%v", raw, err)
+		}
+		stats, err := backend.JobStats(t.Context(), key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stats.Failed != 0 || stats.Retained != 0 || stats.Quarantined != 0 {
+			t.Fatalf("stats after failed retention reap = %+v, want zero", stats)
+		}
+		if raw, err := client.raw.HGet(t.Context(), keys[0], failedRes.Envelope.ID().String()).Result(); !errors.Is(err, driver.Nil) {
+			t.Fatalf("failed record remained after retention reap: raw=%q err=%v", raw, err)
+		}
+		if found, err := backend.JobInspect(t.Context(), key, failedRes.Envelope.ID()); err != nil || found.IsSet() {
+			t.Fatalf("inspect failed job after retention = (%t, %v), want absent", found.IsSet(), err)
+		}
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, failedRes.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
+			t.Fatalf("late finish after retention reap = (%q, %q, %v), want empty", gotState, gotReason, err)
+		}
+
+		// Succeeded record hidden and physically removed at its exact retention deadline.
+		if inserted, err := backend.JobEnqueue(t.Context(), key, captureOne(t, key).Envelope()); err != nil || !inserted {
+			t.Fatalf("enqueue succeeded job = (%t, %v)", inserted, err)
+		}
+		okRes := reserve(t, backend, key)
+		if attempt, err := backend.JobStart(t.Context(), key, okRes.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("start succeeded job = (%d, %v)", attempt, err)
+		}
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, okRes.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != jobs.Succeeded || gotReason != jobs.NoReason {
+			t.Fatalf("finish succeeded job = (%q, %q, %v)", gotState, gotReason, err)
+		}
+		advance(t, client, keys, config.Retention)
+		if found, err := backend.JobInspect(t.Context(), key, okRes.Envelope.ID()); err != nil || found.IsSet() {
+			t.Fatalf("inspect succeeded job after retention = (%t, %v), want absent", found.IsSet(), err)
+		}
+		if raw, err := client.raw.HGet(t.Context(), keys[0], okRes.Envelope.ID().String()).Result(); !errors.Is(err, driver.Nil) {
+			t.Fatalf("succeeded record remained after retention deadline: raw=%q err=%v", raw, err)
+		}
+		stats, err = backend.JobStats(t.Context(), key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stats.Failed != 0 || stats.Retained != 0 || stats.Quarantined != 0 {
+			t.Fatalf("stats after succeeded retention removal = %+v, want zero", stats)
+		}
+	})
+
+	t.Run("manual_retry_metadata_survives_success", func(t *testing.T) {
+		client, backend, key := jobFixture(t)
+		keys := jobKeys(key)
+		if inserted, err := backend.JobEnqueue(t.Context(), key, captureOne(t, key).Envelope()); err != nil || !inserted {
+			t.Fatalf("enqueue = (%t, %v)", inserted, err)
+		}
+		first := reserve(t, backend, key)
+		if attempt, err := backend.JobStart(t.Context(), key, first.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("start = (%d, %v)", attempt, err)
+		}
+		advance(t, client, keys, leaseTTL)
+		if _, err := backend.JobStats(t.Context(), key); err != nil {
+			t.Fatal(err)
+		}
+		failedRec := inspectRecord(t, backend, key, first.Envelope.ID())
+		token, err := failedRec.RetryToken()
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := jobs.RetryRequest{Target: failedRec.Envelope.Target(), Token: token}
+		if changed, err := backend.JobRetry(t.Context(), key, req); err != nil || !changed {
+			t.Fatalf("retry = (%t, %v)", changed, err)
+		}
+		claim := reserve(t, backend, key)
+		if claim.Retries != 1 || claim.Attempts != 0 {
+			t.Fatalf("reserved retried job retries=%d attempts=%d", claim.Retries, claim.Attempts)
+		}
+		if attempt, err := backend.JobStart(t.Context(), key, claim.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("retry start = (%d, %v)", attempt, err)
+		}
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, claim.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != jobs.Succeeded || gotReason != jobs.NoReason {
+			t.Fatalf("retry finish = (%q, %q, %v)", gotState, gotReason, err)
+		}
+		done := inspectRecord(t, backend, key, first.Envelope.ID())
+		assertLastTransition(t, done, jobs.Succeeded, jobs.NoReason)
+		if done.Retries != 1 || done.LastRetry != req.Token {
+			t.Fatalf("completed retried record retries=%d last_retry=%q, want (1, %q)", done.Retries, done.LastRetry, req.Token)
+		}
+		assertListContains(t, backend, key, done)
+	})
+
+	t.Run("requeue_after_expiry_then_handler_failure", func(t *testing.T) {
+		client, backend, key := jobFixture(t)
+		keys := jobKeys(key)
+		policy := jobs.DefaultPolicy(key.Queue())
+		policy.Attempts = 2
+		def := jobs.Define[jobtest.Payload]("retained.owner.work", 1, policy)
+		p, err := def.Capture(t.Context(), jobtest.Payload{Text: "requeue-then-fail"}, jobs.Options[jobtest.Payload]{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if inserted, err := backend.JobEnqueue(t.Context(), key, p.Envelope()); err != nil || !inserted {
+			t.Fatalf("enqueue = (%t, %v)", inserted, err)
+		}
+		first := reserve(t, backend, key)
+		if attempt, err := backend.JobStart(t.Context(), key, first.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("start 1 = (%d, %v)", attempt, err)
+		}
+		advance(t, client, keys, leaseTTL)
+		if _, err := backend.JobStats(t.Context(), key); err != nil {
+			t.Fatal(err)
+		}
+		second := reserve(t, backend, key)
+		if second.Envelope.ID() != first.Envelope.ID() || second.Attempts != 1 {
+			t.Fatalf("reserved (%s, attempts=%d), want (%s, 1)", second.Envelope.ID(), second.Attempts, first.Envelope.ID())
+		}
+		if attempt, err := backend.JobStart(t.Context(), key, second.Ownership); err != nil || attempt != 2 {
+			t.Fatalf("start 2 = (%d, %v)", attempt, err)
+		}
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, second.Ownership, jobs.Result{State: jobs.Failed, Reason: jobs.HandlerFailed}); err != nil || gotState != jobs.Failed || gotReason != jobs.HandlerFailed {
+			t.Fatalf("finish 2 = (%q, %q, %v)", gotState, gotReason, err)
+		}
+		rawBefore, _, _ := decodeHeader(t, client, keys, first.Envelope.ID())
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, first.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
+			t.Fatalf("late first-lease finish = (%q, %q, %v)", gotState, gotReason, err)
+		}
+		if rawAfter, _, _ := decodeHeader(t, client, keys, first.Envelope.ID()); rawAfter != rawBefore {
+			t.Fatal("late first-lease finish mutated failed record")
+		}
+		rec := inspectRecord(t, backend, key, first.Envelope.ID())
+		assertLastTransition(t, rec, jobs.Failed, jobs.HandlerFailed)
+		if rec.Attempts != 2 || rec.Exceptions != 1 || !rec.LeaseExpiresAt.IsZero() {
+			t.Fatalf("handler failure record attempts=%d exceptions=%d expiry=%v, want (2, 1, zero)", rec.Attempts, rec.Exceptions, rec.LeaseExpiresAt)
+		}
+		assertListContains(t, backend, key, rec)
+	})
+
+	t.Run("direct_finish_reaps_without_prior_maintenance", func(t *testing.T) {
+		client, backend, key := jobFixture(t)
+		keys := jobKeys(key)
+		if inserted, err := backend.JobEnqueue(t.Context(), key, captureOne(t, key).Envelope()); err != nil || !inserted {
+			t.Fatalf("enqueue = (%t, %v)", inserted, err)
+		}
+		res := reserve(t, backend, key)
+		if attempt, err := backend.JobStart(t.Context(), key, res.Ownership); err != nil || attempt != 1 {
+			t.Fatalf("start = (%d, %v)", attempt, err)
+		}
+		advance(t, client, keys, leaseTTL)
+		if _, state, _ := decodeHeader(t, client, keys, res.Envelope.ID()); state != jobs.Running {
+			t.Fatalf("pre-finish raw state = %q, want running", state)
+		}
+		if state, reason, err := backend.JobFinish(t.Context(), key, res.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || state != jobs.Failed || reason != jobs.AttemptLimit {
+			t.Fatalf("direct finish = (%q, %q, %v), want (%q, %q, nil)", state, reason, err, jobs.Failed, jobs.AttemptLimit)
+		}
+		afterRaw, state, owner := decodeHeader(t, client, keys, res.Envelope.ID())
+		if state != jobs.Failed || owner != "" {
+			t.Fatalf("post-finish header = (%q, %q), want (%q, empty)", state, owner, jobs.Failed)
+		}
+		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, res.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
+			t.Fatalf("repeat direct finish = (%q, %q, %v), want empty", gotState, gotReason, err)
+		}
+		if afterRepeat, _, _ := decodeHeader(t, client, keys, res.Envelope.ID()); afterRepeat != afterRaw {
+			t.Fatal("repeat direct finish mutated raw record")
+		}
+	})
 }

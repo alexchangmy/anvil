@@ -25,7 +25,7 @@ func TestDeployCommand(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			metadata, err := json.Marshal(struct{ Path, Version, Dir string }{frameworkinfo.ModulePath, "v0.5.3", frameworkDir})
+			metadata, err := json.Marshal(struct{ Path, Version, Dir string }{frameworkinfo.ModulePath, "v0.1.0", frameworkDir})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -43,9 +43,9 @@ func TestDeployCommand(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			build := frameworkinfo.Build{Version: "v0.5.3"}
+			build := frameworkinfo.Build{Version: "v0.1.0"}
 			if mode == "version-mismatch" {
-				build.Version = "v0.6.0"
+				build.Version = "v0.1.1"
 			} else if mode == "development" {
 				build.Version = ""
 			}
@@ -56,7 +56,7 @@ func TestDeployCommand(t *testing.T) {
 			var wantErrors []string
 			switch mode {
 			case "version-mismatch":
-				wantErrors = []string{"v0.6.0", "v0.5.3"}
+				wantErrors = []string{"v0.1.1", "v0.1.0"}
 			case "no-tool":
 				wantErrors = []string{"no deploy tool"}
 			case "missing-python":

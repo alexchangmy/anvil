@@ -207,20 +207,20 @@ type Search struct{ Term string }
 }
 
 func TestFrameworkVersionMismatchFailsBeforeWriting(t *testing.T) {
-	selected := &listedModule{Path: framework, Version: "v0.2.0"}
+	selected := &listedModule{Path: framework, Version: "v0.1.0"}
 	for _, test := range []struct {
 		name    string
 		build   frameworkinfo.Build
 		module  *listedModule
 		failure bool
 	}{
-		{"match", frameworkinfo.Build{Version: "v0.2.0"}, selected, false},
-		{"mismatch", frameworkinfo.Build{Version: "v0.3.0"}, selected, true},
+		{"match", frameworkinfo.Build{Version: "v0.1.0"}, selected, false},
+		{"mismatch", frameworkinfo.Build{Version: "v0.1.1"}, selected, true},
 		{"development tool", frameworkinfo.Build{}, selected, false},
-		{"local replacement", frameworkinfo.Build{Version: "v0.3.0"}, &listedModule{Path: framework, Version: "v0.2.0", Replace: &listedModule{Path: "../framework"}}, false},
-		{"cross-module replacement", frameworkinfo.Build{Version: "v0.3.0"}, &listedModule{Path: framework, Version: "v0.2.0", Replace: &listedModule{Path: "fork.example/framework", Version: "v0.3.0"}}, true},
-		{"matching replacement", frameworkinfo.Build{Path: "fork.example/framework", Version: "v0.3.0"}, &listedModule{Path: framework, Version: "v0.2.0", Replace: &listedModule{Path: "fork.example/framework", Version: "v0.3.0"}}, false},
-		{"framework module", frameworkinfo.Build{Version: "v0.3.0"}, &listedModule{Path: framework, Main: true}, false},
+		{"local replacement", frameworkinfo.Build{Version: "v0.1.1"}, &listedModule{Path: framework, Version: "v0.1.0", Replace: &listedModule{Path: "../framework"}}, false},
+		{"cross-module replacement", frameworkinfo.Build{Version: "v0.1.1"}, &listedModule{Path: framework, Version: "v0.1.0", Replace: &listedModule{Path: "fork.example/framework", Version: "v0.1.1"}}, true},
+		{"matching replacement", frameworkinfo.Build{Path: "fork.example/framework", Version: "v0.1.1"}, &listedModule{Path: framework, Version: "v0.1.0", Replace: &listedModule{Path: "fork.example/framework", Version: "v0.1.1"}}, false},
+		{"framework module", frameworkinfo.Build{Version: "v0.1.1"}, &listedModule{Path: framework, Main: true}, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			g := &packageGraph{framework: test.module}

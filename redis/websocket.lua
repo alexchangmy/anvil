@@ -39,7 +39,7 @@ if redis.call('HLEN', metadata) > fields or redis.call('ZCARD', connections) > l
 if redis.call('HSTRLEN',metadata,'policy')>64 or redis.call('HSTRLEN',metadata,'limits')>2048 or redis.call('HSTRLEN',metadata,'time')>16 or redis.call('HSTRLEN',metadata,'revision')>16 or (history and redis.call('HSTRLEN',metadata,'layout')>1) then return {-1} end
 local previous = redis.call('HGET', metadata, 'policy')
 -- Metadata of another layout is named before any policy comparison and is
--- never written: the previous release's fleet must be replaced, not mixed.
+-- never written: configurations with different history layouts cannot share a namespace.
 if previous and history and redis.call('HGET', metadata, 'layout') ~= '2' then return {-9} end
 if previous and (redis.call('HLEN',metadata)~=fields or not redis.call('HGET',metadata,'time') or not redis.call('HGET',metadata,'revision')) then return {-1} end
 if previous and (previous ~= policy or redis.call('HGET', metadata, 'limits') ~= ARGV[3]) then return {-2} end

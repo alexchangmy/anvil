@@ -235,6 +235,12 @@ func TestImpersonatorHashIsRedacted(t *testing.T) {
 	}
 	unboundRequest, unboundRecord := request, record
 	unboundRequest.ImpersonatorHash, unboundRecord.ImpersonatorHash = Digest{}, Digest{}
+	if err := unboundRequest.Validate(address); !errors.Is(err, fault.Invalid) {
+		t.Fatalf("unbound impersonation creation validate = %v, want fault.Invalid", err)
+	}
+	if err := unboundRecord.Validate(address); !errors.Is(err, fault.Invalid) {
+		t.Fatalf("unbound impersonation record validate = %v, want fault.Invalid", err)
+	}
 	for _, pair := range [][2]any{
 		{unboundRequest, request},
 		{unboundRecord, record},

@@ -276,7 +276,7 @@ keeps the raw record, envelope, deduplication identity, uniqueness window, and a
 accounting charges. The first-quarantine timestamp stays fixed. Ordinary expiry
 of a uniqueness window still occurs. Group cleanup never quarantines: it validates
 all members and removes them with their group. Missing members retain their group
-and fail closed, including groups partially retired by an earlier framework version.
+and fail closed.
 
 Use the application's existing command declaration:
 

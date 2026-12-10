@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"flag"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -344,27 +346,49 @@ func TestManifestDetailedErrorProjectionReachability(t *testing.T) {
 	}
 }
 
-// The hand-kept v8 baseline uses only the built-in envelope graph and catalog
-// retained in the current-contracts/client v8 manifest, with no operations.
-func TestManifestDetailFreeBytesOnlyChangeVersion(t *testing.T) {
-	old, err := os.ReadFile("testdata/detail_free_v8.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+var updateManifestGoldens = flag.Bool("update-manifest-goldens", false, "refresh manifest golden output")
+
+func TestManifestDetailFreeOmitsDetailsType(t *testing.T) {
 	source, err := Build(t.Context(), Sources{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	current, _ := source.JSON()
-	expected := bytes.Replace(old, []byte(`"version": 8`), []byte(`"version": `+strconv.Itoa(Version)), 1)
-	if !bytes.Equal(current, expected) {
-		t.Fatal("detail-free manifest changed beyond its version")
-	}
-	if _, err := Decode(old); err == nil {
-		t.Fatal("v8 compatibility reader was added")
+	current, err := source.JSON()
+	if err != nil {
+		t.Fatal(err)
 	}
 	if bytes.Contains(current, []byte("details_type")) {
 		t.Fatal("empty details metadata serialized")
+	}
+	golden := filepath.Join("testdata", "detail_free.golden.json")
+	if *updateManifestGoldens {
+		if err := os.MkdirAll(filepath.Dir(golden), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(golden, current, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(current, want) {
+		t.Fatalf("detail-free manifest differs from %s; refresh with -update-manifest-goldens", golden)
+	}
+	decoded, err := Decode(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := decoded.JSON()
+	if err != nil || !bytes.Equal(current, again) {
+		t.Fatal("detail-free manifest changed across Decode")
+	}
+	for _, badVersion := range []int{Version - 1, Version + 1} {
+		mutated := bytes.Replace(current, []byte(`"version": `+strconv.Itoa(Version)), []byte(`"version": `+strconv.Itoa(badVersion)), 1)
+		if _, err := Decode(mutated); err == nil {
+			t.Fatalf("Decode accepted manifest version %d", badVersion)
+		}
 	}
 }
 

@@ -99,24 +99,19 @@ breaking change.
 
 ## Strict HTTP error presentation
 
-Default-only applications keep manifest version 14, realtime protocol 2 and
-the existing manifest, OpenAPI and generated client bytes. An operation opting
-into a scope policy adds the optional `error_presentation` member. A current
-reader accepts both v14 forms and validates the declared shape, applicable
-mappings, error catalogue and budgets. A pre-policy reader refuses the new
-member under its unknown-field check.
+Default-only applications emit manifest version 14 and omit `error_presentation`
+and `error_variants` on default operations. An operation opting into a scope
+policy adds `error_presentation` and `error_variants`; manifest decoding
+validates the declared shape, applicable mappings, error catalogue and budgets.
 
-1. Deploy readers, exporters and tooling that support `error_presentation`
-   before publishing a manifest containing a strict operation.
-2. Prepare the matching server, manifest, OpenAPI document and generated client
-   entries, including their shared runtimes. Replace existing envelope readers
-   for the affected operations before switching their response bodies. During
-   a staged deployment, direct clients to the matching server cohort.
-3. Retain the previous server, client and artifacts together for rollback.
-   Existing idempotency keys and stored success bytes keep their format and
-   fingerprint. Tightening a success-response budget separately can prevent
-   replay of an older result. Keep readers capable of restoring retained
-   successes through their retention period.
+1. Keep the server, manifest, OpenAPI document and generated client entries
+   aligned, including their shared runtimes. When opting an operation into a
+   scope error policy, update clients alongside the server and direct staged
+   cohorts to matching servers.
+2. Idempotency keys and stored success bytes keep their format and fingerprint.
+   Tightening a success-response budget separately can prevent replay of a
+   retained result; keep readers capable of restoring retained successes through
+   their retention period.
 
 Adding a framework failure class breaks the exhaustive policies of opted-in
 applications. Ship that change in a major release
@@ -128,99 +123,70 @@ the scope and the mapping its application must add.
 
 ## Resumable realtime subscriptions — protocol 2, manifest 14
 
-Realtime protocol 2 replaces protocol 1, for every application with realtime
-channels, whether or not a channel declares history. There is no `anvil.v1`
-alongside it.
+Realtime uses protocol 2 (`anvil.v2`) for every application with realtime
+channels, whether or not a channel declares history.
 
-- `websocket.ProtocolVersion` is 2 and `websocket.Subprotocol` is `anvil.v2`. A frame
-  with `v: 1` gets `unsupported_version`, and an upgrade that does not offer
-  `anvil.v2` gets 400. A browser tab that holds a client bundle generated for
-  protocol 1 cannot connect until it reloads the regenerated bundle, and a protocol 2
-  bundle cannot connect to a hub of the previous release.
+- `websocket.ProtocolVersion` is 2 and `websocket.Subprotocol` is `anvil.v2`. A
+  frame with another protocol version gets `unsupported_version`, and an upgrade
+  that does not offer `anvil.v2` gets 400. A browser tab holding a client bundle
+  for another protocol version cannot connect until it reloads the regenerated
+  bundle.
 - `subscribe` may carry `resume` (valid only on subscribe, never with `replay`).
   `subscribed` always carries `status` (`fresh`, `resumed` or `resync`) and, on a
-  channel with history, `head`. A `resync` frame is a new response type. The
-  exported protocol description gains `responses.resync` and `subscription_statuses`
+  channel with history, `head`. `resync` is a response type described by
+  `responses.resync` and `subscription_statuses`
   (`websocket.ProtocolResponses.Resync`, `websocket.ProtocolInfo.SubscriptionStatuses`).
-  `websocket/testdata/protocol-v2.json` is the recorded conversation and replaces
-  `protocol-v1.json`.
-- **Manifest version 14** carries realtime protocol 2. Version 13 and version 14
-  readers reject each other's manifests.
+  `websocket/testdata/protocol-v2.json` records the wire conversation.
+- **Manifest version 14** carries realtime protocol 2; manifest decoders reject
+  any other manifest version.
 - The generated TypeScript `subscribe()` resolves `{ status, members }` (a channel
-  without history) or `{ status, head, members }` (a channel with history) instead of
-  the members array. `SubscribeOptions` is `{ signal }`; `replay` and `resume` exist
-  only on channels with history (`RealtimeResumableSubscribeOptions`, never both) and are a
-  compile error elsewhere. An event handler of a channel with history returns a
-  promise (a handler that returns nothing no longer compiles). New exports:
-  `followRealtime`, `RealtimeResumePosition`, `RealtimeSyncToken`,
-  `RealtimeSubscriptionStatus`, `RealtimeUnsyncedReason`, `RealtimeResumableHandle` and
-  related types; `Realtime.closed`; the
-  handle gains `position`, `isSynced`, `syncToken`, `settled`, `synced` and
+  without history) or `{ status, head, members }` (a channel with history).
+  `SubscribeOptions` is `{ signal }`; `replay` and `resume` exist only on
+  channels with history (`RealtimeResumableSubscribeOptions`, never both) and are
+  a compile error elsewhere. An event handler of a channel with history returns a
+  promise and must be idempotent. For channels with history, use `followRealtime`
+  or await `syncToken()` before loading state and call `synced(token)` afterward
+  (publishing after commit and reading from the primary so the load reflects at
+  least the answered `head`). Exports include `followRealtime`,
+  `RealtimeResumePosition`, `RealtimeSyncToken`, `RealtimeSubscriptionStatus`,
+  `RealtimeUnsyncedReason`, `RealtimeResumableHandle`, `Realtime.closed`, and
+  handle members `position`, `isSynced`, `syncToken`, `settled`, `synced` and
   `onUnsynced` on channels with history.
-- `websocket.ClusterBackend`: `WebSocketPublish` replaces `WebSocketAppend`;
-  `WebSocketHistory` takes a `HistoryRequest` and returns a `HistoryResult`;
-  `websocket.NewClusterKey` takes a `history` flag; `websocket.NotApplied` marks an
-  adapter refusal as definite. `redis.WebSocketBackend` is the only adapter in the
-  framework; a custom backend moves to the new methods.
+- `websocket.ClusterBackend` uses `WebSocketPublish`, `WebSocketHistory` (taking
+  `HistoryRequest` and returning `HistoryResult`), `websocket.NewClusterKey`
+  (with a `history` flag), and `websocket.NotApplied` for definite adapter
+  refusals. `redis.WebSocketBackend` is the framework adapter.
 - History is per scope: a room and the whole channel each keep their own events
-  within `ReplayConfig`, and room replay no longer filters one channel-wide bucket. A
-  replay that does not fit the connection's queue or byte budget answers `resync`
-  instead of disconnecting the consumer. A replayed event can repeat an event the
-  connection already received (after a resubscribe, or a broadcast first received
-  through another room), so handlers are idempotent.
-- New settings, `MaxHistoryScopes` (default 1,024, 1 to 262,144) and
-  `MaxHistoryBytes` (default 256 MiB, 1 MiB to 64 GiB), on `websocket.Config` and
+  within `ReplayConfig`. A replay that does not fit the connection's queue or
+  byte budget answers `resync` instead of disconnecting the consumer. A replayed
+  event can repeat an event the connection already received (after a resubscribe,
+  or a broadcast first received through another room), so handlers are
+  idempotent.
+- `MaxHistoryScopes` (default 1,024, 1 to 262,144) and `MaxHistoryBytes`
+  (default 256 MiB, 1 MiB to 64 GiB) on `websocket.Config` and
   `websocket.ClusterConfig` (generated keys `realtime.config.max_history_scopes`,
   `realtime.config.max_history_bytes`, `cluster.max_history_scopes` and
-  `cluster.max_history_bytes`). Construction refuses a registry whose history worst
-  case exceeds `MaxHistoryBytes` and names the channel and the ways out; this
-  replaces the fixed 256 MiB check of the local hub, and the local estimate now also
-  counts the stored payload. Breaking for a literal: a `websocket.Config` or
-  `websocket.ClusterConfig` composed as a struct literal must set both fields, because
-  zero is out of range and refused at construction; a configuration that starts from
-  `DefaultConfig` or `DefaultClusterConfig`, and a configured application, is
-  unaffected. A local hub reads `Config`'s pair; a distributed hub and a publisher
-  read `ClusterConfig`'s pair and only range-check `Config`'s.
+  `cluster.max_history_bytes`) bound history memory. The estimate multiplies the
+  sum of the per-channel costs by `MaxHistoryScopes`: each history channel costs
+  `Bytes + 512 x Messages + 1 KiB` per scope for Redis or
+  `2 x Bytes + 512 x Messages + 1 KiB` for a local hub. Construction refuses a
+  registry whose worst case exceeds `MaxHistoryBytes` and refuses zero values on
+  struct literals (start from `DefaultConfig` or `DefaultClusterConfig`, or use
+  a configured application). A local hub reads `Config`'s pair; a distributed
+  hub and a publisher read `ClusterConfig`'s pair and range-check `Config`'s.
 - Redis: a namespace whose registry has a channel with history uses layout 2
-  (per-scope keys, an `epoch` key and a `layout` field in the metadata) and requires
-  Redis 7 and `publish` on the namespace's fan-out channel; it needs no new ACL
-  command (`multi exec discard del eval evalsha` are in the deployment tooling's
-  list), tool generation or re-render. Layout 2 and the previous layout refuse each
-  other without writing. The previous per-channel history keys are neither read nor
-  written and expire by their own TTL. A namespace without a channel with history
-  keeps its Redis metadata, keys, commands and permissions.
-
-Consumer migration:
-
-1. Adopt the release and regenerate the client (`contracts:export` and the client
-   build); reload open browser tabs.
-2. Replace hard-coded `Version: 1` frames in tests and tools with
-   `websocket.ProtocolVersion`. Move a custom `ClusterBackend` to `WebSocketPublish` and
-   the new `WebSocketHistory`, and pass the history flag to `NewClusterKey`.
-3. TypeScript: read `subscribe()` as a result object; remove `replay` on channels
-   without history; make handlers of channels with history return a promise that
-   covers their work and idempotent; for a channel with history, replace a
-   hand-written reconnect loop with `followRealtime`, or await `syncToken()` before
-   the load and call `synced(token)` after it. The load must reflect at least the
-   `head` the server answered, so publish after commit and read from the primary.
-4. An application without a channel with history changes nothing in Redis and its
-   deploy is an ordinary rolling one; during the roll, event publications across
-   releases are dropped (counted in `DroppedEnvelopes`).
-5. For an application with history, adjust `MaxHistoryScopes` or `MaxHistoryBytes`
-   if the estimated history exceeds the configured budget (256 MiB by default).
-   The estimate multiplies the sum of the per-channel costs by `MaxHistoryScopes`.
-   Each history channel costs `Bytes + 512 x Messages + 1 KiB` per scope for Redis
-   or `2 x Bytes + 512 x Messages + 1 KiB` for a local hub. The namespace policy
-   includes each channel's `ReplayConfig`. You can change the overall scope cap
-   and byte budget without a namespace cutover. Ensure Redis 7 and the `publish`
-   grant, then deploy under a new
-   realtime namespace and switch publishers together with the hubs, or stop every hub
-   and publisher of the previous release and wait for its metadata to expire (the
-   larger of twice the connection TTL and the longest replay TTL), then start the
-   new release. Until then a new hub fails to start with `PolicyConflict`.
-6. An application that adds its first channel with history changes its policy and
-   its metadata layout: check Redis 7 and the `publish` grant and set the history
-   limits first, then follow step 5.
+  (per-scope keys, an `epoch` key and a `layout` field in its five-field
+  metadata) and requires Redis 7 and `publish` on the namespace's fan-out
+  channel (`multi exec discard del eval evalsha`). A namespace without a channel
+  with history uses four metadata fields and omits `layout`. The namespace
+  policy includes each channel's `ReplayConfig`; the overall scope cap and byte
+  budget can change without a namespace cutover. Adding a namespace's first
+  history channel (or removing its last) changes both policy and layout: ensure
+  Redis 7 and the `publish` grant, adjust history limits if needed, and deploy
+  under a new realtime namespace (switching publishers together with the hubs)
+  or stop every hub and publisher sharing the namespace and wait for its
+  metadata to expire (the larger of twice the connection TTL and the longest
+  replay TTL).
 
 A Redis restart, `SCRIPT FLUSH` and a release that changes the websocket script each
 make every resume answer `resync` once; see the
@@ -374,9 +340,9 @@ scopes or method signatures require regeneration and consumer compilation. A
 successful runtime codec test alone does not establish declaration support.
 Do not combine a newer generator with an older runtime by accident. Enum cases
 are the exported typed constants declared as values; aliases of another case are
-not cases. An unexported constant with its own value was a case in earlier
-releases, so regeneration now fails on it instead of dropping that wire value:
-export it to keep it, or mark it `//anvil:ignore` to remove it deliberately.
+not cases. An unexported constant with its own value fails generation instead of
+being silently dropped: export it to include it as a case, or mark it
+`//anvil:ignore` to exclude it deliberately.
 
 Plugin release versions and framework compatibility requirements use the existing
 typed [plugin manifest](../plugin/manifest/manifest.go). Its `FrameworkVersion`
@@ -395,11 +361,11 @@ not inferred from a synthetic packaging candidate version.
 | WebSocket protocol | Retain the declared protocol version and frozen transport fixtures. A version change requires explicit negotiation/migration; do not silently reinterpret messages. Handshake tickets are an additive opt-in: frames are unchanged by them, the exported protocol description gains `ticket_subprotocol_prefix`, and hubs without `WithTickets` reject a ticket with 401. Ticket issuance needs the token migration `000004_create_tickets`. |
 | Job payload `Version` | Keep handlers for retained producer versions until queued, delayed, retried and workflow work has drained or been deliberately migrated. |
 | Job envelope transport version | Format 3 (`jobs.CurrentEnvelopeVersion`) is the only accepted and emitted format; trace is optional. See [job trace envelopes](guides/job-trace-rollout.md). |
-| WebSocket history layout | An application with a channel that declares history stores per-scope history in Redis layout 2; layout 2 and the previous layout refuse each other without writing (the new release reports `PolicyConflict` naming the layout; the previous release fails its calls with `fault.Invalid`, message `stored Redis WebSocket state is corrupt`, although nothing is corrupt and nothing is written, so do not repair it), so deploy under a new realtime namespace or wait for the old metadata to expire. An application without such a channel keeps its previous layout. See [resumable subscriptions](#resumable-realtime-subscriptions--protocol-2-manifest-14). |
+| WebSocket history layout | An application with a channel that declares history stores per-scope history in Redis layout 2 (five metadata fields, including `layout`); a namespace without history channels stores four metadata fields and omits `layout`. Two configurations with different layouts sharing one namespace refuse each other without writing: a history-enabled process reading non-history metadata returns `PolicyConflict` naming the layout, while a history-disabled process reading layout-2 metadata returns `fault.Invalid` (`stored Redis WebSocket state is corrupt`). Deploy under a new realtime namespace or stop processes using the namespace and wait for its metadata to expire. See [resumable subscriptions](#resumable-realtime-subscriptions--protocol-2-manifest-14). |
 | WebSocket cluster policy | The namespace policy fingerprint includes cluster limits such as `MaxConnections` (default 65,536). During a rolling upgrade, pin the previous value on new processes or deploy the new release under a new realtime namespace; mixed fingerprints are rejected as `PolicyConflict`. The fan-out envelope carries a publication's excluded connection (`RelayToOthers`, `ExceptConnection`). A hub drops a single envelope it cannot read instead of stopping. |
-| Redis cache entries | Tagged cache payloads store their snapshot fingerprint. Entries written by an earlier release are misses that the next write replaces; for a rolling upgrade shared by old and new processes, deploy the new release under a new cache namespace. |
+| Redis cache entries | Tagged cache payloads store their snapshot fingerprint. Entries whose fingerprint does not match the current snapshot are misses that the next write replaces; deploy incompatible cache formats under a new cache namespace. |
 | Redis rate-limit buckets | Fixed windows start at a per-key phase. A bucket that does not match the current shape is rejected without writes or automatic replacement; `Clear` is the explicit repair path for an owned address. See [Redis bucket validation and repair](guides/rate-limiting.md#redis-authority) and [typed namespaces](guides/rate-limiting.md). |
-| Redis job queue storage layout | Layout 3 only; unsupported layouts fail closed without writes. Embedded envelopes, terminal workflow members in the independent finished index, and groups without string catch/finally fields are invalid. Quarantine and current sparse-field defaults remain. On the v1 line, records written by the current backend must remain accepted without quarantine by v1.0.0; `TestRedisJobsV100ContractSweep`, `TestRedisJobsV100Compatibility`, and `TestRedisJobsV100KeyLayout` pin the v1.0.0 script (`redis/testdata/jobs-v1.0.0.lua`) and queue key names, and after every backend call of the shared job contract suite require every job or workflow record whose stored value is new or changed to be read and accepted without quarantine by the other script (current writes by the frozen v1.0.0 script; v1.0.0 writes by the current script). They do not run the v1.0.0 Go code, compare index contents only where a contract assertion or the periodic/cleanup full sweep reads them, and cannot detect a changed meaning of a field that both scripts accept through acceptance alone. See [storage layout](guides/jobs-operations.md#redis-queue-storage-layout). |
+| Redis job queue storage layout | Layout 3 only; unsupported layouts fail closed without writes. Embedded envelopes, terminal workflow members in the independent finished index, and groups without string catch/finally fields are invalid. Quarantine and current sparse-field defaults remain. See [storage layout](guides/jobs-operations.md#redis-queue-storage-layout). |
 | Deployment job commands | Register `jobs/command.Declaration` through the application CLI and resolve `services.Jobs`. Use the deploy tools floor below when moving an older installation. |
 | Infrastructure Redis inventory | Use `Plan.RedisKeys` for deployment ACL inventory. |
 | Outbox records | Preserve captured bytes, IDs and destinations across retries. An ambiguous publish is reconciled using the same captured pending operation. |
@@ -411,7 +377,7 @@ not inferred from a synthetic packaging candidate version.
 | Client message formatting | Additive: entries export `catalogTranslations`, `formatText`, `formatMessage`, `CatalogMessageKey` and `CatalogMessageArguments`. The last two names are reserved, so a schema with exactly that name receives a qualified TypeScript name. |
 | Generated TypeScript layout | `contracts:export` publishes `<prefix>_runtime_anvil.gen.ts` and `<prefix>_runtime_realtime_anvil.gen.ts`. Commit and serve both with the client entry that imports them. Compare `manifestJSON` as parsed JSON. `typescript.Render` returns one self-contained module. `typescript.ExportCommand` accepts optional `Surface` values. |
 | Per-guard token lifetimes | `token.New` and `application.NewTokenGuard` accept variadic `token.Option` values. A guard without a lifetime override issues with the store's lifetimes. Issued families retain their stored lifetimes. |
-| Token refresh history | Refresh keeps the current and previous generation rows and moves older consumed refresh digests to `anvil_token_consumed_refreshes`. A rollback to an earlier release keeps valid tokens working but loses reuse detection for digests already moved. |
+| Token refresh history | Refresh keeps the current and previous generation rows and moves older consumed refresh digests to `anvil_token_consumed_refreshes` for reuse detection. |
 
 See [job trace rollout](guides/job-trace-rollout.md),
 [client contracts](guides/client-contracts.md), [realtime](guides/websocket.md),

@@ -196,15 +196,14 @@ func TestRealtimeTypesRefuseWhatTheDesignForbids(t *testing.T) {
 	}
 }
 
-// formerRealtimeNames are the names v0.59.0 first gave the realtime runtime
-// without a prefix; an application may own any of them.
-var formerRealtimeNames = []string{"FollowOptions", "ResumableEventHandler", "ResumableEventInfo", "ResumableHandle", "ResumableSubscribeOptions", "ResumableSubscribeResult", "ResumePosition", "SettleOptions", "SubscribeResult", "SubscriptionStatus", "SyncToken", "UnsyncedReason"}
+// unprefixedRealtimeNames are unprefixed names that applications may declare
+// without colliding with the realtime runtime's prefixed exports.
+var unprefixedRealtimeNames = []string{"FollowOptions", "ResumableEventHandler", "ResumableEventInfo", "ResumableHandle", "ResumableSubscribeOptions", "ResumableSubscribeResult", "ResumePosition", "SettleOptions", "SubscribeResult", "SubscriptionStatus", "SyncToken", "UnsyncedReason"}
 
-// TestApplicationTypesKeepTheNamesTheRealtimeRuntimeOnceTook declares
-// application schemas named like each former unprefixed realtime export and
-// requires the generated client to keep them unchanged, compile with the
-// runtime and still type a channel with history.
-func TestApplicationTypesKeepTheNamesTheRealtimeRuntimeOnceTook(t *testing.T) {
+// TestApplicationTypesKeepUnprefixedRealtimeNames declares application schemas
+// with unprefixed realtime names and requires the generated client to keep them
+// unchanged, compile with the runtime and still type a channel with history.
+func TestApplicationTypesKeepUnprefixedRealtimeNames(t *testing.T) {
 	registry, err := websocket.NewRegistry(func() websocket.Registration {
 		updates := websocket.Public[struct{}]("updates", websocket.DefineRooms(anvilhttp.StringPath[string]())).WithReplay(websocket.ReplayConfig{Messages: 8, Bytes: 8192, TTL: time.Minute})
 		return websocket.Register(updates, websocket.DefineOutgoing(updates, "updated", contract.StringJSON[string]()).Registration())
@@ -218,7 +217,7 @@ func TestApplicationTypesKeepTheNamesTheRealtimeRuntimeOnceTook(t *testing.T) {
 	}
 	holder := contract.Type{ID: "app/billing.Holder", Kind: contract.ObjectKind}
 	types := []contract.Type{holder}
-	for _, name := range formerRealtimeNames {
+	for _, name := range unprefixedRealtimeNames {
 		id := contract.TypeID("app/billing." + name)
 		types = append(types, contract.Type{ID: id, Kind: contract.StringKind})
 		types[0].Properties = append(types[0].Properties, contract.Property{Name: strings.ToLower(name), Type: id, Required: true})
@@ -231,7 +230,7 @@ func TestApplicationTypesKeepTheNamesTheRealtimeRuntimeOnceTook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range formerRealtimeNames {
+	for _, name := range unprefixedRealtimeNames {
 		for _, want := range []string{"export type " + name + " = string;", `readonly "app/billing.` + name + `": ` + name + ";"} {
 			if !strings.Contains(string(output), want) {
 				t.Errorf("application type %s lost its own name: missing %q", name, want)

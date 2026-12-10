@@ -188,7 +188,7 @@ func TestSelectedFramework(t *testing.T) {
 				if tool != "go" || !reflect.DeepEqual(args, []string{"list", "-m", "-json", frameworkinfo.ModulePath}) {
 					t.Fatalf("unexpected framework probe: %s %q", tool, args)
 				}
-				module := moduleInfo{Path: frameworkinfo.ModulePath, Version: "v0.5.3", Dir: dir}
+				module := moduleInfo{Path: frameworkinfo.ModulePath, Version: "v0.1.0", Dir: dir}
 				switch mode {
 				case "replacement":
 					module.Replace = &moduleInfo{Path: "local-framework"}
@@ -206,7 +206,7 @@ func TestSelectedFramework(t *testing.T) {
 				return json.Marshal(module)
 			})
 			if mode == "success" || mode == "replacement" {
-				want := frameworkinfo.Selection{Path: frameworkinfo.ModulePath, Version: "v0.5.3"}
+				want := frameworkinfo.Selection{Path: frameworkinfo.ModulePath, Version: "v0.1.0"}
 				if mode == "replacement" {
 					want = frameworkinfo.Selection{Path: "local-framework", Local: true}
 				}

@@ -63,7 +63,7 @@ type Record struct {
 	// Impersonator marks an impersonation session with its original actor.
 	Impersonator value.Optional[Impersonator] `json:",omitzero"`
 	// ImpersonatorHash binds an impersonation to the actor's credential at
-	// Start. A zero digest on an impersonation record denotes a legacy row.
+	// Start. An impersonation record without it is invalid and does not authenticate.
 	ImpersonatorHash Digest `json:"-"`
 }
 
@@ -124,6 +124,9 @@ func (r Record) Validate(address Address) error {
 		}
 		if r.Assurance != auth.Authenticated || r.Remember || r.ConfirmedAt.IsSet() {
 			return safeerror.NewFault(fault.Invalid, "invalid stored impersonation session")
+		}
+		if r.ImpersonatorHash.IsZero() {
+			return safeerror.NewFault(fault.Invalid, "impersonation session requires an actor credential binding")
 		}
 	} else if !r.ImpersonatorHash.IsZero() {
 		return safeerror.NewFault(fault.Invalid, "session credential binding requires an impersonator")

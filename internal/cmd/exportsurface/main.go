@@ -42,7 +42,7 @@ func run(root, out string, check bool, release string) error {
 		return safeerror.New("--check, --out and --release are mutually exclusive; give at most one")
 	}
 	if release != "" && !retirement.ValidReleaseTag(release) {
-		return safeerror.New("--release " + release + ": want a tag of the form vMAJOR.MINOR.PATCH, for example v0.53.0")
+		return safeerror.New("--release " + release + ": want a tag of the form vMAJOR.MINOR.PATCH, for example v0.1.0")
 	}
 	if release != "" {
 		problem, err := retirement.ReleaseTagProblem(root, release)

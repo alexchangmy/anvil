@@ -33,7 +33,7 @@ import (
 
 // Derived from migrate.Registry's canonical definition encoding. A change to
 // the shipped migration needs a new migration ID, not a new checksum.
-const createMigrationChecksum = "a21b2609556aeea8476ae2903a19c45e7240065b4401933336bc39591679e66f"
+const createMigrationChecksum = "640cfebd7aee5b381e59c22b3393a073573e0c4b50fea299c17a5078cda6c49e"
 
 type testClock struct{ now atomic.Pointer[time.Time] }
 
@@ -53,7 +53,7 @@ func TestMigrationIdentityAndConfigValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(definitions) != 1 || definitions[0].Key != (migrate.Key{Origin: "anvil.outbound_capture", ID: "000001_create_outbound_captures"}) || definitions[0].Version != "v0.19.0" || definitions[0].Mode != migrate.Transactional || len(definitions[0].Down) != 0 {
+	if len(definitions) != 1 || definitions[0].Key != (migrate.Key{Origin: "anvil.outbound_capture", ID: "000001_create_outbound_captures"}) || definitions[0].Version != "v0.1.0" || definitions[0].Mode != migrate.Transactional || len(definitions[0].Down) != 0 {
 		t.Fatal("outbound capture migration identity or reversal policy changed")
 	}
 	if checksum := registry.Entries()[0].Checksum.String(); checksum != createMigrationChecksum {

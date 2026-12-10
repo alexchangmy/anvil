@@ -15,17 +15,17 @@ func TestEffectiveModuleIdentity(t *testing.T) {
 		{"example.test/fork", "example.test/other-fork", true},
 		{"example.test/fork", "example.test/fork", false},
 	} {
-		build := moduleBuild(debug.Module{Path: ModulePath, Version: "v0.10.0", Replace: &debug.Module{Path: test.tool, Version: "v0.11.0"}})
-		if build.Path != test.tool || build.Version != "v0.11.0" {
+		build := moduleBuild(debug.Module{Path: ModulePath, Version: "v0.1.0", Replace: &debug.Module{Path: test.tool, Version: "v0.1.1"}})
+		if build.Path != test.tool || build.Version != "v0.1.1" {
 			t.Fatalf("lost replacement identity: %+v", build)
 		}
-		verified, err := build.Check(Selection{Path: test.selected, Version: "v0.11.0"})
+		verified, err := build.Check(Selection{Path: test.selected, Version: "v0.1.1"})
 		if !verified || (err != nil) != test.mismatch {
 			t.Fatalf("%s -> %s: verified=%v, err=%v", test.tool, test.selected, verified, err)
 		}
 	}
-	build := moduleBuild(debug.Module{Path: ModulePath, Version: "v0.11.0", Replace: &debug.Module{Path: "../local"}})
-	if verified, err := build.Check(Selection{Path: ModulePath, Version: "v0.11.0"}); verified || err != nil {
+	build := moduleBuild(debug.Module{Path: ModulePath, Version: "v0.1.1", Replace: &debug.Module{Path: "../local"}})
+	if verified, err := build.Check(Selection{Path: ModulePath, Version: "v0.1.1"}); verified || err != nil {
 		t.Fatalf("local build verified: %v, %v", verified, err)
 	}
 }

@@ -147,10 +147,10 @@ func TestDocumentationPackagedOfflineConsumer(t *testing.T) {
 	if !reflect.DeepEqual(beforeApp, documentationTree(t, app)) || !reflect.DeepEqual(beforeCache, documentationTree(t, cache)) {
 		t.Fatal("checker wrote to app or module cache")
 	}
-	put(t, app, "AGENTS.md", "Anvil guides: `developer-tooling-and-testing#"+anchor+"`\nUse `http.Endpoint.WithBodyValidation`.\n")
+	put(t, app, "AGENTS.md", "Anvil guides: `developer-tooling-and-testing#"+anchor+"`\nUse `translations.Text.Values().Entries()`.\n")
 	beforeApp = documentationTree(t, app)
 	output, err = documentationResult(t, app, offline, goBinary, "tool", "anvil", "docs", "check", "--dir", ".")
-	if err == nil || !strings.Contains(output, "AGENTS.md:2: [retired-api] http.Endpoint.WithBodyValidation is retired;") {
+	if err == nil || !strings.Contains(output, "AGENTS.md:2: [retired-api] cannot chain .Entries() onto translations.Text.Values();") {
 		t.Fatalf("packaged checker did not apply its embedded retirement rules: %v\n%s", err, output)
 	}
 	if !reflect.DeepEqual(beforeApp, documentationTree(t, app)) || !reflect.DeepEqual(beforeCache, documentationTree(t, cache)) {

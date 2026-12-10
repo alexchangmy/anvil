@@ -964,7 +964,7 @@ func TestRedisWebSocketNamespaceWithoutHistoryRunsTodaysScriptWithTheCurrentGran
 	ctx := t.Context()
 	bounds, err := websocketBounds(f.key.Limits())
 	websocketOK(t, err)
-	// Metadata exactly as the previous release wrote it: four fields.
+	// Metadata for a namespace without history: four fields.
 	websocketOK(t, f.client.raw.HSet(ctx, f.name("metadata"), "policy", f.key.Policy(), "limits", string(bounds), "time", strconv.FormatInt(time.Now().UnixMilli(), 10), "revision", "0").Err())
 	websocketOK(t, f.client.raw.PExpire(ctx, f.name("metadata"), time.Minute).Err())
 	user := f.restricted(nil, true)

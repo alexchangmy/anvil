@@ -34,8 +34,8 @@ import (
 // Derived from migrate.Registry's canonical definition encoding. A change to
 // the shipped migration needs a new migration ID, not a new checksum.
 const (
-	captureMigrationChecksum         = "47b8c830409866ee0565eeae841e0a10d5bf6d8cf1373ec15fac9a25d49919fd"
-	responseHeadersMigrationChecksum = "e60a92d521e0dba0c57abd3f1b2c783d208ee06d33068ca8997630cb7e0a2949"
+	captureMigrationChecksum         = "efbfa3a7db6fd31d0098f474d7ea61bf9d84feb30da0eb39e5f6ae1b503ecd64"
+	responseHeadersMigrationChecksum = "bedcd36a95d5e71a02834c72b0f1b1b12c3bb3a307249362a333b4c8ccb446a8"
 )
 
 type testClock struct{ now atomic.Pointer[time.Time] }

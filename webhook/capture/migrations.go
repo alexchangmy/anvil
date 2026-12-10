@@ -6,15 +6,13 @@ const (
 	MigrationOrigin    migrate.Origin  = "anvil.webhook_capture"
 	CreateTable        migrate.ID      = "000001_create_webhook_captures"
 	AddResponseHeaders migrate.ID      = "000002_add_response_headers"
-	Introduced         migrate.Version = "v0.17.0"
-	ResponseHeadersIn  migrate.Version = "v0.18.0"
+	Introduced         migrate.Version = "v0.1.0"
+	ResponseHeadersIn  migrate.Version = "v0.1.0"
 )
 
 // Migrations returns the framework-owned capture table. Application assembly
 // registers it for the configured database and schema; apply it with the
-// ordinary migration command before capture can store rows. Rolling back the
-// framework keeps the table; older writers omit response_headers and get its
-// empty default.
+// ordinary migration command before capture can store rows.
 func Migrations() []migrate.Definition {
 	return []migrate.Definition{createTable(), {Key: migrate.Key{Origin: MigrationOrigin, ID: AddResponseHeaders}, Version: ResponseHeadersIn, SQL: []string{
 		`ALTER TABLE anvil_webhook_captures ADD COLUMN response_headers jsonb NOT NULL DEFAULT '[]'::jsonb

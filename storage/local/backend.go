@@ -365,9 +365,9 @@ func (b *Backend) lock(ctx context.Context) (func(), error) {
 }
 
 // lockKey serializes check-and-publish for one key's hash shard. Publications
-// hold the store lock shared, so earlier framework versions that take it
-// exclusively still exclude every writer, while distinct shards proceed in
-// parallel. Hold it only across the condition check and rename.
+// hold the store lock shared so exclusive initialization excludes every writer,
+// while distinct shards proceed in parallel. Hold it only across the condition
+// check and rename.
 func (b *Backend) lockKey(ctx context.Context, key storage.ObjectKey) (func(), error) {
 	store, err := lockFailure(filelock.AcquireShared(ctx, b.root, lockName))
 	if err != nil {

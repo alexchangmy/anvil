@@ -254,11 +254,10 @@ its ID, creation time, absolute expiry and remember policy.
 credential. Once the actor's session ends (logout, revocation or expiry), the
 impersonation credential itself stops authenticating, so `Resume` fails with
 `auth.Unauthenticated` at authentication. When the actor's session was rotated
-meanwhile, when the actor is no longer eligible, or when the impersonation
-started before the binding migration and has no bound digest, `Resume` ends the
-impersonation and fails with `auth.Unauthenticated` caused by
-`session.ActorSessionEnded`. Impersonations created before the binding migration
-can still be used until they expire or are stopped.
+meanwhile or the actor is no longer eligible, `Resume` ends the impersonation
+and fails with `auth.Unauthenticated` caused by `session.ActorSessionEnded`.
+Every impersonation record carries the actor credential binding; a stored
+impersonation record without it is invalid and does not authenticate.
 `Resume` and `Stop` consume the impersonation only if it still carries the
 credential that authenticated the request and has not expired. A request
 admitted before that credential was rotated or expired removes nothing and fails

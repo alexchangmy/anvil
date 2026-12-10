@@ -41,6 +41,7 @@ func CheckApplicationDocument(name string, data []byte) error {
 type spellingPattern struct {
 	literal string
 	pattern *regexp.Regexp
+	report  string
 }
 
 func newSpelling(literal, pattern string) spellingPattern {
@@ -51,7 +52,14 @@ func (s spellingPattern) find(line string) string {
 	if !strings.Contains(line, s.literal) {
 		return ""
 	}
-	return s.pattern.FindString(line)
+	match := s.pattern.FindString(line)
+	if match == "" {
+		return ""
+	}
+	if s.report != "" {
+		return s.report
+	}
+	return match
 }
 
 // DocumentChecker compiles immutable retirement rules once for a document run.
@@ -68,11 +76,25 @@ type DocumentChecker struct {
 // application teaching. Documents are parsed through cache, which the run shares
 // with its other checks; nil parses every document privately.
 func NewDocumentChecker(strict bool, cache *markdown.Cache) (*DocumentChecker, error) {
-	denied, err := declarations()
+	entries, err := retiredDeclarations()
 	if err != nil {
 		return nil, err
 	}
-	rules, err := loadDocumentRules(denied)
+	data, err := ledger.ReadFile("document_rules.json")
+	if err != nil {
+		return nil, err
+	}
+	return newDocumentCheckerWith(strict, cache, entries, data)
+}
+
+func newDocumentCheckerWith(strict bool, cache *markdown.Cache, entries map[string][]retiredDeclaration, rulesData []byte) (*DocumentChecker, error) {
+	denied := make(map[string][]string, len(entries))
+	for owner, members := range entries {
+		for _, member := range members {
+			denied[owner] = append(denied[owner], member.Name)
+		}
+	}
+	rules, err := loadDocumentRulesFrom(rulesData, entries, denied)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +106,7 @@ func NewDocumentChecker(strict bool, cache *markdown.Cache) (*DocumentChecker, e
 		}
 		commands[regexp.MustCompile(`\b`+strings.Join(words, `[ \t]+`)+`\b`)] = replacement
 	}
-	patterns := []spellingPattern{newSpelling("database/query", `database/query\b`), newSpelling("query.", `\bquery\.[A-Z]\w*`)}
+	var patterns []spellingPattern
 	for _, directive := range rules.RetiredDirectives {
 		patterns = append(patterns, newSpelling("anvil:"+directive, `anvil:`+regexp.QuoteMeta(directive)+`\b`))
 	}
@@ -98,6 +120,22 @@ func NewDocumentChecker(strict bool, cache *markdown.Cache) (*DocumentChecker, e
 	unqualified := map[string]bool{}
 	for owner, names := range denied {
 		for _, member := range names {
+			if member == PackageEntry {
+				const rightBoundary = `(?:$|[^A-Za-z0-9_.-]|\.(?:$|[^A-Za-z0-9_.-]))`
+				patterns = append(patterns, spellingPattern{
+					literal: framework + owner,
+					pattern: regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])` + regexp.QuoteMeta(framework+owner) + rightBoundary),
+					report:  framework + owner,
+				})
+				if strings.Contains(owner, "/") {
+					patterns = append(patterns, spellingPattern{
+						literal: owner,
+						pattern: regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])` + regexp.QuoteMeta(owner) + rightBoundary),
+						report:  owner,
+					})
+				}
+				continue
+			}
 			if rules.owns(owner, member) {
 				continue
 			}
@@ -135,7 +173,9 @@ func (c *DocumentChecker) Check(name string, data []byte) error {
 			}
 			for _, pattern := range c.patterns {
 				if spelling := pattern.find(value); spelling != "" {
-					if _, exists := c.rules.replacements[retirementName(spelling)]; exists {
+					if _, pkgExists := c.rules.packageReplacements[spelling]; pkgExists {
+						retired(line+i, spelling)
+					} else if _, exists := c.rules.replacements[retirementName(spelling)]; exists {
 						retired(line+i, spelling)
 					} else {
 						report(diagnostic.RetiredAPI.At(name, line+i, 0).

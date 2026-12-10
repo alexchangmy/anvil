@@ -4,13 +4,40 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/jobs"
+	"github.com/alexchangmy/anvil/keyspace"
 	driver "github.com/redis/go-redis/v9"
 )
+
+func TestRedisJobKeyLayout(t *testing.T) {
+	key, err := jobs.NewKey(keyspace.Namespace{Application: "app", Environment: "prod"}, "emails")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const base = "anvil:jobs:v1:app:prod:queue:cedbe818746cb0d6beb678b52fa4e4457afa73332ec395b7407ea21cbc5b5d23"
+	want := []string{
+		base + ":records",
+		base + ":ready",
+		base + ":leases",
+		base + ":finished",
+		base + ":metadata",
+		base + ":unique",
+		base + ":workflows",
+		base + ":workflow_finished",
+		base + ":index",
+		base + ":envelopes",
+		base + ":quarantine",
+	}
+	got := jobKeys(key)
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("jobKeys(key) layout mismatch:\ngot:  %q\nwant: %q", got, want)
+	}
+}
 
 func TestRedisJobUnsupportedLayoutsRejectWithoutWrites(t *testing.T) {
 	for _, layout := range []string{"", "1", "2", "99", "foreign"} {

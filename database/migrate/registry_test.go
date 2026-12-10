@@ -94,7 +94,7 @@ func TestChecksumCoversWholeDefinitionWithoutBoundaryCollisions(t *testing.T) {
 	for label, change := range map[string]func(*migrate.Definition){
 		"sql":                func(d *migrate.Definition) { d.SQL[0] += ";" },
 		"statement boundary": func(d *migrate.Definition) { d.SQL = []string{"CREATE TABLE", "users (id bigint PRIMARY KEY)"} },
-		"introduced version": func(d *migrate.Definition) { d.Version = "v0.2.0" },
+		"introduced version": func(d *migrate.Definition) { d.Version = "v0.1.1" },
 		"origin":             func(d *migrate.Definition) { d.Key.Origin = "plugin" },
 		"id":                 func(d *migrate.Definition) { d.Key.ID = "20260912000000_users" },
 		"dependency":         func(d *migrate.Definition) { d.Requires = nil },

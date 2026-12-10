@@ -25,19 +25,18 @@ type footprintBudget struct {
 
 const footprintFailureAdvice = "a method or field on a model or endpoint type probably reaches a framework generic (query engine, signed/idempotent endpoint) again; see docs/guides/query-build-resources.md#model-and-endpoint-edges"
 
-// Budgets remeasured for v0.2 Compile Footprint on 2026-10-30 (Go 1.27.3 darwin/arm64).
+// Compile footprint budgets measured on 2026-10-30 (Go 1.27.3 darwin/arm64).
 // Ceilings use ceil(measured * 1.15) calculated with integer arithmetic.
-// Pre-change baselines reflect commit dd188a7 where recorded.
 //
-// Probe case              Pre-change baseline         v0.2 (measured)              Committed budget (ceil 1.15x)
-// ------------------------------------------------------------------------------------------------------------------
-// model_type              14,910 fn, ~70.9 MB           915 fn,  5,846 syms, 3.55 MB    1,053 fn,  6,723 syms, 4,279,107 B (~4.08 MB)
-// model_isolated           2,546 fn, ~12.2 MB           106 fn,    799 syms, 0.43 MB      122 fn,    919 syms,   522,974 B (~0.50 MB)
-// model_assignments        2,612 fn, ~12.4 MB           200 fn,  1,398 syms, 0.84 MB      230 fn,  1,608 syms, 1,015,395 B (~0.97 MB)
-// endpoint_plain           3,734 fn, ~16.4 MB           454 fn,  3,669 syms, 2.02 MB      523 fn,  4,220 syms, 2,440,908 B (~2.33 MB)
-// endpoint_ordinary        —                            695 fn,  5,321 syms, 3.11 MB      800 fn,  6,120 syms, 3,755,093 B (~3.58 MB)
-// endpoint_authenticated   —                            982 fn,  7,198 syms, 4.36 MB    1,130 fn,  8,278 syms, 5,254,902 B (~5.01 MB)
-// dto_validated            —                            376 fn,  2,744 syms, 1.80 MB      433 fn,  3,156 syms, 2,172,424 B (~2.07 MB)
+// Probe case              Measured                     Committed budget (ceil 1.15x)
+// ---------------------------------------------------------------------------------------
+// model_type               915 fn,  5,846 syms, 3.55 MB    1,053 fn,  6,723 syms, 4,279,107 B (~4.08 MB)
+// model_isolated           106 fn,    799 syms, 0.43 MB      122 fn,    919 syms,   522,974 B (~0.50 MB)
+// model_assignments        200 fn,  1,398 syms, 0.84 MB      230 fn,  1,608 syms, 1,015,395 B (~0.97 MB)
+// endpoint_plain           454 fn,  3,669 syms, 2.02 MB      523 fn,  4,220 syms, 2,440,908 B (~2.33 MB)
+// endpoint_ordinary        695 fn,  5,321 syms, 3.11 MB      800 fn,  6,120 syms, 3,755,093 B (~3.58 MB)
+// endpoint_authenticated   982 fn,  7,198 syms, 4.36 MB    1,130 fn,  8,278 syms, 5,254,902 B (~5.01 MB)
+// dto_validated            376 fn,  2,744 syms, 1.80 MB      433 fn,  3,156 syms, 2,172,424 B (~2.07 MB)
 // error_details (2026-11-04, two distinct struct shapes, Go 1.27.1 darwin/arm64):
 // measured 241 fn, 1,621 syms, 985,098 B; ceilings are ceil(measured * 1.15).
 var footprintBudgets = map[string]footprintBudget{

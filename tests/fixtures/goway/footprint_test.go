@@ -25,11 +25,11 @@ type footprintBudget struct {
 
 const footprintFailureAdvice = "a generic method, field or codec helper has expanded the reachable surface; inspect database/orm surface guards and database/orm/README.md, Compile-footprint rules (R1–R9)"
 
-// Budgets remeasured for v0.2 Compile Footprint on 2026-10-30 (Go 1.27.3 darwin/arm64).
+// Budgets measured on 2026-10-30 (Go 1.27.3 darwin/arm64).
 // T/t symbols in each package archive.
 // Budget is ceil(measured * 1.15), calculated exactly with integer arithmetic.
-// framework_application_control and framework_registration were remeasured for v0.17.0 on
-// 2026-11-11: application assembly now reaches the webhook capture enums and DTO descriptors.
+// framework_application_control and framework_registration were remeasured on
+// 2026-11-11: application assembly reaches the webhook capture enums and DTO descriptors.
 var footprintBudgets = map[string]footprintBudget{
 	"pilot_expressions":         {"./testdata/footprint/pilot_expressions", 1222},
 	"load_query":                {"./testdata/footprint/load_query", 599},

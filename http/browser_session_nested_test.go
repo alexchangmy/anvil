@@ -110,7 +110,12 @@ func TestIdempotentMiddlewareBrowserSessionGates(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				actorHash, err := session.ParseDigest(strings.Repeat("a", 64))
+				if err != nil {
+					t.Fatal(err)
+				}
 				backend.record.Impersonator = value.Set(session.Impersonator{Subject: original, Guard: browser.Guard().Name(), Session: backend.record.ID})
+				backend.record.ImpersonatorHash = actorHash
 			}
 			if w := browserServe(router, "POST", "/control", cookie); w.Code != 204 {
 				t.Fatalf("control refused valid session: %d %q", w.Code, w.Body)

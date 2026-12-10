@@ -292,8 +292,7 @@ func (w WorkflowEnvelope) MarshalJSON() ([]byte, error) {
 	return json.Marshal(wire)
 }
 
-// Catch and Finally are omitted when absent, so workflows without callbacks
-// keep the transport older readers accept.
+// Catch and Finally are omitted when absent.
 type workflowWire struct {
 	ID         WorkflowID      `json:"id"`
 	Kind       WorkflowKind    `json:"kind"`

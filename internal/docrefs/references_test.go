@@ -138,7 +138,7 @@ func TestSelectedGuideResolution(t *testing.T) {
 		t.Fatal(err)
 	}
 	ref := refs[0]
-	url := "https://github.com/alexchangmy/anvil/tree/v0.11.0/docs/guides/" + ref.Guide + ".md#" + ref.Anchor
+	url := "https://github.com/alexchangmy/anvil/tree/v0.1.0/docs/guides/" + ref.Guide + ".md#" + ref.Anchor
 	if !strings.HasSuffix(url, "/orm.md#entry") {
 		t.Fatal(url)
 	}

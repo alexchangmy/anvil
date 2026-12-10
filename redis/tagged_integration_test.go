@@ -404,7 +404,7 @@ func TestRedisSnapshotReadResolvesMetadataInOneRoundTrip(t *testing.T) {
 	if _, data, hit, err := c.ReadSnapshot(t.Context(), base, tags, false); err != nil || !hit || data != nil {
 		t.Fatal("existence read transferred a payload", hit, err)
 	}
-	// Metadata written without expiry by earlier releases receives one on use.
+	// Persistent tag metadata receives a retention expiry on use.
 	if err := c.raw.Persist(t.Context(), tag.String()).Err(); err != nil {
 		t.Fatal(err)
 	}

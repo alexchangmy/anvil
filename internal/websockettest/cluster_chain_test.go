@@ -308,7 +308,7 @@ func TestEnvelopesOfAnotherVersionOrPolicyAreDroppedAndResetNoChain(t *testing.T
 	foreign := []func(map[string]json.RawMessage){
 		func(e map[string]json.RawMessage) { e["v"] = json.RawMessage(`2`) },
 		func(e map[string]json.RawMessage) { e["policy"] = json.RawMessage(`"` + strings.Repeat("0", 64) + `"`) },
-		func(e map[string]json.RawMessage) { // this release's envelope around a v0.58 event frame
+		func(e map[string]json.RawMessage) { // current envelope around an unsupported protocol-version event frame
 			reframe(t, e, func(frame string) string { return strings.Replace(frame, `"v":2`, `"v":1`, 1) })
 		},
 	}
@@ -319,7 +319,7 @@ func TestEnvelopesOfAnotherVersionOrPolicyAreDroppedAndResetNoChain(t *testing.T
 		want := uint64(i + 1)
 		waitFor(t, "foreign envelope counted", func() bool { return rig.hub.hub.Snapshot().DroppedEnvelopes == want })
 	}
-	// Another release's envelope that this release cannot even decode names its
+	// A foreign-version envelope that this reader cannot decode names its
 	// version in its first members, as the marshaller writes them.
 	rig.f.inject(t, []byte(`{"v":2,"policy":"`+strings.Repeat("0", 64)+`","future":1}`))
 	waitFor(t, "undecodable foreign envelope counted", func() bool { return rig.hub.hub.Snapshot().DroppedEnvelopes == uint64(len(foreign))+1 })
@@ -327,7 +327,7 @@ func TestEnvelopesOfAnotherVersionOrPolicyAreDroppedAndResetNoChain(t *testing.T
 	p.expectEvent(t, next, false)
 	p.barrier(t, rig.orders.ID(), room("1"))
 	if rig.hub.hub.Snapshot().Resyncs.Total() != 0 {
-		t.Fatal("an envelope of another release reset a chain")
+		t.Fatal("a foreign-version envelope reset a chain")
 	}
 }
 

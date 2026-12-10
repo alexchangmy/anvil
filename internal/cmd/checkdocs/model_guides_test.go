@@ -9,11 +9,14 @@ func TestCurrentModelGuideRejectsRetiredTeaching(t *testing.T) {
 	const link = "\n[Migration](model-declarations.md)\n"
 	for _, example := range []string{
 		"models.UserFields()",
-		"reports.SummaryFieldsAt(scope)", "UserDraft{}", "models.QueryUsers()",
+		"reports.SummaryFieldsAt(scope)", "models.QueryUsers()",
 	} {
 		if err := checkModelGuide(nil, "docs/guides/model-queries.md", []byte(example+link)); err == nil || !strings.Contains(err.Error(), "generated model/query API") {
 			t.Fatalf("accepted %q: %v", example, err)
 		}
+	}
+	if err := checkModelGuide(nil, "docs/guides/model-queries.md", []byte("Use `EmailDraft{}` for application types.")); err != nil {
+		t.Fatal(err)
 	}
 	if err := checkModelGuide(nil, "docs/guides/model-queries.md", []byte("Use `models.Users.Query()`.")); err != nil {
 		t.Fatal(err)
@@ -29,7 +32,7 @@ func TestCurrentModelGuideRejectsRetiredTeaching(t *testing.T) {
 func TestRepositoryRetainsRetirementRulesWithoutMigrationLink(t *testing.T) {
 	for _, test := range []struct{ text, wantError string }{
 		{"Current API without a migration link.", ""},
-		{"Use `query.Users`.\n[Migration](model-declarations.md)", "retired API in teaching"},
+		{"Use `translations.Text.Values().Entries()`.\n[Migration](model-declarations.md)", "cannot chain .Entries() onto translations.Text.Values();"},
 		{"Use `models.Users.Query()`.\n[Migration](model-declarations.md)", ""},
 	} {
 		root := testRepository(t)
@@ -100,7 +103,7 @@ func TestRepositoryChecksModelDeclarationTeaching(t *testing.T) {
 }
 
 func TestHistoricalLabelCannotExemptGeneratedExamples(t *testing.T) {
-	doc := "<!-- orm-example: inputs-before -->\n```go\nreturn oldmutators.MemberDraft{}.SetEmail(input)\n```\n"
+	doc := "<!-- orm-example: inputs-before -->\n```go\nreturn models.UserFields()\n```\n"
 	if err := checkModelGuide(nil, "docs/guides/orm-migration.md", []byte(doc)); err == nil {
 		t.Fatal("historical label exempted generated examples")
 	}

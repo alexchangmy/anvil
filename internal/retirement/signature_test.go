@@ -89,7 +89,7 @@ func TestStableLineAcceptsCompatibleRespellings(t *testing.T) {
 }
 
 func TestSignatureRuleDoesNotRunBeforeV1(t *testing.T) {
-	if err := signatureCheck(t, "v0.69.0", "func F(a int) {}", "func F(a, b int) {}"); err != nil {
+	if err := signatureCheck(t, "v0.1.0", "func F(a int) {}", "func F(a, b int) {}"); err != nil {
 		t.Fatalf("a 0.x baseline does not run the rule: %v", err)
 	}
 }
@@ -221,7 +221,7 @@ func TestStableLineCoversTypesThatSignaturesName(t *testing.T) {
 func TestReachableRowsAreNotLedgerNames(t *testing.T) {
 	before := map[string]string{"kit/kit.go": "package kit\n" + hiddenKit + "\nfunc New() hidden { return hidden{} }\n"}
 	after := map[string]string{"kit/kit.go": "package kit\n\ntype hidden struct{}\n\nfunc (hidden) Foo() {}\n\nfunc New() hidden { return hidden{} }\n"}
-	if err := signatureCheckFiles(t, "v0.69.0", before, after); err != nil {
+	if err := signatureCheckFiles(t, "v0.1.0", before, after); err != nil {
 		t.Fatalf("a ledger line does not ask for entries about a type that a signature merely names: %v", err)
 	}
 	for _, test := range []struct {

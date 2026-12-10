@@ -397,12 +397,6 @@ end
 -- settle releases or cancels the catch/finally callbacks of a settled group and
 -- marks it finished once they are terminal too.
 settle = function(group)
-    -- A completion made terminal by an older script may predate the failure flag.
-    if group.completion ~= '' then
-        local completion = load_member(group, group.completion)
-        if not completion then corrupt = true; return end
-        if completion.state ~= 'succeeded' then group.failed = true end
-    end
     local pending = false
     for _, callback in ipairs({{group.catch, group.failed and not group.cancelling}, {group.finally, not group.cancelling}}) do
         local id, run = callback[1], callback[2]

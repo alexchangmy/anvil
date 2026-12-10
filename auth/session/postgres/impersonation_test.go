@@ -298,7 +298,7 @@ func TestSequentialSessionResumeHasOneWinner(t *testing.T) {
 	}
 }
 
-func TestLegacySessionImpersonationWithoutActorBinding(t *testing.T) {
+func TestSessionImpersonationWithoutActorBindingFailsClosed(t *testing.T) {
 	s := prepare(t)
 	impersonation, err := session.NewImpersonation(s.sessions, s.sessions, time.Hour)
 	if err != nil {
@@ -306,47 +306,39 @@ func TestLegacySessionImpersonationWithoutActorBinding(t *testing.T) {
 	}
 	actor := issue(t, s.sessions, 1, auth.Authenticated, false)
 	target := member{ID: 7}.reference()
-	for _, action := range []string{"resume", "stop", "expire"} {
-		t.Run(action, func(t *testing.T) {
-			started, err := impersonation.Start(scoped(t, s.sessions, actor.Secret()), target, time.Minute)
-			if err != nil {
-				t.Fatal(err)
-			}
-			result, err := s.db.Exec(t.Context(), `UPDATE "`+s.schema+`".anvil_sessions SET impersonator_hash = NULL WHERE id = $1 AND impersonator_hash IS NOT NULL`, started.Info().ID().String())
-			if err != nil || result.RowsAffected != 1 {
-				t.Fatal("could not prepare a legacy impersonation row", err)
-			}
-			listed, err := s.sessions.List(t.Context(), target)
-			if err != nil || len(listed) != 1 || listed[0].ID() != started.Info().ID() || !listed[0].Impersonated() {
-				t.Fatal("legacy impersonation missing from listing", err)
-			}
-			ctx := scoped(t, s.sessions, started.Secret())
-			if info, err := s.sessions.Current(ctx); err != nil || !info.Impersonated() {
-				t.Fatal("legacy impersonation did not authenticate", err)
-			}
-			switch action {
-			case "resume":
-				issued, err := impersonation.Resume(ctx)
-				if !issued.Secret().IsZero() || !errors.Is(err, auth.Unauthenticated) || !errors.Is(err, session.ActorSessionEnded) {
-					t.Fatal("legacy impersonation did not fail closed", err)
-				}
-			case "stop":
-				if err := impersonation.Stop(ctx); err != nil {
-					t.Fatal("legacy impersonation could not stop", err)
-				}
-			case "expire":
-				s.clock.Advance(time.Minute)
-			}
-			if _, err := authenticate(t, s.sessions, started.Secret()); !errors.Is(err, auth.Unauthenticated) {
-				t.Fatal("ended legacy impersonation still authenticates", err)
-			}
-			if listed, err := s.sessions.List(t.Context(), target); err != nil || len(listed) != 0 {
-				t.Fatal("ended legacy impersonation is still listed", err)
-			}
-			if _, err := authenticate(t, s.sessions, actor.Secret()); err != nil {
-				t.Fatal("legacy impersonation changed the actor credential", err)
-			}
-		})
+	started, err := impersonation.Start(scoped(t, s.sessions, actor.Secret()), target, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := s.db.Exec(t.Context(), `UPDATE "`+s.schema+`".anvil_sessions SET impersonator_hash = NULL WHERE id = $1 AND impersonator_hash IS NOT NULL`, started.Info().ID().String())
+	if err != nil || result.RowsAffected != 1 {
+		t.Fatal("could not clear actor credential binding on stored impersonation row", err)
+	}
+	if _, err := authenticate(t, s.sessions, started.Secret()); !errors.Is(err, fault.Invalid) {
+		t.Fatalf("impersonation without actor binding authenticated: %v", err)
+	}
+	guard := s.sessions.Guard()
+	registry, err := auth.NewRegistry(auth.DefaultConfig(), guard.Registration())
+	if err != nil {
+		t.Fatal(err)
+	}
+	credentials, err := auth.NewCredentials(auth.Credential{Name: guard.Source(), Secret: started.Secret()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope, err := registry.NewScope(t.Context(), credentials)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer scope.Close()
+	if _, err := s.sessions.Current(scope.Context()); !errors.Is(err, fault.Invalid) {
+		t.Fatalf("Current authenticated impersonation without actor binding: %v", err)
+	}
+	if _, err := s.sessions.List(t.Context(), target); !errors.Is(err, fault.Invalid) {
+		t.Fatalf("List accepted malformed impersonation row without actor binding: %v", err)
+	}
+	if _, err := authenticate(t, s.sessions, actor.Secret()); err != nil {
+		t.Fatal("malformed impersonation row changed the actor credential", err)
 	}
 }
 

@@ -156,9 +156,15 @@ func TestStrictActorMiddlewareAndOpaqueRejection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	actorHash, err := session.ParseDigest(strings.Repeat("a", 64))
+	if err != nil {
+		t.Fatal(err)
+	}
 	backend.record.Impersonator = value.Set(session.Impersonator{Subject: identity, Guard: browser.Guard().Name(), Session: id})
+	backend.record.ImpersonatorHash = actorHash
 	check("/self", 403)
 	backend.record.Impersonator = value.Optional[session.Impersonator]{}
+	backend.record.ImpersonatorHash = session.Digest{}
 	check("/self", 204)
 }
 

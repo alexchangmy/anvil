@@ -140,7 +140,7 @@ func TestEventFrameOfAnotherProtocolVersionIsTheForeignFrameError(t *testing.T) 
 		t.Fatal(err)
 	}
 	if _, err := DecodePublication(frame(1), 4096); err != errFrameVersion {
-		t.Fatal("a v0.58 frame is not the foreign-version error", err)
+		t.Fatal("an unsupported protocol version frame is not the foreign-version error", err)
 	}
 	// A frame without "v" is invalid, not foreign, even when everything else is valid.
 	data, err := json.Marshal(Response{Version: ProtocolVersion, Type: EventResponse, Channel: "chat", Event: "updated", MessageID: id, Payload: json.RawMessage(`{}`)})

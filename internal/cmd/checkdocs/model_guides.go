@@ -15,7 +15,7 @@ import (
 
 // Retired directives and public names belong to retirement.CheckDocument. These
 // old generated names depend on application model names rather than the ledger.
-var generatedModelTeaching = regexp.MustCompile(`\b(?:models|reports)\.\w+Fields(?:At)?\(|\b\w+Draft\{|\bmodels\.Query\w+\(`)
+var generatedModelTeaching = regexp.MustCompile(`\b(?:models|reports)\.\w+Fields(?:At)?\(|\bmodels\.Query\w+\(`)
 
 const modelReferenceMarker = "<!-- model-declaration-reference -->"
 

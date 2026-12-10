@@ -1,8 +1,6 @@
 {
-  "retiredCommands": {
-    "anvil models convert": "declare models with //anvil:model and run anvil generate; consumers on versions before v0.51.0 must first use v0.51.1, then upgrade"
-  },
-  "retiredDirectives": ["projection"],
+  "retiredCommands": {},
+  "retiredDirectives": [],
   "owners": [
     "http.Endpoint",
     "http.AuthenticatedEndpoint",
@@ -92,10 +90,6 @@
     "rows.ProjectTransactionCorrelated": "rows.TransactionCorrelatedRecord"
   },
   "callArguments": {
-    "Check": 3,
-    "ForUpdate": 0,
-    "WithScopes": 1,
-    "WithAuthorization": 1,
     "Values": 0,
     "Entries": 0
   },

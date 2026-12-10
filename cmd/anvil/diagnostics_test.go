@@ -42,7 +42,7 @@ func TestDocsCheckNamesSkillsAndGuides(t *testing.T) {
 	app, framework, goBinary, build := documentationFixture(t, "match")
 	putDocumentation(t, framework, "docs/guides/developer-tooling-and-testing.md", "<a id=\"recipe-reference-guides\"></a>\n# Reference\n")
 	putDocumentation(t, app, ".claude/skills/workflow/SKILL.md", "Anvil guides: `developer-tooling-and-testing#recipe-reference-guides`\n")
-	putDocumentation(t, app, "AGENTS.md", "Anvil guides: bad\nUse `http.Endpoint.WithScopes`.\n")
+	putDocumentation(t, app, "AGENTS.md", "Anvil guides: bad\nUse `translations.Text.Values().Entries()`.\n")
 	err := checkDocs(t.Context(), app, goBinary, build)
 	if err == nil {
 		t.Fatal("accepted a malformed declaration and a retired name")
@@ -50,7 +50,7 @@ func TestDocsCheckNamesSkillsAndGuides(t *testing.T) {
 	lines := strings.Split(err.Error(), "\n")
 	if len(lines) != 2 ||
 		!strings.HasPrefix(lines[0], "AGENTS.md:1: [guides-declaration] ") || !strings.HasSuffix(lines[0], "Anvil guide: developer-tooling-and-testing#recipe-reference-guides (skill: workflow)") ||
-		!strings.HasPrefix(lines[1], "AGENTS.md:2: [retired-api] http.Endpoint.WithScopes is retired; ") || !strings.HasSuffix(lines[1], "Anvil guide: developer-tooling-and-testing#pinned-documentation-checks") {
+		!strings.HasPrefix(lines[1], "AGENTS.md:2: [retired-api] cannot chain .Entries() onto translations.Text.Values(); ") || !strings.HasSuffix(lines[1], "Anvil guide: developer-tooling-and-testing#pinned-documentation-checks") {
 		t.Fatalf("findings:\n%s", err)
 	}
 }

@@ -7,6 +7,12 @@ import (
 	"testing"
 )
 
+var testDenied = map[string][]string{
+	"kit":      {"OldFunc", "Box.OldMethod", "Config.OldField"},
+	"kit/sub":  {"OldSub"},
+	"gone/pkg": {PackageEntry},
+}
+
 func TestRetiredDataLayerAbsent(t *testing.T) {
 	if err := Check("../.."); err != nil {
 		t.Fatal(err)
@@ -14,15 +20,15 @@ func TestRetiredDataLayerAbsent(t *testing.T) {
 }
 
 func TestRetirementGuardRejectsReintroduction(t *testing.T) {
-	imported := framework + retiredPath
+	imported := framework + "gone/pkg"
 	cases := map[string]struct{ path, source string }{
-		"directory":                   {retiredPath + "/", ""},
+		"directory":                   {"gone/pkg/", ""},
 		"ordinary":                    {"sample/a.go", `package sample; import "` + imported + `"`},
 		"test":                        {"sample/a_test.go", `package sample; import alias "` + imported + `"`},
 		"ignored":                     {"sample/a.go", "//go:build ignore\n\npackage sample; import . \"" + imported + "\""},
 		"compile fail":                {"testdata/compilefail/a.go", `package sample; import _ "` + imported + `"`},
 		"nested cache":                {"sample/.cache/a.go", `package sample; import "` + imported + `"`},
-		"escaped":                     {"sample/a.go", `package sample; import "` + strings.Replace(imported, "query", `\x71uery`, 1) + `"`},
+		"escaped":                     {"sample/a.go", `package sample; import "` + strings.Replace(imported, "pkg", `\x70kg`, 1) + `"`},
 		"tool":                        {"tools/a.go", `package sample; import "` + imported + `/sub"`},
 		"nested module":               {"fixture/a.go", `package sample; import "` + imported + `"`},
 		"filename":                    {"sample/other_legacy.go", `package sample`},
@@ -37,12 +43,12 @@ func TestRetirementGuardRejectsReintroduction(t *testing.T) {
 		"deprecated embedded field":   {"sample/a.go", "package sample\ntype Embedded struct{}\ntype Public struct {\n// Deprecated: old.\nEmbedded\n}"},
 		"deprecated embedded pointer": {"sample/a.go", "package sample\ntype Embedded[T any] struct{}\ntype Public struct {\n// Deprecated: old.\n*Embedded[int]\n}"},
 		"alias":                       {"sample/a.go", `package sample; import q "` + imported + `"; type A[T any] = q.Query[T]; type B[T any] = A[T]`},
-		"bridge":                      {"database/orm/neutral.go", `package orm; func Extension(){}`},
-		"dot bridge alias":            {"sample/a.go", `package sample; import . "` + framework + `testkit/factory"; type Renamed = Model[int]`},
-		"imported bridge alias":       {"sample/a.go", `package sample; import old "` + framework + `testkit/factory"; type Renamed = old.Model[int]`},
-		"bridge alias":                {"testkit/factory/neutral.go", `package factory; type Model = int`},
-		"parenthesized receiver":      {"database/orm/neutral.go", `package orm; type Predicate int; func (p (Predicate)) Not(){}`},
-		"forwarding method":           {"database/orm/neutral.go", `package orm; type Predicate int; func (Predicate) Not(){}`},
+		"bridge":                      {"kit/neutral.go", `package kit; func OldFunc(){}`},
+		"dot bridge alias":            {"sample/a.go", `package sample; import . "` + framework + `kit/sub"; type Renamed = OldSub[int]`},
+		"imported bridge alias":       {"sample/a.go", `package sample; import old "` + framework + `kit/sub"; type Renamed = old.OldSub[int]`},
+		"bridge alias":                {"kit/sub/neutral.go", `package sub; type OldSub = int`},
+		"parenthesized receiver":      {"kit/neutral.go", `package kit; type Box int; func (p (Box)) OldMethod(){}`},
+		"forwarding method":           {"kit/neutral.go", `package kit; type Box int; func (Box) OldMethod(){}`},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -58,7 +64,7 @@ func TestRetirementGuardRejectsReintroduction(t *testing.T) {
 			} else {
 				writeSource(t, root, tc.path, tc.source)
 			}
-			if err := Check(root); err == nil {
+			if err := checkWithDenied(root, testDenied); err == nil {
 				t.Fatal("reintroduction accepted")
 			}
 		})
@@ -69,10 +75,24 @@ func TestRetirementGuardAcceptsNativeAndHistoricalText(t *testing.T) {
 	root := t.TempDir()
 	writeSource(t, root, "go.mod", "module example\n")
 	writeSource(t, root, "testdata/archive/a.go.txt", `package old; type LegacyType int`)
-	writeSource(t, root, ".cache/x/a.go", `package old; import "`+framework+retiredPath+`"`)
+	writeSource(t, root, ".cache/x/a.go", `package old; import "`+framework+`gone/pkg"`)
 	writeSource(t, root, "native/a.go", `package native; const Historical = "LegacyName"; type Native int`)
-	if err := Check(root); err != nil {
+	if err := checkWithDenied(root, testDenied); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRetirementGuardRequiresFrameworkPrefixForRetiredPackages(t *testing.T) {
+	denied := map[string][]string{"context": {PackageEntry}}
+	root := t.TempDir()
+	writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
+	writeSource(t, root, "sample/std.go", `package sample; import "context"; var _ context.Context`)
+	if err := checkWithDenied(root, denied); err != nil {
+		t.Fatalf("stdlib import rejected by retired framework package: %v", err)
+	}
+	writeSource(t, root, "sample/bad.go", `package sample; import "`+framework+`context"`)
+	if err := checkWithDenied(root, denied); err == nil {
+		t.Fatal("retired framework import accepted")
 	}
 }
 
@@ -88,44 +108,49 @@ func writeSource(t *testing.T, root, path, source string) {
 }
 
 func TestRetirementDenialLedger(t *testing.T) {
+	run := func(t *testing.T, denied map[string][]string) {
+		t.Helper()
+		for owner, names := range denied {
+			for _, name := range names {
+				t.Run(owner+"/"+name, func(t *testing.T) {
+					root := t.TempDir()
+					writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
+					source := "package sample; "
+					if name == PackageEntry {
+						writeSource(t, root, "sample/a.go", `package sample; import _ "`+framework+owner+`"`)
+					} else if receiver, method, ok := strings.Cut(name, "."); ok {
+						source += "type " + receiver + " struct{}; func (" + receiver + ") " + method + "(){}"
+					} else {
+						source += "type " + name + " int"
+					}
+					if name != PackageEntry {
+						writeSource(t, root, owner+"/neutral.go", source)
+					}
+					if err := checkWithDenied(root, denied); err == nil {
+						t.Fatal("denial ledger entry not enforced")
+					}
+				})
+			}
+		}
+	}
 	denied, err := declarations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for owner, names := range denied {
-		for _, name := range names {
-			t.Run(owner+"/"+name, func(t *testing.T) {
-				root := t.TempDir()
-				writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
-				source := "package sample; "
-				if name == PackageEntry {
-					writeSource(t, root, "sample/a.go", `package sample; import _ "`+framework+owner+`"`)
-				} else if receiver, method, ok := strings.Cut(name, "."); ok {
-					source += "type " + receiver + " struct{}; func (" + receiver + ") " + method + "(){}"
-				} else {
-					source += "type " + name + " int"
-				}
-				if name != PackageEntry {
-					writeSource(t, root, owner+"/neutral.go", source)
-				}
-				if err := Check(root); err == nil {
-					t.Fatal("denial ledger entry not enforced")
-				}
-			})
-		}
-	}
+	run(t, denied)
+	run(t, testDenied)
 }
 
 func TestRetirementGuardRejectsDirectorySymlink(t *testing.T) {
 	root := t.TempDir()
-	writeSource(t, root, "go.mod", "module example\n")
-	if err := os.MkdirAll(filepath.Join(root, "database"), 0755); err != nil {
+	writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
+	if err := os.MkdirAll(filepath.Join(root, "gone"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(t.TempDir(), filepath.Join(root, retiredPath)); err != nil {
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, "gone/pkg")); err != nil {
 		t.Fatal(err)
 	}
-	if err := Check(root); err == nil {
+	if err := checkWithDenied(root, testDenied); err == nil {
 		t.Fatal("retired package symlink accepted")
 	}
 }
@@ -135,25 +160,25 @@ func TestRetirementGuardPublicMethodSets(t *testing.T) {
 		name, declaration, implementation string
 		denied                            bool
 	}{
-		{"generic alias", "type Predicate[T any] = renamed[T]", "type renamed[T any] int; func (renamed[T]) Not() {}", true},
-		{"pointer alias", "type Predicate[T any] = renamed[T]", "type renamed[T any] int; func (*renamed[T]) Not() {}", true},
-		{"alias chain", "type intermediate[T any] = renamed[T]; type Predicate[T any] = intermediate[T]", "type renamed[T any] int; func (*renamed[T]) Not() {}", true},
-		{"promoted value", "type Predicate[T any] struct { renamed[T] }", "type renamed[T any] int; func (renamed[T]) Not() {}", true},
-		{"promoted pointer", "type Predicate[T any] struct { renamed[T] }", "type renamed[T any] int; func (*renamed[T]) Not() {}", true},
-		{"embedded pointer", "type Predicate[T any] struct { *renamed[T] }", "type renamed[T any] int; func (*renamed[T]) Not() {}", true},
-		{"unrelated type", "type Predicate[T any] struct{}; type Unrelated[T any] = renamed[T]", "type renamed[T any] int; func (*renamed[T]) Not() {}", false},
+		{"generic alias", "type Box[T any] = renamed[T]", "type renamed[T any] int; func (renamed[T]) OldMethod() {}", true},
+		{"pointer alias", "type Box[T any] = renamed[T]", "type renamed[T any] int; func (*renamed[T]) OldMethod() {}", true},
+		{"alias chain", "type intermediate[T any] = renamed[T]; type Box[T any] = intermediate[T]", "type renamed[T any] int; func (*renamed[T]) OldMethod() {}", true},
+		{"promoted value", "type Box[T any] struct { renamed[T] }", "type renamed[T any] int; func (renamed[T]) OldMethod() {}", true},
+		{"promoted pointer", "type Box[T any] struct { renamed[T] }", "type renamed[T any] int; func (*renamed[T]) OldMethod() {}", true},
+		{"embedded pointer", "type Box[T any] struct { *renamed[T] }", "type renamed[T any] int; func (*renamed[T]) OldMethod() {}", true},
+		{"unrelated type", "type Box[T any] struct{}; type Unrelated[T any] = renamed[T]", "type renamed[T any] int; func (*renamed[T]) OldMethod() {}", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
-			writeSource(t, root, "database/orm/types.go", "package orm; "+tc.implementation)
+			writeSource(t, root, "kit/types.go", "package kit; "+tc.implementation)
 			// These declarations must be checked even when ordinary Go package
 			// discovery would omit the file. The method lives in another file.
-			writeSource(t, root, "database/orm/exposed.go", "//go:build ignore\n\npackage orm; "+tc.declaration)
-			err := Check(root)
+			writeSource(t, root, "kit/exposed.go", "//go:build ignore\n\npackage kit; "+tc.declaration)
+			err := checkWithDenied(root, testDenied)
 			if tc.denied {
-				if err == nil || !strings.Contains(err.Error(), "retired public selector "+framework+"database/orm.Predicate.Not") {
+				if err == nil || !strings.Contains(err.Error(), "retired public selector "+framework+"kit.Box.OldMethod") {
 					t.Fatalf("expected exposed method denial, got %v", err)
 				}
 			} else if err != nil {
@@ -168,14 +193,14 @@ func TestRetirementGuardExposures(t *testing.T) {
 		name, owner, source, want string
 	}{
 		{"deprecated embedding through alias", "sample", "type Embedded struct{}; type hidden struct {\n// Deprecated: removed embedding.\nEmbedded\n}; type Public = hidden", "deprecated exposed declaration"},
-		{"variable method", "database/orm", "type hidden struct{}; func (hidden) Not() {}; var Predicate = hidden{}", "retired public selector " + framework + "database/orm.Predicate.Not"},
-		{"variable pointer method", "database/orm", "type hidden struct{}; func (*hidden) Not() {}; var Predicate hidden", "retired public selector " + framework + "database/orm.Predicate.Not"},
-		{"constant method", "database/orm", "type hidden int; func (hidden) Not() {}; const Predicate hidden = 0", "retired public selector " + framework + "database/orm.Predicate.Not"},
-		{"variable interface method", "database/orm", "var Predicate interface { Not() }", "retired public selector " + framework + "database/orm.Predicate.Not"},
-		{"alias field", "datatable", "type hidden struct { DownloadTimeout int }; type Config = hidden", "retired public selector " + framework + "datatable.Config.DownloadTimeout"},
-		{"promoted field", "datatable", "type hidden struct { DownloadTimeout int }; type Config struct { hidden }", "retired public selector " + framework + "datatable.Config.DownloadTimeout"},
-		{"pointer promoted field", "datatable", "type hidden struct { DownloadTimeout int }; type Config struct { *hidden }", "retired public selector " + framework + "datatable.Config.DownloadTimeout"},
-		{"variable field", "datatable", "var Config struct { DownloadTimeout int }", "retired public selector " + framework + "datatable.Config.DownloadTimeout"},
+		{"variable method", "kit", "type hidden struct{}; func (hidden) OldMethod() {}; var Box = hidden{}", "retired public selector " + framework + "kit.Box.OldMethod"},
+		{"variable pointer method", "kit", "type hidden struct{}; func (*hidden) OldMethod() {}; var Box hidden", "retired public selector " + framework + "kit.Box.OldMethod"},
+		{"constant method", "kit", "type hidden int; func (hidden) OldMethod() {}; const Box hidden = 0", "retired public selector " + framework + "kit.Box.OldMethod"},
+		{"variable interface method", "kit", "var Box interface { OldMethod() }", "retired public selector " + framework + "kit.Box.OldMethod"},
+		{"alias field", "kit", "type hidden struct { OldField int }; type Config = hidden", "retired public selector " + framework + "kit.Config.OldField"},
+		{"promoted field", "kit", "type hidden struct { OldField int }; type Config struct { hidden }", "retired public selector " + framework + "kit.Config.OldField"},
+		{"pointer promoted field", "kit", "type hidden struct { OldField int }; type Config struct { *hidden }", "retired public selector " + framework + "kit.Config.OldField"},
+		{"variable field", "kit", "var Config struct { OldField int }", "retired public selector " + framework + "kit.Config.OldField"},
 		{"deprecated hidden type", "sample", "// Deprecated: hidden type.\ntype hidden struct{}; type Public = hidden", "deprecated exposed declaration"},
 		{"deprecated hidden method", "sample", "type hidden struct{}\n// Deprecated: hidden method.\nfunc (hidden) Call() {}\nvar Public hidden", "deprecated exposed declaration"},
 		{"deprecated promoted field", "sample", "type hidden struct {\n// Deprecated: hidden field.\nField int\n}; type Public struct { hidden }", "deprecated exposed declaration"},
@@ -187,17 +212,17 @@ func TestRetirementGuardExposures(t *testing.T) {
 		{"deprecated constant", "sample", "// Deprecated: constant.\nconst Public = 1", "deprecated exposed declaration"},
 		{"deprecated function", "sample", "// Deprecated: function.\nfunc Public() {}", "deprecated exposed declaration"},
 		{"unexposed declaration", "sample", "type hidden struct {\n// Deprecated: private API.\nField int\n}; type Public struct { private hidden }", ""},
-		{"unrelated selector", "datatable", "type Config struct{}; var Other struct { DownloadTimeout int }", ""},
-		{"shared type before denied variable", "database/orm", "type hidden struct{}; func (hidden) Not() {}; var AFirst hidden; var Predicate hidden", "retired public selector " + framework + "database/orm.Predicate.Not"},
-		{"shared type before denied field", "datatable", "type hidden struct { DownloadTimeout int }; var AFirst hidden; var Config hidden", "retired public selector " + framework + "datatable.Config.DownloadTimeout"},
-		{"ambiguous promotion", "datatable", "type left struct { DownloadTimeout int }; type right struct { DownloadTimeout int }; type Config struct { left; right }", ""},
+		{"unrelated selector", "kit", "type Config struct{}; var Other struct { OldField int }", ""},
+		{"shared type before denied variable", "kit", "type hidden struct{}; func (hidden) OldMethod() {}; var AFirst hidden; var Box hidden", "retired public selector " + framework + "kit.Box.OldMethod"},
+		{"shared type before denied field", "kit", "type hidden struct { OldField int }; var AFirst hidden; var Config hidden", "retired public selector " + framework + "kit.Config.OldField"},
+		{"ambiguous promotion", "kit", "type left struct { OldField int }; type right struct { OldField int }; type Config struct { left; right }", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
 			writeSource(t, root, tc.owner+"/source.go", "package sample\n"+tc.source)
-			err := Check(root)
+			err := checkWithDenied(root, testDenied)
 			if tc.want == "" {
 				if err != nil {
 					t.Fatal(err)
@@ -212,21 +237,21 @@ func TestRetirementGuardExposures(t *testing.T) {
 func TestRetirementGuardModuleLocations(t *testing.T) {
 	root := t.TempDir()
 	writeSource(t, root, "go.mod", "module example\n")
-	writeSource(t, root, "datatable/a.go", "package sample; type hidden struct { DownloadTimeout int }; var AFirst hidden")
-	writeSource(t, root, "datatable/b.go", "package sample; var Config hidden")
-	if err := Check(root); err != nil {
+	writeSource(t, root, "kit/a.go", "package sample; type hidden struct { OldField int }; var AFirst hidden")
+	writeSource(t, root, "kit/b.go", "package sample; var Config hidden")
+	if err := checkWithDenied(root, testDenied); err != nil {
 		t.Fatal(err)
 	}
 	writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
-	if err := Check(root); err == nil || !strings.Contains(err.Error(), "retired public selector "+framework+"datatable.Config.DownloadTimeout") {
+	if err := checkWithDenied(root, testDenied); err == nil || !strings.Contains(err.Error(), "retired public selector "+framework+"kit.Config.OldField") {
 		t.Fatalf("changed root module was not checked: %v", err)
 	}
-	writeSource(t, root, "datatable/go.mod", "module example/nested\n")
-	if err := Check(root); err != nil {
+	writeSource(t, root, "kit/go.mod", "module example/nested\n")
+	if err := checkWithDenied(root, testDenied); err != nil {
 		t.Fatalf("nested module did not replace the parent owner: %v", err)
 	}
-	writeSource(t, root, "datatable/go.mod", "module "+framework+"datatable\n")
-	if err := Check(root); err == nil || !strings.Contains(err.Error(), "retired public selector "+framework+"datatable.Config.DownloadTimeout") {
+	writeSource(t, root, "kit/go.mod", "module "+framework+"kit\n")
+	if err := checkWithDenied(root, testDenied); err == nil || !strings.Contains(err.Error(), "retired public selector "+framework+"kit.Config.OldField") {
 		t.Fatalf("changed nested module was not checked: %v", err)
 	}
 }
@@ -264,13 +289,13 @@ func TestRetirementGuardBuildVariants(t *testing.T) {
 		name, owner, ordinary, variant, shared string
 		denied                                 bool
 	}{
-		{"field", "datatable", "type Config struct{}", "type Config struct { DownloadTimeout int }", "", true},
-		{"alias field", "datatable", "type Config struct{}", "type Config = hidden; type hidden struct { DownloadTimeout int }", "", true},
-		{"cross-file alias chain", "datatable", "type Config struct{}", "type Config = middle; type hidden struct { DownloadTimeout int }", "type middle = hidden", true},
-		{"method", "database/orm", "type Predicate[T any] struct{}", "type Predicate[T any] struct{}; func (*Predicate[T]) Not() {}", "", true},
-		{"alias method", "database/orm", "type Predicate[T any] struct{}", "type Predicate[T any] = hidden[T]; type hidden[T any] struct{}; func (*hidden[T]) Not() {}", "", true},
-		{"interface method", "database/orm", "type Predicate interface{}", "type Predicate interface { Not() }", "", true},
-		{"benign duplicates", "datatable", "type Config struct { Timeout int }", "type Config struct { Timeout string }", "", false},
+		{"field", "kit", "type Config struct{}", "type Config struct { OldField int }", "", true},
+		{"alias field", "kit", "type Config struct{}", "type Config = hidden; type hidden struct { OldField int }", "", true},
+		{"cross-file alias chain", "kit", "type Config struct{}", "type Config = middle; type hidden struct { OldField int }", "type middle = hidden", true},
+		{"method", "kit", "type Box[T any] struct{}", "type Box[T any] struct{}; func (*Box[T]) OldMethod() {}", "", true},
+		{"alias method", "kit", "type Box[T any] struct{}", "type Box[T any] = hidden[T]; type hidden[T any] struct{}; func (*hidden[T]) OldMethod() {}", "", true},
+		{"interface method", "kit", "type Box interface{}", "type Box interface { OldMethod() }", "", true},
+		{"benign duplicates", "kit", "type Config struct { Timeout int }", "type Config struct { Timeout string }", "", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -281,7 +306,7 @@ func TestRetirementGuardBuildVariants(t *testing.T) {
 			if tc.shared != "" {
 				writeSource(t, root, tc.owner+"/shared.go", "package sample\n"+tc.shared)
 			}
-			err := Check(root)
+			err := checkWithDenied(root, testDenied)
 			if tc.denied {
 				if err == nil || !strings.Contains(err.Error(), "declaration independent of build selection") {
 					t.Fatalf("variant declaration was not denied syntactically: %v", err)
@@ -382,9 +407,9 @@ var Second Node
 func TestRetiredNameInCompileFailCaseIsNotAUse(t *testing.T) {
 	const use = `package invalid
 
-import "` + framework + `database/orm"
+import "` + framework + `kit"
 
-var _ = orm.TextEq
+var _ = kit.OldFunc
 `
 	for path, rejected := range map[string]bool{
 		"testdata/compilefail/case/invalid.go":                  false,
@@ -394,10 +419,10 @@ var _ = orm.TextEq
 	} {
 		root := t.TempDir()
 		writeSource(t, root, "go.mod", "module "+strings.TrimSuffix(framework, "/")+"\n")
-		writeSource(t, root, "database/orm/orm.go", "package orm\n\nfunc Other() {}\n")
+		writeSource(t, root, "kit/kit.go", "package kit\n\nfunc Other() {}\n")
 		writeSource(t, root, path, use)
-		err := Check(root)
-		if rejected && (err == nil || !strings.Contains(err.Error(), "reference to retired orm.TextEq")) {
+		err := checkWithDenied(root, testDenied)
+		if rejected && (err == nil || !strings.Contains(err.Error(), "reference to retired kit.OldFunc")) {
 			t.Errorf("%s: use of a retired name accepted: %v", path, err)
 		}
 		if !rejected && err != nil {

@@ -27,28 +27,43 @@ type documentRules struct {
 	} `json:"chains"`
 	replacements map[string]string
 	// noReplacement holds the retired spellings the ledger says nothing replaces.
-	noReplacement map[string]bool
-	denied        map[string]map[string]bool
-	declarations  map[string][]string
+	noReplacement        map[string]bool
+	packageReplacements  map[string]string
+	packageNoReplacement map[string]bool
+	denied               map[string]map[string]bool
+	declarations         map[string][]string
 }
 
 func loadDocumentRules(declarations map[string][]string) (documentRules, error) {
-	var rules documentRules
 	data, err := ledger.ReadFile("document_rules.json")
 	if err != nil {
-		return rules, err
-	}
-	if err := json.Unmarshal(data, &rules); err != nil {
-		return rules, err
+		return documentRules{}, err
 	}
 	entries, err := retiredDeclarations()
 	if err != nil {
+		return documentRules{}, err
+	}
+	return loadDocumentRulesFrom(data, entries, declarations)
+}
+
+func loadDocumentRulesFrom(data []byte, entries map[string][]retiredDeclaration, declarations map[string][]string) (documentRules, error) {
+	var rules documentRules
+	if err := json.Unmarshal(data, &rules); err != nil {
 		return rules, err
 	}
 	rules.replacements = make(map[string]string)
 	rules.noReplacement = make(map[string]bool)
+	rules.packageReplacements = make(map[string]string)
+	rules.packageNoReplacement = make(map[string]bool)
 	for owner, members := range entries {
 		for _, member := range members {
+			if member.Name == PackageEntry {
+				rules.packageReplacements[owner] = member.Replacement
+				rules.packageReplacements[framework+owner] = member.Replacement
+				rules.packageNoReplacement[owner] = member.NoReplacement
+				rules.packageNoReplacement[framework+owner] = member.NoReplacement
+				continue
+			}
 			rules.replacements[retirementName(owner+"."+member.Name)] = member.Replacement
 			rules.noReplacement[retirementName(owner+"."+member.Name)] = member.NoReplacement
 		}
@@ -107,6 +122,11 @@ func (r documentRules) checkCode(name, code string, line int, application bool) 
 	aliases := map[string]string{"anvilhttp": "http"}
 	importedRetirements := make(map[string]bool)
 	dotRetirements := make(map[string]string)
+	var failures []error
+	report := func(pos token.Pos, rule diagnostic.Rule, sentence string) {
+		n := line + fset.Position(pos).Line - strings.Count(prefix, "\n") - 1
+		failures = append(failures, rule.At(name, n, 0).Text("", strings.TrimSuffix(sentence, ".")).Err())
+	}
 	for _, spec := range file.Imports {
 		imported, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
@@ -118,6 +138,9 @@ func (r documentRules) checkCode(name, code string, line int, application bool) 
 		}
 		if strings.HasPrefix(imported, framework) {
 			owner := strings.TrimPrefix(imported, framework)
+			if retiredOwner, retired := retiredPackage(r.declarations, owner); retired {
+				report(spec.Path.Pos(), diagnostic.RetiredAPI, r.retirementMessage(framework+retiredOwner))
+			}
 			switch owner {
 			case "http", "http/modelbinding", "http/pagination", "database/orm", "database/orm/rows", "validation", "translations", "password":
 				aliases[alias] = path.Base(owner)
@@ -126,6 +149,9 @@ func (r documentRules) checkCode(name, code string, line int, application bool) 
 			}
 			if application {
 				for _, member := range r.declarations[owner] {
+					if member == PackageEntry {
+						continue
+					}
 					if alias == "." {
 						dotRetirements[member] = path.Base(owner) + "." + member
 					} else if !r.owns(owner, member) {
@@ -136,11 +162,6 @@ func (r documentRules) checkCode(name, code string, line int, application bool) 
 		} else {
 			aliases[alias] = "external:" + imported
 		}
-	}
-	var failures []error
-	report := func(pos token.Pos, rule diagnostic.Rule, sentence string) {
-		n := line + fset.Position(pos).Line - strings.Count(prefix, "\n") - 1
-		failures = append(failures, rule.At(name, n, 0).Text("", strings.TrimSuffix(sentence, ".")).Err())
 	}
 	// The parser's unresolved uses exclude local bindings, declarations,
 	// selector names and composite literal field names.
@@ -161,7 +182,7 @@ func (r documentRules) checkCode(name, code string, line int, application bool) 
 			}
 		}
 		denied := r.denied[selected.Sel.Name]
-		var chainOwner, replacement string
+		var chainOwner, chainFirst, replacement string
 		receiver := selected.X
 		for _, chain := range r.Chains {
 			if len(chain.Methods) != 2 || selected.Sel.Name != chain.Methods[1] {
@@ -180,7 +201,7 @@ func (r documentRules) checkCode(name, code string, line int, application bool) 
 				method = inner.Name
 			}
 			if method == chain.Methods[0] && r.matchesCallArguments(method, call) {
-				chainOwner, replacement = chain.Owner, chain.Replacement
+				chainOwner, chainFirst, replacement = chain.Owner, chain.Methods[0], chain.Replacement
 				receiver = base
 			}
 		}
@@ -192,7 +213,7 @@ func (r documentRules) checkCode(name, code string, line int, application bool) 
 		if denied[owner] || chainOwner != "" && owner == chainOwner {
 			message := r.retirementMessage(owner + "." + selected.Sel.Name)
 			if replacement != "" {
-				message = owner + "." + selected.Sel.Name + " is retired; " + replacement
+				message = "cannot chain ." + selected.Sel.Name + "() onto " + owner + "." + chainFirst + "(); " + replacement
 			}
 			report(selected.Sel.Pos(), diagnostic.RetiredAPI, message)
 		} else if owner == "" && r.matchesCallArguments(selected.Sel.Name, calls[selected]) {
@@ -381,6 +402,15 @@ func (r documentRules) bindingsAt(file *ast.File, pos token.Pos, aliases map[str
 }
 
 func (r documentRules) retirementMessage(name string) string {
+	if replacement, ok := r.packageReplacements[name]; ok {
+		if replacement != "" {
+			return name + " is retired; use " + replacement + "."
+		}
+		if r.packageNoReplacement[name] {
+			return name + " is retired; it has no replacement; remove this use and consult the current task guide."
+		}
+		return name + " is retired; no replacement is recorded; remove this use and consult the current task guide."
+	}
 	name = retirementName(name)
 	if !strings.Contains(name, ".") {
 		return r.bareMessage(name)

@@ -434,7 +434,7 @@ func TestAuditMigrationPreservesRowsAndRetiredPoliciesAreRejected(t *testing.T) 
 	_, _, within := auditSchema(t, 1)
 	subjectJSON := `{"model":"subjects","key":{"k":"int","t":"7"}}`
 	origin := `{"subject":{"model":"members","key":{"k":"int","t":"9"}},"request":{"id":"legacy-request"}}`
-	// Rows exactly as the previous writer stored them, in this retained schema.
+	// Rows stored in the initial schema before 000002_add_history_keys adds history keys and redaction policy versioning.
 	if err := within(t.Context(), func(tx *database.Tx) error {
 		for _, row := range []struct{ id, operation, action, version, payload string }{
 			{"00000000-0000-7000-8000-000000000002", "0", "legacy.action", "1", `{"session":"legacy-visible"}`},

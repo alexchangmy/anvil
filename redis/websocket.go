@@ -399,7 +399,7 @@ func websocketStatus(status int64) error {
 	case -8:
 		return safeerror.NewFault(fault.Conflict, "the WebSocket history already retains this message id")
 	case -9:
-		return safeerror.Owned("the realtime namespace holds metadata of another layout: stop every hub and publisher of the previous release and wait for its metadata to expire (limits.retention), or use a new realtime namespace", websocket.PolicyConflict)
+		return safeerror.Owned("the realtime namespace holds metadata of another layout: two configurations with different history layouts cannot share a namespace; use a separate realtime namespace or stop processes using this namespace and wait for its metadata to expire (limits.retention)", websocket.PolicyConflict)
 	default:
 		return safeerror.NewFault(fault.Internal, "unknown Redis WebSocket status")
 	}

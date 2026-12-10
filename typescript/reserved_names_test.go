@@ -52,17 +52,16 @@ func TestReservedNamesPreserveConsumerTypeNames(t *testing.T) {
 	}
 }
 
-// frozenRealtimeExports are the unprefixed names the realtime runtime exported
-// at v0.58.0 (git show v0.58.0:typescript/runtime/realtime.ts, every export
-// whose name has no "Realtime"; each is in that tag's reserved-names.txt).
-// why: these names shipped before the rule and renaming them would break every application.
+// frozenRealtimeExports are the unprefixed names exported by
+// typescript/runtime/realtime.ts (each is in reserved-names.txt).
+// why: renaming these names would break applications using the realtime runtime.
 var frozenRealtimeExports = []string{"EventInfo", "PresenceChange", "PresenceMember", "PublishOptions", "SubscribeOptions"}
 
 var exportClause = regexp.MustCompile(`(?m)^export\s*\{([^}]*)\}`)
 
 // TestRealtimeRuntimeExportsCarryTheRealtimePrefix keeps the realtime runtime
 // from taking a name an application may declare: every export names Realtime
-// or is one of the frozen v0.58.0 names.
+// or is one of the frozen unprefixed names.
 func TestRealtimeRuntimeExportsCarryTheRealtimePrefix(t *testing.T) {
 	data, err := runtimeSources.ReadFile("runtime/realtime.ts")
 	if err != nil {

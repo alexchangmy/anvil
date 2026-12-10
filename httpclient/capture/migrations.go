@@ -8,7 +8,7 @@ const (
 	// CreateTable creates anvil_outbound_captures.
 	CreateTable migrate.ID = "000001_create_outbound_captures"
 	// Introduced is the release that added the table.
-	Introduced migrate.Version = "v0.19.0"
+	Introduced migrate.Version = "v0.1.0"
 )
 
 // Migrations returns the framework-owned capture table. Application assembly

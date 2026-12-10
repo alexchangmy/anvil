@@ -27,7 +27,6 @@ import (
 var ledger embed.FS
 
 const framework = "github.com/alexchangmy/anvil/"
-const retiredPath = "database/" + "query"
 
 // A retired name records either the API that replaces it or, explicitly, that
 // nothing does; an entry with neither is a ledger error.
@@ -137,11 +136,15 @@ func declarations() (map[string][]string, error) {
 // constraints. Exposure assembled only across mutually exclusive build variants
 // remains outside the semantic check; the final public-surface audit covers it.
 func Check(root string) error {
-	absoluteRoot, err := filepath.Abs(root)
+	denied, err := declarations()
 	if err != nil {
 		return err
 	}
-	denied, err := declarations()
+	return checkWithDenied(root, denied)
+}
+
+func checkWithDenied(root string, denied map[string][]string) error {
+	absoluteRoot, err := filepath.Abs(root)
 	if err != nil {
 		return err
 	}
@@ -164,9 +167,12 @@ func Check(root string) error {
 				return filepath.SkipDir
 			}
 		}
-		// Reserve the removed path itself, including a symlink to a package.
-		if relative == retiredPath || strings.HasSuffix(relative, "/"+retiredPath) {
-			failures = append(failures, safeerror.New(fmt.Sprintf("%s: retired directory path", relative)))
+		if owner, retired := retiredPackage(denied, relative); retired && (d.IsDir() || d.Type()&fs.ModeSymlink != 0) {
+			failures = append(failures, safeerror.New(fmt.Sprintf("%s: retired directory path %s", relative, owner)))
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
 		}
 		if d.IsDir() {
 			return nil
@@ -192,12 +198,14 @@ func Check(root string) error {
 			if spec.Name != nil {
 				alias = spec.Name.Name
 			}
-			imports[alias] = strings.TrimPrefix(imported, framework)
-			if alias == "." {
-				dotOwners = append(dotOwners, imports[alias])
-			}
-			if owner, retired := retiredPackage(denied, strings.TrimPrefix(imported, framework)); retired {
-				failures = append(failures, safeerror.New(fmt.Sprintf("%s: retired import of %s", relative, owner)))
+			if rel, ok := strings.CutPrefix(imported, framework); ok {
+				imports[alias] = rel
+				if alias == "." {
+					dotOwners = append(dotOwners, rel)
+				}
+				if owner, retired := retiredPackage(denied, rel); retired {
+					failures = append(failures, safeerror.New(fmt.Sprintf("%s: retired import of %s", relative, owner)))
+				}
 			}
 		}
 		// A compile-fail case is a wrong guess that must keep failing to compile;

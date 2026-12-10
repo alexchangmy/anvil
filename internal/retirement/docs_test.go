@@ -6,65 +6,113 @@ import (
 	"testing"
 )
 
+func syntheticDocsEntries() map[string][]retiredDeclaration {
+	return map[string][]retiredDeclaration{
+		"database/orm": {
+			{Name: "SyntheticFilter", Replacement: "orm.Not(predicate)"},
+			{Name: "SyntheticMutate", Replacement: "a model Mutate<Field> method"},
+			{Name: "SyntheticExtension", Replacement: "extensions.BindSlot"},
+			{Name: "SyntheticOnly", Replacement: "orm.Ne"},
+			{Name: "JSONContains", Replacement: "orm.ContainsDocument"},
+			{Name: "Load", Replacement: "orm.LoadFrom"},
+			{Name: "TimeBetween", Replacement: "orm.Between"},
+		},
+		"database/orm/rows": {
+			{Name: "SyntheticPreflight", Replacement: "rows.PreflightRead"},
+			{Name: "SyntheticScalar", Replacement: "rows.ReadScalar"},
+			{Name: "SyntheticCount", Replacement: "rows.Read(query).Count(ctx, executor)"},
+			{Name: "Query.SyntheticAll", Replacement: "rows.Read(query).All(ctx, executor)"},
+			{Name: "Query.SyntheticOrderBy", Replacement: "rows.Read(query).OrderBy(...)"},
+		},
+		"database/orm/expr": {
+			{Name: "SyntheticSelect", Replacement: "expr.AsSelected"},
+		},
+		"testkit/factory": {
+			{Name: "SyntheticNew", Replacement: "factory.Define"},
+		},
+		"http": {
+			{Name: "Endpoint.OldScopes", Replacement: "http.Authenticated(endpoint, binding, http.AllOf(http.Scopes(scopes)))"},
+			{Name: "Endpoint.OldBody", Replacement: "http.JSONBody"},
+			{Name: "Endpoint.OldPermissions", Replacement: "http.Permissions"},
+			{Name: "Endpoint.OldAuth", Replacement: "http.Authorize"},
+		},
+		"validation": {
+			{Name: "Field.OldRules", Replacement: "validation.Rules"},
+			{Name: "Rule.OldCheck", Replacement: "validation.Check"},
+		},
+	}
+}
+
+func syntheticDocsRules(rules *documentRules) {
+	if rules.CallArguments == nil {
+		rules.CallArguments = map[string]int{}
+	}
+	rules.CallArguments["OldCheck"] = 3
+	rules.CallArguments["OldScopes"] = 1
+	rules.CallArguments["OldAuth"] = 1
+}
+
 func TestApplicationDocumentationNames(t *testing.T) {
+	checkDoc, checkApp := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for _, text := range []string{
 		"Codecs: `Text`, `DateTime`, `Decimal`, `Count`.",
 		"Components: `Button`, `Input`, `Select`, `Dialog`, `Table`.",
 		"Components: `<Select>`, `<Select value={value}>`, `</Select>`.",
 		"```go\nCount(items)\nSelect(options)\nvar callback = Load\n```",
-		"Use `Query[S, R].All` and `Query[S, R].OrderBy`.",
+		"Use `Query[S, R].SyntheticAll` and `Query[S, R].SyntheticOrderBy`.",
 		"Use `LegacyWidget` for the application's older widget.",
 	} {
-		if err := CheckApplicationDocument("AGENTS.md", []byte(text)); err != nil {
+		if err := checkApp("AGENTS.md", []byte(text)); err != nil {
 			t.Errorf("application names rejected in %q: %v", text, err)
 		}
 	}
-	// Names a current package exports (Count, Select, Load) are accepted bare;
+	// Names a current package exports (Count, Load) are accepted bare;
 	// retired names nothing exports are not.
 	for _, text := range []string{
-		"Helpers: `Preflight`, `ScalarQuery`, `LoadMissing`.",
-		"Helpers: `DoesntHave`, `Preflight`.",
-		"```go\nLoadMissing(items)\nDoesntHave(options)\n```",
+		"Helpers: `SyntheticPreflight`, `SyntheticScalar`, `SyntheticFilter`.",
+		"Helpers: `SyntheticFilter`, `SyntheticPreflight`.",
+		"```go\nSyntheticFilter(items)\nSyntheticScalar(options)\n```",
 	} {
-		if err := CheckDocument("docs/guides/example.md", []byte(text)); err == nil {
+		if err := checkDoc("docs/guides/example.md", []byte(text)); err == nil {
 			t.Errorf("framework accepted bare retired names in %q", text)
 		}
 	}
 }
 
 func TestFrameworkDocumentationPlaceholders(t *testing.T) {
+	checkDoc, _ := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for _, tc := range []struct{ name, text string }{
-		{"database/orm/README.md", "`Mutate<Field>(Input) (Stored, error)` and `Access<Field>() (Result, error)` use"},
-		{"database/orm/README.md", "A nil constructor transform selects the matching `Mutate<Field>` method."},
-		{"docs/guides/model-declarations.md", "Every Go-mutated field requires an `Input*` carrier. Startup rejects orphan/invalid `Mutate<Field>` and `Access<Field>` methods."},
-		{"docs/guides/model-mutators.md", "A nil transform argument to `Input*Of` selects the matching `Mutate<Field>` method. Supply a typed `func(Input) (Stored, error)` instead when the transform is explicit."},
-		{"docs/guides/model-mutators.md", "`Mutate<Field>` names a persisted Go field, independently of its SQL column tag."},
-		{"docs/guides/orm-migration.md", "Keep `Mutate<Field>` and `Access<Field>` methods as ordinary Go methods. Pass `nil`"},
-		{"README.md", "Use `Mutate<Field>` with `<Select>` and `<Select prop>` and `</Select>`."},
-		{"README.md", "```\nMutate<Field>(Input) (Stored, error)\nAccess<Field>() (Result, error)\nInput*Of\n```"},
+		{"database/orm/README.md", "`SyntheticMutate<Field>(Input) (Stored, error)` and `Access<Field>() (Result, error)` use"},
+		{"database/orm/README.md", "A nil constructor transform selects the matching `SyntheticMutate<Field>` method."},
+		{"docs/guides/model-declarations.md", "Every Go-mutated field requires an `Input*` carrier. Startup rejects orphan/invalid `SyntheticMutate<Field>` and `Access<Field>` methods."},
+		{"docs/guides/model-mutators.md", "A nil transform argument to `Input*Of` selects the matching `SyntheticMutate<Field>` method. Supply a typed `func(Input) (Stored, error)` instead when the transform is explicit."},
+		{"docs/guides/model-mutators.md", "`SyntheticMutate<Field>` names a persisted Go field, independently of its SQL column tag."},
+		{"README.md", "Use `SyntheticMutate<Field>` with `<Select>` and `<Select prop>` and `</Select>`."},
+		{"README.md", "```\nSyntheticMutate<Field>(Input) (Stored, error)\nAccess<Field>() (Result, error)\nInput*Of\n```"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := CheckDocument(tc.name, []byte(tc.text)); err != nil {
+			if err := checkDoc(tc.name, []byte(tc.text)); err != nil {
 				t.Fatal(err)
 			}
 		})
 	}
-	if err := CheckDocument("README.md", []byte("Use `Mutate<Field>` with `Mutate`.")); err == nil {
+	if err := checkDoc("README.md", []byte("Use `SyntheticMutate<Field>` with `SyntheticMutate`.")); err == nil {
 		t.Fatal("placeholder exempted a separate bare retired name")
 	}
 }
 
 func TestDocumentationJavaScriptAndJSX(t *testing.T) {
+	checkDoc, checkApp := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for mode, check := range map[string]func(string, []byte) error{
-		"framework":   CheckDocument,
-		"application": CheckApplicationDocument,
+		"framework":   checkDoc,
+		"application": checkApp,
 	} {
 		t.Run(mode, func(t *testing.T) {
 			for _, text := range []string{
 				"Use `<Select>`, `<Select prop>`, `</Select>`, and `<Select />`.",
 				"Use `<Select><Select prop /></Select>`.",
-				"Use <Select> and <Select prop=\"rows.Count\"> and </Select>.",
-				"Use `<rows.Count>` and `<Select prop={endpoint.WithScopes}>`.",
+				"Use <Select> and <Select prop=\"rows.SyntheticCount\"> and </Select>.",
+				"Use `<rows.SyntheticCount>` and `<Select prop={endpoint.OldScopes}>`.",
 				"```\n<Select prop>\n</Select>\n```",
 			} {
 				if err := check("AGENTS.md", []byte(text)); err != nil {
@@ -73,20 +121,20 @@ func TestDocumentationJavaScriptAndJSX(t *testing.T) {
 			}
 			for _, language := range []string{"js", "javascript", "jsx", "ts", "typescript", "tsx", "TSX title=components"} {
 				for _, marker := range []string{"```", "~~~~"} {
-					text := marker + language + "\nrows.Count(items)\nexpr.Select(options)\nendpoint.WithScopes(scopes)\nnullableJoinedText(joined)\n<Select />\n" + marker
+					text := marker + language + "\nrows.SyntheticCount(items)\nexpr.SyntheticSelect(options)\nendpoint.OldScopes(scopes)\nnullableJoinedText(joined)\n<Select />\n" + marker
 					if err := check("AGENTS.md", []byte(text)); err != nil {
 						t.Errorf("%s fence rejected: %v", language, err)
 					}
-					if err := check("AGENTS.md", []byte(text+"\nUse `rows.Count(items)`.")); err == nil {
+					if err := check("AGENTS.md", []byte(text+"\nUse `rows.SyntheticCount(items)`.")); err == nil {
 						t.Errorf("%s fence exempted following Go reference", language)
 					}
 				}
 			}
 			for _, text := range []string{
-				"Use `<Select>` with `rows.Count(items)`.",
-				"Use `<Select>` with `validation.Rule[string].Check(ctx, input, limits)`.",
-				"```go\nif count < limit { rows.Count(items) }\n```",
-				"```go\nif value <count && rows.Count(items) > 0 {}\n```",
+				"Use `<Select>` with `rows.SyntheticCount(items)`.",
+				"Use `<Select>` with `validation.Rule[string].OldCheck(ctx, input, limits)`.",
+				"```go\nif count < limit { rows.SyntheticCount(items) }\n```",
+				"```go\nif value <count && rows.SyntheticCount(items) > 0 {}\n```",
 			} {
 				if err := check("AGENTS.md", []byte(text)); err == nil {
 					t.Errorf("accepted retired Go reference in %q", text)
@@ -97,55 +145,81 @@ func TestDocumentationJavaScriptAndJSX(t *testing.T) {
 }
 
 func TestDocumentationQualifiedRetirementLedger(t *testing.T) {
-	denied, err := declarations()
+	check := func(t *testing.T, entries map[string][]retiredDeclaration, editRules func(*documentRules)) {
+		t.Helper()
+		checkDoc, checkApp := syntheticDocumentCheckers(t, entries, editRules)
+		for owner, members := range entries {
+			for _, member := range members {
+				if member.Name == PackageEntry {
+					t.Run(owner, func(t *testing.T) {
+						for _, fn := range []func(string, []byte) error{checkDoc, checkApp} {
+							for _, text := range []string{
+								"Import `" + owner + "`.",
+								"Import `" + framework + owner + "`.",
+								"```go\npackage p\nimport \"" + framework + owner + "\"\n```",
+							} {
+								if err := fn("AGENTS.md", []byte(text)); err == nil || !strings.Contains(err.Error(), "retired") {
+									t.Errorf("accepted %q: %v", text, err)
+								}
+							}
+						}
+					})
+					continue
+				}
+				spelling := path.Base(owner) + "." + member.Name
+				t.Run(spelling, func(t *testing.T) {
+					for _, fn := range []func(string, []byte) error{checkDoc, checkApp} {
+						for _, text := range []string{"Use " + spelling + ".", "Use `" + spelling + "`.", "```go\n" + spelling + "()\n```"} {
+							if err := fn("AGENTS.md", []byte(text)); err == nil || !strings.Contains(err.Error(), "retired") {
+								t.Errorf("accepted %q: %v", text, err)
+							}
+						}
+					}
+				})
+			}
+		}
+	}
+	live, err := retiredDeclarations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for owner, members := range denied {
-		for _, member := range members {
-			spelling := path.Base(owner) + "." + member
-			t.Run(spelling, func(t *testing.T) {
-				for _, check := range []func(string, []byte) error{CheckDocument, CheckApplicationDocument} {
-					for _, text := range []string{"Use " + spelling + ".", "Use `" + spelling + "`.", "```go\n" + spelling + "()\n```"} {
-						if err := check("AGENTS.md", []byte(text)); err == nil || !strings.Contains(err.Error(), "retired") {
-							t.Errorf("accepted %q: %v", text, err)
-						}
-					}
-				}
-			})
-		}
-	}
+	check(t, live, nil)
+	check(t, syntheticDocsEntries(), syntheticDocsRules)
 }
 
 func TestApplicationDocumentationRetiredTeaching(t *testing.T) {
+	_, checkApp := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for _, text := range []string{
-		"Use `database/query`.",
-		"Use `query.ModelQueryOf[User]()`.",
-		"Use `rows.Query[S, R].All` and `rows.Query[S, R].OrderBy`.",
+		"Use `rows.Query[S, R].SyntheticAll` and `rows.Query[S, R].SyntheticOrderBy`.",
 		"Use `translations.Text.Values().Entries()`.",
-		"```go\nvalidation.DefineField[Request](\"name\", selectName).Rules(rule)\n```",
+		"```go\nvalidation.DefineField[Request](\"name\", selectName).OldRules(rule)\n```",
 	} {
-		if err := CheckApplicationDocument("AGENTS.md", []byte(text)); err == nil {
+		if err := checkApp("AGENTS.md", []byte(text)); err == nil {
 			t.Errorf("accepted %q", text)
 		}
 	}
+	// Live embedded rules check translations.Text.Values().Entries().
+	if err := CheckApplicationDocument("AGENTS.md", []byte("Use `translations.Text.Values().Entries()`.")); err == nil {
+		t.Error("embedded checker accepted retired chain")
+	}
 }
 
-func TestApplicationDocumentationStarterRetiredTeaching(t *testing.T) {
+func TestApplicationDocumentationAmbiguousRetiredTeaching(t *testing.T) {
+	_, checkApp := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for _, tc := range []struct{ pattern, code string }{
-		{".WithBodyValidation(", "endpoint.WithBodyValidation(rule)"},
-		{".WithScopes(", "endpoint.WithScopes(scopes)"},
-		{".WithPermissions(", "endpoint.WithPermissions(permissions)"},
-		{".WithAuthorization(", "endpoint.WithAuthorization(policy)"},
-		{"f.Field.Rules", "f.Field.Rules(rules...)"},
-		{"rule.Check(", "rule.Check(ctx, input, limits)"},
+		{".OldBody(", "endpoint.OldBody(rule)"},
+		{".OldScopes(", "endpoint.OldScopes(scopes)"},
+		{".OldPermissions(", "endpoint.OldPermissions(permissions)"},
+		{".OldAuth(", "endpoint.OldAuth(policy)"},
+		{"f.Field.OldRules", "f.Field.OldRules(rules...)"},
+		{"rule.OldCheck(", "rule.OldCheck(ctx, input, limits)"},
 		{"Values().Entries()", "text.Values().Entries()"},
 	} {
 		t.Run(tc.pattern, func(t *testing.T) {
 			for _, text := range []string{"Use `" + tc.code + "`.", "```go\n" + tc.code + "\n```"} {
-				err := CheckApplicationDocument(".claude/skills/api/SKILL.md", []byte(text))
+				err := checkApp(".claude/skills/api/SKILL.md", []byte(text))
 				if err == nil || !strings.Contains(err.Error(), "ambiguous API teaching") {
-					t.Fatalf("accepted former Starter teaching %q: %v", text, err)
+					t.Fatalf("accepted ambiguous teaching %q: %v", text, err)
 				}
 			}
 		})
@@ -168,9 +242,10 @@ func TestDocumentationApplicationHelper(t *testing.T) {
 }
 
 func TestHistoricalLabelsCannotExemptRetiredTeaching(t *testing.T) {
+	checkDoc, _ := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for _, name := range []string{"docs/guides/orm-migration.md", "docs/guides/validation.md", "AGENTS.md", ".claude/skills/model/SKILL.md"} {
-		for _, body := range []string{"```go\nfield.Rules(rules...)\n```", "Use `r.Check`.", "| Former |\n| --- |\n| `field.Rules(rules...)` |"} {
-			if err := CheckDocument(name, []byte("<!-- orm-example: example-before -->\n"+body)); err == nil {
+		for _, body := range []string{"```go\nfield.OldRules(rules...)\n```", "Use `r.OldCheck`.", "| Former |\n| --- |\n| `field.OldRules(rules...)` |"} {
+			if err := checkDoc(name, []byte("<!-- orm-example: example-before -->\n"+body)); err == nil {
 				t.Fatalf("%s accepted retired teaching %q", name, body)
 			}
 		}
@@ -178,105 +253,105 @@ func TestHistoricalLabelsCannotExemptRetiredTeaching(t *testing.T) {
 }
 
 func TestRetiredDocumentationBoundaries(t *testing.T) {
-	before := "<!-- orm-example: query-before -->\n```go\nquery.ModelQueryOf[User]()\n```\n"
-	if err := CheckDocument("docs/guides/orm-migration.md", []byte(before)); err == nil {
+	checkDoc, _ := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
+	before := "<!-- orm-example: query-before -->\n```go\norm.SyntheticFilter(predicate)\n```\n"
+	if err := checkDoc("docs/guides/orm-migration.md", []byte(before)); err == nil {
 		t.Fatal("historical label exempted retired teaching")
 	}
 	for _, tc := range []struct{ name, text string }{
 		{"docs/guides/other.md", before},
-		{"docs/guides/orm-migration.md", before + "query.ModelQueryOf[User]()"},
-		{"docs/guides/orm-migration.md", "```go\nquery.ModelQueryOf[User]()\n```"},
-		{"README.md", "Use orm.Extension(slot,loader)."},
-		{"README.md", "Use factory.New(build)."},
+		{"docs/guides/orm-migration.md", before + "orm.SyntheticFilter(predicate)"},
+		{"docs/guides/orm-migration.md", "```go\norm.SyntheticFilter(predicate)\n```"},
+		{"README.md", "Use orm.SyntheticExtension(slot,loader)."},
+		{"README.md", "Use factory.SyntheticNew(build)."},
 	} {
-		if err := CheckDocument(tc.name, []byte(tc.text)); err == nil {
+		if err := checkDoc(tc.name, []byte(tc.text)); err == nil {
 			t.Errorf("accepted %s: %s", tc.name, tc.text)
 		}
 	}
 }
 
 func TestRetiredDocumentationUnqualifiedCode(t *testing.T) {
+	checkDoc, _ := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for _, text := range []string{
-		"Use `LoadMissing` and `Preflight`.",
-		"Use `Query[S, R].OrderBy`.",
-		"Use `Query[S, R].All`.",
-		"Use `rows.Query[S, R].All`.",
-		"```go\nvar saved = Query[S, R].OrderBy\n```",
-		"```go\nvar saved = Query[S, R].All\n```",
-		"```\nLoadMissing(ctx, db, parents)\n```",
-		"```\nQuery[S, R].OrderBy\n```",
-		"~~~\nQuery[S, R].All\n~~~",
-		"Use `Query[S, map[K]R].All`.",
-		"Use ``Preflight(q)``.",
-		"Use `Preflight(ctx, q)`.",
-		"Use `ScalarQuery(ctx, db, q, yield)`.",
-		"```go\nitems, err := LoadMissing(ctx, db, parents)\n```",
-		"~~~go\nvar saved = LoadMissing\n~~~",
-		"```go\nreturn LoadMissing\n```",
-		"```go\nconsume(LoadMissing)\n```",
-		"```go\nvar callback func() = ScalarQuery\n```",
-		"```go\nfunc build() { _ = DoesntHave(build) }\n```",
+		"Use `SyntheticFilter` and `SyntheticPreflight`.",
+		"Use `Query[S, R].SyntheticOrderBy`.",
+		"Use `Query[S, R].SyntheticAll`.",
+		"Use `rows.Query[S, R].SyntheticAll`.",
+		"```go\nvar saved = Query[S, R].SyntheticOrderBy\n```",
+		"```go\nvar saved = Query[S, R].SyntheticAll\n```",
+		"```\nSyntheticFilter(ctx, db, parents)\n```",
+		"```\nQuery[S, R].SyntheticOrderBy\n```",
+		"~~~\nQuery[S, R].SyntheticAll\n~~~",
+		"Use `Query[S, map[K]R].SyntheticAll`.",
+		"Use ``SyntheticPreflight(q)``.",
+		"Use `SyntheticPreflight(ctx, q)`.",
+		"Use `SyntheticScalar(ctx, db, q, yield)`.",
+		"```go\nitems, err := SyntheticFilter(ctx, db, parents)\n```",
+		"~~~go\nvar saved = SyntheticFilter\n~~~",
+		"```go\nreturn SyntheticFilter\n```",
+		"```go\nconsume(SyntheticFilter)\n```",
+		"```go\nvar callback func() = SyntheticScalar\n```",
+		"```go\nfunc build() { _ = SyntheticFilter(build) }\n```",
 	} {
-		if err := CheckDocument("README.md", []byte(text)); err == nil {
+		if err := checkDoc("README.md", []byte(text)); err == nil {
 			t.Errorf("accepted %s", text)
 		}
 	}
-	if err := CheckDocument("database/orm/rows/README.md", []byte("Use `Query.OrderBy`.")); err == nil {
+	if err := checkDoc("database/orm/rows/README.md", []byte("Use `Query.SyntheticOrderBy`.")); err == nil {
 		t.Fatal("accepted local retired member")
 	}
 	for _, text := range []string{
-		"Load resources. Each example is independent. Compile and Preflight happen before execution.",
+		"Load resources. Each example is independent. Compile and SyntheticPreflight happen before execution.",
 		"```go\ntype Message struct { Count int }\nx := Message{Count: 1}\n_ = x\nvalue := orm.Value[Model, V]{}\n_ = value\n```",
 		"```go\nq.\nSelect(mapping)\n```",
-		"Use `orm.Query[S].OrderBy` and `orm.Query[S].All`.",
-		"Use `orm.Compile(q)`, `rows.Read(q).Paginate(ctx, db, request)` and `orm.Query.OrderBy`.",
+		"Use `orm.Query[S].SyntheticOrderBy` and `orm.Query[S].SyntheticAll`.",
+		"Use `orm.Compile(q)`, `rows.Read(q).Paginate(ctx, db, request)` and `orm.Query.SyntheticOrderBy`.",
 		"```go\nfmt.Println(\"Load Each Compile\") // Load resources\nrows.EachRead(ctx, db, rows.Read(q), yield)\n```",
 		// Declaring a function or method that shares a retired name is not a use of it.
-		"```go\nfunc Preflight(dependencies datatable.Dependencies) (*datatable.Manager, error) {\n\treturn datatable.New(dependencies, config)\n}\n```",
-		"```go\nfunc (r Reports) LoadMissing(ctx context.Context) error { return nil }\n```",
-		"```go\nfunc (r *Reports[T]) ScalarQuery(yield func(T) bool) {}\n```",
+		"```go\nfunc SyntheticPreflight(dependencies datatable.Dependencies) (*datatable.Manager, error) {\n\treturn datatable.New(dependencies, config)\n}\n```",
+		"```go\nfunc (r Reports) SyntheticFilter(ctx context.Context) error { return nil }\n```",
+		"```go\nfunc (r *Reports[T]) SyntheticScalar(yield func(T) bool) {}\n```",
 	} {
-		if err := CheckDocument("README.md", []byte(text)); err != nil {
+		if err := checkDoc("README.md", []byte(text)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	before := "<!-- orm-example: query-before -->\n```go\nLoadMissing(ctx, db, parents)\n```"
-	if err := CheckDocument("docs/guides/orm-migration.md", []byte(before)); err == nil {
+	before := "<!-- orm-example: query-before -->\n```go\nSyntheticFilter(ctx, db, parents)\n```"
+	if err := checkDoc("docs/guides/orm-migration.md", []byte(before)); err == nil {
 		t.Fatal("historical label exempted retired teaching")
 	}
-	if err := CheckDocument("README.md", []byte(before)); err == nil {
+	if err := checkDoc("README.md", []byte(before)); err == nil {
 		t.Fatal("accepted before marker outside migration guide")
 	}
 }
 
-func TestRestoredModelDirectiveAndRetiredProjection(t *testing.T) {
+func TestModelDirectiveAndRetiredDirectiveRule(t *testing.T) {
+	checkDoc, _ := syntheticDocumentCheckers(t, nil, func(rules *documentRules) {
+		rules.RetiredDirectives = []string{"olddirective"}
+	})
 	for _, name := range []string{"docs/guides/model-declarations.md", "database/AGENTS.md", "database/orm/README.md"} {
-		if err := CheckDocument(name, []byte("//anvil:model table=users var=Users key=ID")); err != nil {
+		if err := checkDoc(name, []byte("//anvil:model table=users var=Users key=ID")); err != nil {
 			t.Fatal(err)
 		}
-		if err := CheckDocument(name, []byte("//anvil:projection")); err == nil {
-			t.Fatalf("%s accepted retired projection directive", name)
+		if err := checkDoc(name, []byte("//anvil:olddirective")); err == nil {
+			t.Fatalf("%s accepted retired directive", name)
 		}
 	}
 }
 
 func TestDocumentationRetiredCommands(t *testing.T) {
-	denied, err := declarations()
-	if err != nil {
-		t.Fatal(err)
-	}
-	rules, err := loadDocumentRules(denied)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for command, replacement := range rules.RetiredCommands {
-		for _, spelling := range []string{command, strings.TrimPrefix(command, "anvil "), strings.ReplaceAll(command, " ", "\t")} {
-			for _, text := range []string{"Run `" + spelling + " ./...`.", "```sh\n" + spelling + " ./...\n```", "Run " + spelling + "."} {
-				for _, check := range []func(string, []byte) error{CheckDocument, CheckApplicationDocument} {
-					err := check("AGENTS.md", []byte(text))
-					if err == nil || !strings.Contains(err.Error(), replacement) {
-						t.Fatalf("missing retired command remedy: %v", err)
-					}
+	const command = "anvil sample oldcmd"
+	const replacement = "use anvil sample newcmd"
+	checkDoc, checkApp := syntheticDocumentCheckers(t, nil, func(rules *documentRules) {
+		rules.RetiredCommands = map[string]string{command: replacement}
+	})
+	for _, spelling := range []string{command, strings.TrimPrefix(command, "anvil "), strings.ReplaceAll(command, " ", "\t")} {
+		for _, text := range []string{"Run `" + spelling + " ./...`.", "```sh\n" + spelling + " ./...\n```", "Run " + spelling + "."} {
+			for _, check := range []func(string, []byte) error{checkDoc, checkApp} {
+				err := check("AGENTS.md", []byte(text))
+				if err == nil || !strings.Contains(err.Error(), replacement) {
+					t.Fatalf("missing retired command remedy: %v", err)
 				}
 			}
 		}
@@ -287,10 +362,22 @@ func TestDocumentationRetiredCommands(t *testing.T) {
 // name is refused in a framework document only when no current top-level export
 // of any importable package has that name; a qualified retired name always is.
 func TestBareRetiredNameFollowsTheInventory(t *testing.T) {
-	refused := func(text string) error {
-		return CheckDocument("guide.md", []byte("# Guide\n\n"+text+"\n"))
+	entries := map[string][]retiredDeclaration{
+		"database/orm": {
+			{Name: "JSONContains", Replacement: "orm.ContainsDocument"},
+			{Name: "JSONNull", Replacement: "database.JSONNull"},
+			{Name: "Load", Replacement: "orm.LoadFrom"},
+			{Name: "Count", Replacement: "orm.Count"},
+			{Name: "Paginate", Replacement: "orm.Paginate"},
+			{Name: "SyntheticOnly", Replacement: "orm.Ne"},
+			{Name: "TimeBetween", Replacement: "orm.Between"},
+		},
 	}
-	// Live namesakes: database.JSONContains, database.JSONNull, orm.Load, orm.Count.
+	checkDoc, _ := syntheticDocumentCheckers(t, entries, nil)
+	refused := func(text string) error {
+		return checkDoc("guide.md", []byte("# Guide\n\n"+text+"\n"))
+	}
+	// Live namesakes: expr.JSONContains, database.JSONNull, i18n.Load, orm.Count, orm.Paginate.
 	for _, live := range []string{"JSONContains", "JSONNull", "Load", "Count", "Paginate"} {
 		if err := refused("The `" + live + "` helper takes a document."); err != nil {
 			t.Errorf("bare %s has a current top-level export and was refused: %v", live, err)
@@ -300,8 +387,8 @@ func TestBareRetiredNameFollowsTheInventory(t *testing.T) {
 		}
 	}
 	// No live namesake: refused, and the message lists the retired members it matches.
-	err := refused("The `KeyColumnNe` filter.")
-	if err == nil || !strings.Contains(err.Error(), "`KeyColumnNe` matches the retired `orm.KeyColumnNe`") {
+	err := refused("The `SyntheticOnly` filter.")
+	if err == nil || !strings.Contains(err.Error(), "`SyntheticOnly` matches the retired `orm.SyntheticOnly`") {
 		t.Fatalf("a bare retired name nothing exports must be refused with the honest message: %v", err)
 	}
 	// A method or field elsewhere with the same name is not a live namesake.
@@ -309,7 +396,7 @@ func TestBareRetiredNameFollowsTheInventory(t *testing.T) {
 		t.Fatal("TimeBetween is only a method elsewhere; the bare name must stay refused")
 	}
 	// The qualified spelling of a retired entry is always refused, live namesake or not.
-	for qualified, use := range map[string]string{"orm.JSONContains": "orm.ContainsDocument", "orm.Load": ""} {
+	for qualified, use := range map[string]string{"orm.JSONContains": "orm.ContainsDocument", "orm.Load": "orm.LoadFrom"} {
 		err := refused("```go\nvar old = " + qualified + "\n```")
 		if err == nil || !strings.Contains(err.Error(), qualified+" is retired") || use != "" && !strings.Contains(err.Error(), "use "+use) {
 			t.Errorf("the retired %s must be refused: %v", qualified, err)
@@ -329,9 +416,44 @@ func TestLiveNamesComeFromTopLevelExportsOnly(t *testing.T) {
 			t.Errorf("%s should be a current top-level export", name)
 		}
 	}
-	for _, name := range []string{"KeyColumnNe", "TimeBetween", "Anvil.Anything"} {
+	for _, name := range []string{"SyntheticOnly", "TimeBetween", "Anvil.Anything"} {
 		if live[name] {
 			t.Errorf("%s must not be a live top-level name", name)
 		}
+	}
+}
+
+func TestRetiredPackageImportPathInDocumentation(t *testing.T) {
+	entries := map[string][]retiredDeclaration{
+		"gone/pkg": {{Name: PackageEntry, Replacement: "kept/pkg"}},
+	}
+	checkDoc, checkApp := syntheticDocumentCheckers(t, entries, nil)
+	for mode, check := range map[string]func(string, []byte) error{"framework": checkDoc, "application": checkApp} {
+		t.Run(mode, func(t *testing.T) {
+			for _, text := range []string{
+				"Import `gone/pkg` for queries.",
+				"Import `github.com/alexchangmy/anvil/gone/pkg`.",
+				"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg\"\n```",
+				"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg/sub\"\n```",
+			} {
+				err := check("docs/guides/example.md", []byte(text))
+				if err == nil || !strings.Contains(err.Error(), "gone/pkg is retired; use kept/pkg.") {
+					t.Errorf("accepted retired package reference %q: %v", text, err)
+				}
+			}
+			for _, allowed := range []string{
+				"Use `pkg.package` as a field name.",
+				"Import `gone/pkg.v2` for v2 queries.",
+				"Import `github.com/alexchangmy/anvil/gone/pkg.v2`.",
+				"Import `gone/pkgother` for other queries.",
+				"Import `xgone/pkg` for unrelated queries.",
+				"```go\npackage example\nimport \"example.test/gone/pkg\"\n```",
+				"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg.v2\"\n```",
+			} {
+				if err := check("docs/guides/example.md", []byte(allowed)); err != nil {
+					t.Errorf("rejected allowed text %q: %v", allowed, err)
+				}
+			}
+		})
 	}
 }

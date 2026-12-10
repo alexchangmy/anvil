@@ -362,7 +362,7 @@ func LocalRegistered() migrate.Definition {
 // A helper: it changes the definition, so the rule cannot call it a migration.
 func Helper() migrate.Definition {
 	d := migrate.Definition{Key: migrate.Key{Origin: "app", ID: "005_helper"}, Version: "v0.1.0", SQL: []string{§SELECT 4§}}
-	d.Version = "v0.2.0"
+	d.Version = "v0.1.1"
 	return d
 }
 

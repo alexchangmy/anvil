@@ -23,7 +23,7 @@ func TestRedisQuarantineRejectsFieldAliases(t *testing.T) {
 				bad := f.enqueue(t)
 				f.at(t, bad.ID(), 1)
 				good := f.enqueue(t)
-				entry := map[string]any{"state": "waiting", "reason": "", "at": 1, "attempt": 0, field: "bad"}
+				entry := map[string]any{"state": "waiting", "reason": "", "at": 1, "attempt": 0, "retry": 0, field: "bad"}
 				f.edit(t, bad.ID(), map[string]any{"history": []any{entry}})
 				f.assertUnavailable(t, bad)
 				if path == "list" {
@@ -60,6 +60,52 @@ func TestRedisQuarantineRejectsFieldAliases(t *testing.T) {
 			})
 		}
 	}
+	t.Run("history/extra_field_on_live_transition", func(t *testing.T) {
+		f := newQuarantineFixture(t)
+		ctx := t.Context()
+		env := f.enqueue(t)
+		raw, err := f.client.raw.HGet(ctx, f.keys[0], env.ID().String()).Result()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var row map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(raw), &row); err != nil {
+			t.Fatal(err)
+		}
+		var history []map[string]json.RawMessage
+		if err := json.Unmarshal(row["history"], &history); err != nil {
+			t.Fatal(err)
+		}
+		history[0]["future_history_field"] = json.RawMessage(`1`)
+		encodedHistory, err := json.Marshal(history)
+		if err != nil {
+			t.Fatal(err)
+		}
+		row["history"] = encodedHistory
+		mutated, err := json.Marshal(row)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.client.raw.HSet(ctx, f.keys[0], env.ID().String(), string(mutated)).Err(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.backend.JobInspect(ctx, f.key, env.ID()); !errors.Is(err, fault.Invalid) {
+			t.Fatalf("inspect with extra history field = %v, want fault.Invalid", err)
+		}
+		if page := f.list(t); len(page.Records) != 0 {
+			t.Fatalf("list returned record with extra history field: %+v", page.Records)
+		}
+		stats, err := f.backend.JobStats(ctx, f.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stats.Quarantined != 1 {
+			t.Fatalf("stats.Quarantined = %d, want 1", stats.Quarantined)
+		}
+		if page := f.quarantine(t); len(page.Records) != 1 || page.Records[0].ID != env.ID() {
+			t.Fatalf("quarantined = %+v, want [%s]", page.Records, env.ID())
+		}
+	})
 }
 
 // Release F2: removal of both ownership fields still leaves the group authoritative.

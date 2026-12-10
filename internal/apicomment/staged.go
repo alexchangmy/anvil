@@ -204,7 +204,7 @@ func Check(root string) (findings []diagnostic.Diagnostic, count int, err error)
 // may only shrink from.
 func Release(root, tag string) error {
 	if !retirement.ValidReleaseTag(tag) {
-		return safeerror.New("--release " + tag + ": want a tag of the form vMAJOR.MINOR.PATCH, for example v0.53.0")
+		return safeerror.New("--release " + tag + ": want a tag of the form vMAJOR.MINOR.PATCH, for example v0.1.0")
 	}
 	findings, _, err := Check(root)
 	if err != nil {

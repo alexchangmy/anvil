@@ -24,7 +24,7 @@ func newRoot(t *testing.T, source string) string {
 	writeSource(t, root, "go.mod", "module github.com/alexchangmy/anvil\n\ngo 1.22\n")
 	writeSource(t, root, "kit/kit.go", source)
 	writeSource(t, root, retirement.LedgerFile, emptyLedger)
-	writeSource(t, root, retirement.ReleaseSurfaceFile, "# Recorded at release v0.69.0.\n")
+	writeSource(t, root, retirement.ReleaseSurfaceFile, "# Recorded at release v0.1.0.\n")
 	writeSource(t, root, retirement.ReleaseLedgerFile, "\n")
 	return root
 }
@@ -36,7 +36,7 @@ func TestGenerateCheckAndReleaseCycle(t *testing.T) {
 		t.Fatalf("a missing record must fail the check: %v", err)
 	}
 	// Record a release, then remove.
-	if err := run(root, "", false, "v0.70.0"); err != nil {
+	if err := run(root, "", false, "v0.1.1"); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{retirement.SurfaceFile, retirement.ReleaseSurfaceFile, retirement.ReleaseLedgerFile} {
@@ -45,7 +45,7 @@ func TestGenerateCheckAndReleaseCycle(t *testing.T) {
 		}
 	}
 	release, _ := os.ReadFile(filepath.Join(root, retirement.ReleaseSurfaceFile))
-	if !strings.HasPrefix(string(release), "# Recorded at release v0.70.0.\n") {
+	if !strings.HasPrefix(string(release), "# Recorded at release v0.1.1.\n") {
 		t.Fatalf("release header: %q", release)
 	}
 	if err := run(root, "", true, ""); err != nil {
@@ -71,12 +71,12 @@ func TestGenerateCheckAndReleaseCycle(t *testing.T) {
 
 func TestReleaseRefusesWhileARemovalHasNoEntry(t *testing.T) {
 	root := newRoot(t, "package kit\n\nfunc Keep() {}\nfunc Drop() {}\n")
-	if err := run(root, "", false, "v0.70.0"); err != nil {
+	if err := run(root, "", false, "v0.1.1"); err != nil {
 		t.Fatal(err)
 	}
 	writeSource(t, root, "kit/kit.go", "package kit\n\nfunc Keep() {}\n")
 	baseline, _ := os.ReadFile(filepath.Join(root, retirement.ReleaseSurfaceFile))
-	err := run(root, "", false, "v0.71.0")
+	err := run(root, "", false, "v0.1.2")
 	if err == nil || !strings.Contains(err.Error(), "kit.Drop (func) was removed since the previous release") {
 		t.Fatalf("a release must run the removal check first: %v", err)
 	}
@@ -85,11 +85,11 @@ func TestReleaseRefusesWhileARemovalHasNoEntry(t *testing.T) {
 		t.Fatal("a refused release must not replace the baseline")
 	}
 	writeSource(t, root, retirement.LedgerFile, `{"kit":[{"name":"Drop","noReplacement":true}]}`)
-	if err := run(root, "", false, "v0.71.0"); err != nil {
+	if err := run(root, "", false, "v0.1.2"); err != nil {
 		t.Fatalf("with the entry the release records: %v", err)
 	}
 	after, _ = os.ReadFile(filepath.Join(root, retirement.ReleaseSurfaceFile))
-	if !strings.HasPrefix(string(after), "# Recorded at release v0.71.0.\n") {
+	if !strings.HasPrefix(string(after), "# Recorded at release v0.1.2.\n") {
 		t.Fatalf("baseline header: %q", after)
 	}
 	names, _ := os.ReadFile(filepath.Join(root, retirement.ReleaseLedgerFile))
@@ -124,9 +124,9 @@ func TestReleaseTagMustMatchTheModuleAndNotGoBack(t *testing.T) {
 	for _, test := range []struct {
 		name, module, recorded, tag, want string
 	}{
-		{"v2 on the unsuffixed module", module, "v0.69.0", "v2.0.0", "--release v2.0.0: the module path " + module + " serves v0 and v1; a v2 release needs the module path " + module + "/v2"},
-		{"v1 after v0", module, "v0.69.0", "v1.0.0", ""},
-		{"v0 after v1", module, "v1.0.0", "v0.70.0", "v0.70.0 is lower than the recorded release v1.0.0"},
+		{"v2 on the unsuffixed module", module, "v0.1.0", "v2.0.0", "--release v2.0.0: the module path " + module + " serves v0 and v1; a v2 release needs the module path " + module + "/v2"},
+		{"v1 after v0", module, "v0.1.0", "v1.0.0", ""},
+		{"v0 after v1", module, "v1.0.0", "v0.1.1", "v0.1.1 is lower than the recorded release v1.0.0"},
 		{"v1 on a v2 module", module + "/v2", "v1.4.2", "v1.0.1", "--release v1.0.1: the module path " + module + "/v2 serves only v2; a v1 release needs the module path " + module},
 		{"lower patch", module, "v1.2.3", "v1.2.2", "v1.2.2 is lower than the recorded release v1.2.3"},
 		{"same tag", module, "v1.2.3", "v1.2.3", ""},
@@ -155,7 +155,7 @@ func TestReleaseTagMustMatchTheModuleAndNotGoBack(t *testing.T) {
 
 func TestReleaseOnTheFirstStableLineAllowsLedgeredRemovalsOnce(t *testing.T) {
 	root := newRoot(t, "package kit\n\nfunc Keep() {}\nfunc Extra() {}\n")
-	writeSource(t, root, retirement.ReleaseSurfaceFile, "# Recorded at release v0.69.0.\nkit\tfunc\tDrop\t()\nkit\tfunc\tExtra\t()\nkit\tfunc\tKeep\t()\n")
+	writeSource(t, root, retirement.ReleaseSurfaceFile, "# Recorded at release v0.1.0.\nkit\tfunc\tDrop\t()\nkit\tfunc\tExtra\t()\nkit\tfunc\tKeep\t()\n")
 	writeSource(t, root, retirement.LedgerFile, `{"kit":[{"name":"Drop","noReplacement":true},{"name":"Extra","noReplacement":true}]}`)
 	if err := run(root, "", false, "v1.0.0"); err != nil {
 		t.Fatalf("the first v1 release follows the ledger rule: %v", err)
