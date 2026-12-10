@@ -832,13 +832,42 @@ func TestRedisJobRetainedOwnerFinishContract(t *testing.T) {
 		if changed, err := backend.JobCancelWorkflow(t.Context(), key, chain.ID()); err != nil || changed {
 			t.Fatalf("cancel finished workflow = (%t, %v), want (false, nil)", changed, err)
 		}
+		assertNoLeaseAuthority := func(proof jobs.Ownership) {
+			t.Helper()
+			status, err := backend.JobRenew(t.Context(), key, proof, leaseTTL)
+			if err != nil {
+				t.Fatalf("renew failed: %v", err)
+			}
+			if status.Owned || status.CancellationRequested {
+				t.Fatalf("unexpected renew authority: %+v", status)
+			}
+			if _, err := backend.JobStart(t.Context(), key, proof); !errors.Is(err, jobs.ErrOwnershipLost) {
+				t.Fatalf("start error = %v, want ErrOwnershipLost", err)
+			}
+			if gotState, gotReason, err := backend.JobFinish(t.Context(), key, proof, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
+				t.Fatalf("unrelated finish = (%q, %q, %v), want empty", gotState, gotReason, err)
+			}
+		}
+		assertNoLeaseAuthority(unrelatedProof(t, steps[0].ID()))
+		assertNoLeaseAuthority(unrelatedProof(t, steps[1].ID()))
 		if headRawMid, _, _ := decodeHeader(t, client, keys, steps[0].ID()); headRawMid != headRawBefore {
-			t.Fatal("status, inspect, list or cancel mutated head record")
+			t.Fatal("status, inspect, list, cancel or refused lease ops mutated head record")
 		}
 		if childRawMid, _, _ := decodeHeader(t, client, keys, steps[1].ID()); childRawMid != childRawBefore {
-			t.Fatal("status, inspect, list or cancel mutated child record")
+			t.Fatal("status, inspect, list, cancel or refused lease ops mutated child record")
 		}
 		assertConsumeClearsOnlyOwner(t, client, backend, key, keys, headRes, jobs.AttemptLimit)
+		if wfAfterConsume, err := backend.JobWorkflowStatus(t.Context(), key, chain.ID()); err != nil {
+			t.Fatal(err)
+		} else if got, ok := wfAfterConsume.Get(); !ok || got.Kind != jobs.ChainKind || !got.Failed || !got.Finished() || got.Cancelling ||
+			got.Total != 2 || got.Processed != 2 || got.Pending != 0 || got.Succeeded != 0 || got.FailedJobs != 1 || got.Cancelled != 1 {
+			t.Fatalf("failed chain status after consume = (%t, %+v)", ok, got)
+		}
+		if statsAfterConsume, err := backend.JobStats(t.Context(), key); err != nil {
+			t.Fatal(err)
+		} else if statsAfterConsume.Failed != 1 || statsAfterConsume.Retained != 2 || statsAfterConsume.Quarantined != 0 {
+			t.Fatalf("stats after consume = %+v, want failed=1 retained=2 quarantined=0", statsAfterConsume)
+		}
 		headRawAfter, _, _ := decodeHeader(t, client, keys, steps[0].ID())
 		if gotState, gotReason, err := backend.JobFinish(t.Context(), key, headRes.Ownership, jobs.Result{State: jobs.Succeeded}); err != nil || gotState != "" || gotReason != jobs.NoReason {
 			t.Fatalf("stale finish after consume = (%q, %q, %v)", gotState, gotReason, err)

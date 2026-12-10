@@ -7,7 +7,10 @@ import (
 	"go/scanner"
 	"go/token"
 	"golang.org/x/net/html"
+	"net/url"
+	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode"
@@ -64,12 +67,13 @@ func (s spellingPattern) find(line string) string {
 
 // DocumentChecker compiles immutable retirement rules once for a document run.
 type DocumentChecker struct {
-	rules       documentRules
-	commands    map[*regexp.Regexp]string
-	patterns    []spellingPattern
-	unqualified map[string]bool
-	strict      bool
-	cache       *markdown.Cache
+	rules           documentRules
+	commands        map[*regexp.Regexp]string
+	patterns        []spellingPattern
+	packagePatterns []spellingPattern
+	unqualified     map[string]bool
+	strict          bool
+	cache           *markdown.Cache
 }
 
 // NewDocumentChecker snapshots the ledger and compiles rules for framework or
@@ -117,23 +121,39 @@ func newDocumentCheckerWith(strict bool, cache *markdown.Cache, entries map[stri
 	if err != nil {
 		return nil, err
 	}
+	var packagePatterns []spellingPattern
 	unqualified := map[string]bool{}
 	for owner, names := range denied {
 		for _, member := range names {
 			if member == PackageEntry {
-				const rightBoundary = `(?:$|[^A-Za-z0-9_.-]|\.(?:$|[^A-Za-z0-9_.-]))`
-				patterns = append(patterns, spellingPattern{
+				// Go import path elements allow letters, digits, '-', '.', '_', '~', '+';
+				// '/' starts a subpackage under the retired directory and still matches.
+				const fullLeftBoundary = `(?:^|[^A-Za-z0-9_.~+-])`
+				const relLeftBoundary = `(?:^|[^A-Za-z0-9_.~+/-])`
+				const rightBoundary = `(?:$|[^A-Za-z0-9_.~+-]|\.(?:$|[^A-Za-z0-9_.~+-]))`
+				full := spellingPattern{
 					literal: framework + owner,
-					pattern: regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])` + regexp.QuoteMeta(framework+owner) + rightBoundary),
+					pattern: regexp.MustCompile(fullLeftBoundary + regexp.QuoteMeta(framework+owner) + rightBoundary),
 					report:  framework + owner,
-				})
-				if strings.Contains(owner, "/") {
-					patterns = append(patterns, spellingPattern{
-						literal: owner,
-						pattern: regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])` + regexp.QuoteMeta(owner) + rightBoundary),
-						report:  owner,
-					})
 				}
+				patterns = append(patterns, full)
+				packagePatterns = append(packagePatterns, full)
+				var rel spellingPattern
+				if strings.Contains(owner, "/") {
+					rel = spellingPattern{
+						literal: owner,
+						pattern: regexp.MustCompile(relLeftBoundary + regexp.QuoteMeta(owner) + rightBoundary),
+						report:  owner,
+					}
+				} else {
+					rel = spellingPattern{
+						literal: owner + "/",
+						pattern: regexp.MustCompile(relLeftBoundary + regexp.QuoteMeta(owner+"/") + `[A-Za-z0-9_.~+-]`),
+						report:  owner,
+					}
+				}
+				patterns = append(patterns, rel)
+				packagePatterns = append(packagePatterns, rel)
 				continue
 			}
 			if rules.owns(owner, member) {
@@ -147,7 +167,7 @@ func newDocumentCheckerWith(strict bool, cache *markdown.Cache, entries map[stri
 			patterns = append(patterns, newSpelling(path.Base(owner)+"."+name, `\b`+regexp.QuoteMeta(path.Base(owner)+"."+name)+`\b`))
 		}
 	}
-	return &DocumentChecker{rules: rules, commands: commands, patterns: patterns, unqualified: unqualified, strict: strict, cache: cache}, nil
+	return &DocumentChecker{rules: rules, commands: commands, patterns: patterns, packagePatterns: packagePatterns, unqualified: unqualified, strict: strict, cache: cache}, nil
 }
 
 // Check retains import ownership across each complete code block.
@@ -230,9 +250,77 @@ func (c *DocumentChecker) Check(name string, data []byte) error {
 				failures = append(failures, c.rules.checkCode(name, selector, node.First, !c.strict)...)
 			}
 			checkText(node.Text, node.First)
+		case markdown.Link:
+			if len(c.packagePatterns) == 0 || localFileLinkInRepo(name, node.Destination) {
+				continue
+			}
+			for _, candidate := range linkPackageCandidates(name, node.Destination) {
+				matched := false
+				for _, pattern := range c.packagePatterns {
+					if spelling := pattern.find(candidate); spelling != "" {
+						retired(node.First, spelling)
+						matched = true
+						break
+					}
+				}
+				if matched {
+					break
+				}
+			}
 		}
 	}
 	return safeerror.Join("documentation retirement check failed", failures...)
+}
+
+// localFileLinkInRepo reports whether destination resolves to an existing regular
+// file inside the document's repository root (a real file link, not a Go import path).
+func localFileLinkInRepo(docName, destination string) bool {
+	target := strings.Trim(strings.TrimSpace(destination), "<>")
+	parsed, err := url.Parse(target)
+	if err != nil || parsed.Scheme != "" || parsed.Host != "" || parsed.Path == "" || filepath.IsAbs(parsed.Path) {
+		return false
+	}
+	local := filepath.Join(filepath.Dir(filepath.FromSlash(docName)), filepath.FromSlash(parsed.Path))
+	if !filepath.IsAbs(docName) {
+		cleaned := filepath.Clean(local)
+		if cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
+			return false
+		}
+	} else if root := moduleRootFor(docName); root != "" {
+		rel, err := filepath.Rel(root, local)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return false
+		}
+	}
+	info, err := os.Stat(local)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func moduleRootFor(docPath string) string {
+	dir := filepath.Dir(filepath.FromSlash(docPath))
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
+}
+
+func linkPackageCandidates(docName, destination string) []string {
+	target := strings.Trim(strings.TrimSpace(destination), "<>")
+	candidates := []string{target}
+	parsed, err := url.Parse(target)
+	if err == nil && parsed.Scheme == "" && parsed.Host == "" && parsed.Path != "" && !filepath.IsAbs(parsed.Path) {
+		resolved := filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(filepath.FromSlash(docName)), filepath.FromSlash(parsed.Path))))
+		if resolved != target && !strings.HasPrefix(resolved, "../") && resolved != ".." {
+			candidates = append(candidates, resolved)
+		}
+	}
+	return candidates
 }
 
 func javascriptFence(language string) bool {

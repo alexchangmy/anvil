@@ -1,7 +1,9 @@
 package retirement
 
 import (
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -426,33 +428,63 @@ func TestLiveNamesComeFromTopLevelExportsOnly(t *testing.T) {
 func TestRetiredPackageImportPathInDocumentation(t *testing.T) {
 	entries := map[string][]retiredDeclaration{
 		"gone/pkg": {{Name: PackageEntry, Replacement: "kept/pkg"}},
+		"oldtop":   {{Name: PackageEntry, Replacement: "kept"}},
 	}
 	checkDoc, checkApp := syntheticDocumentCheckers(t, entries, nil)
 	for mode, check := range map[string]func(string, []byte) error{"framework": checkDoc, "application": checkApp} {
 		t.Run(mode, func(t *testing.T) {
-			for _, text := range []string{
-				"Import `gone/pkg` for queries.",
-				"Import `github.com/alexchangmy/anvil/gone/pkg`.",
-				"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg\"\n```",
-				"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg/sub\"\n```",
+			for _, tc := range []struct{ text, want string }{
+				{"Import `gone/pkg` for queries.", "gone/pkg is retired; use kept/pkg."},
+				{"Import `github.com/alexchangmy/anvil/gone/pkg`.", "gone/pkg is retired; use kept/pkg."},
+				{"Import `gone/pkg/sub` for queries.", "gone/pkg is retired; use kept/pkg."},
+				{"See [queries](gone/pkg/sub).", "gone/pkg is retired; use kept/pkg."},
+				{"See [queries](../../gone/pkg/sub).", "gone/pkg is retired; use kept/pkg."},
+				{"See [docs](https://pkg.go.dev/github.com/alexchangmy/anvil/gone/pkg).", "gone/pkg is retired; use kept/pkg."},
+				{"Import `oldtop/sub` for subpackages.", "oldtop is retired; use kept."},
+				{"See [sub](oldtop/sub).", "oldtop is retired; use kept."},
+				{"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg\"\n```", "gone/pkg is retired; use kept/pkg."},
+				{"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg/sub\"\n```", "gone/pkg is retired; use kept/pkg."},
 			} {
-				err := check("docs/guides/example.md", []byte(text))
-				if err == nil || !strings.Contains(err.Error(), "gone/pkg is retired; use kept/pkg.") {
-					t.Errorf("accepted retired package reference %q: %v", text, err)
+				err := check("docs/guides/example.md", []byte(tc.text))
+				if err == nil || !strings.Contains(err.Error(), tc.want) {
+					t.Errorf("accepted retired package reference %q (want %q): %v", tc.text, tc.want, err)
 				}
 			}
 			for _, allowed := range []string{
 				"Use `pkg.package` as a field name.",
+				"The package is oldtop now.",
 				"Import `gone/pkg.v2` for v2 queries.",
 				"Import `github.com/alexchangmy/anvil/gone/pkg.v2`.",
+				"Import `gone/pkg+tools` for extra tools.",
+				"Import `gone/pkg~1` for tilde packages.",
 				"Import `gone/pkgother` for other queries.",
 				"Import `xgone/pkg` for unrelated queries.",
+				"Import `xoldtop/sub` for unrelated subpackages.",
+				"See [tools](gone/pkg+tools).",
 				"```go\npackage example\nimport \"example.test/gone/pkg\"\n```",
+				"```go\npackage example\nimport \"example.test/oldtop/sub\"\n```",
 				"```go\npackage example\nimport \"github.com/alexchangmy/anvil/gone/pkg.v2\"\n```",
 			} {
 				if err := check("docs/guides/example.md", []byte(allowed)); err != nil {
 					t.Errorf("rejected allowed text %q: %v", allowed, err)
 				}
+			}
+			// A Markdown link whose destination resolves to an existing regular file
+			// inside the repository is a file link (owned by the link checker), not a Go import path.
+			repo := t.TempDir()
+			if err := os.WriteFile(filepath.Join(repo, "go.mod"), []byte("module example.test/app\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			notes := filepath.Join(repo, "docs", "gone", "pkg", "notes.md")
+			if err := os.MkdirAll(filepath.Dir(notes), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(notes, []byte("# Notes\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			guide := filepath.Join(repo, "docs", "guide.md")
+			if err := check(guide, []byte("Read [notes](gone/pkg/notes.md).\n")); err != nil {
+				t.Errorf("rejected real repository file link: %v", err)
 			}
 		})
 	}

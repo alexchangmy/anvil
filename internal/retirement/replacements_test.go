@@ -3,6 +3,7 @@ package retirement
 import (
 	"encoding/json"
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"os"
@@ -45,11 +46,35 @@ func isInternalImportPath(dir string) bool {
 	return dir == "internal" || strings.HasPrefix(dir, "internal/") || strings.Contains(dir, "/internal/") || strings.HasSuffix(dir, "/internal")
 }
 
+func replacementBuildContexts() []build.Context {
+	contexts := make([]build.Context, 0, len(surfaceConfigs))
+	for _, cfg := range surfaceConfigs {
+		ctx := build.Default
+		ctx.GOOS, ctx.GOARCH, ctx.CgoEnabled = cfg.goos, cfg.goarch, false
+		contexts = append(contexts, ctx)
+	}
+	return contexts
+}
+
+func matchesSupportedBuild(contexts []build.Context, dir, name string) (bool, error) {
+	for _, ctx := range contexts {
+		ok, err := ctx.MatchFile(dir, name)
+		if err != nil {
+			return false, err
+		}
+		if ok {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func importableModulePackages(root string) (byPath map[string]string, byName map[string][]string, err error) {
 	dirs, err := surfaceDirs(root)
 	if err != nil {
 		return nil, nil, err
 	}
+	contexts := replacementBuildContexts()
 	byPath = make(map[string]string)
 	byName = make(map[string][]string)
 	for _, dir := range dirs {
@@ -64,6 +89,13 @@ func importableModulePackages(root string) (byPath map[string]string, byName map
 		var pkgName string
 		for _, entry := range files {
 			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
+				continue
+			}
+			ok, err := matchesSupportedBuild(contexts, full, entry.Name())
+			if err != nil {
+				return nil, nil, err
+			}
+			if !ok {
 				continue
 			}
 			file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(full, entry.Name()), nil, parser.PackageClauseOnly)
@@ -87,6 +119,7 @@ func resolveReplacementHeads(root string, entries map[string][]retiredDeclaratio
 	if err != nil {
 		return nil, err
 	}
+	contexts := replacementBuildContexts()
 	symbols := make(map[string]map[string]bool)
 	loadSymbols := func(dir string) (map[string]bool, error) {
 		if cached, ok := symbols[dir]; ok {
@@ -100,6 +133,13 @@ func resolveReplacementHeads(root string, entries map[string][]retiredDeclaratio
 		}
 		for _, entry := range files {
 			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
+				continue
+			}
+			ok, err := matchesSupportedBuild(contexts, full, entry.Name())
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
 				continue
 			}
 			file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(full, entry.Name()), nil, parser.SkipObjectResolution)
@@ -129,7 +169,7 @@ func resolveReplacementHeads(root string, entries map[string][]retiredDeclaratio
 		symbols[dir] = declared
 		return declared, nil
 	}
-	heads := regexp.MustCompile(`\b([a-z][a-z0-9_]*(?:/[a-z][a-z0-9_]*)*)\.([A-Z][A-Za-z0-9_]*)`)
+	heads := regexp.MustCompile(`(?:^|[^A-Za-z0-9_.~+/-])([a-z][a-z0-9_~+-]*(?:/[a-z][a-z0-9_.~+-]*)*)\.([A-Z][A-Za-z0-9_]*)`)
 	var issues []string
 	for owner, members := range entries {
 		seen := make(map[string]bool)
@@ -170,7 +210,7 @@ func resolveReplacementHeads(root string, entries map[string][]retiredDeclaratio
 					return nil, err
 				}
 				if !declared[sym] {
-					issues = append(issues, owner+"."+member.Name+": replacement "+head[0]+" does not exist in "+targetDir)
+					issues = append(issues, owner+"."+member.Name+": replacement "+qualifier+"."+sym+" does not exist in "+targetDir)
 				}
 			}
 		}
@@ -218,6 +258,7 @@ func TestReplacementHeadsResolve(t *testing.T) {
 			{Name: "InternalShort", Replacement: "safeerror.New"},
 			{Name: "InternalPath", Replacement: "internal/safeerror.New"},
 			{Name: "AmbiguousSameName", Replacement: "capture.CapturedRequestDetail"},
+			{Name: "TypoPathPrefix", Replacement: "typo-webhook/capture.CapturedRequestDetail"},
 		},
 		"httpclient/capture": {
 			// CapturedRequestDetail exists only in webhook/capture, not httpclient/capture.
@@ -235,11 +276,31 @@ func TestReplacementHeadsResolve(t *testing.T) {
 		"unknown or non-importable replacement package safeerror",
 		"replacement package internal/safeerror is not importable",
 		"ambiguous replacement package capture",
+		"replacement package typo-webhook/capture is not importable",
 		"capture.CapturedRequestDetail does not exist in httpclient/capture",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing expected error %q in:\n%s", want, joined)
 		}
+	}
+	// Declarations in files excluded by build constraints (e.g. //go:build ignore)
+	// are not importable and must not satisfy replacement resolution.
+	tmpRoot := t.TempDir()
+	writeSource(t, tmpRoot, "go.mod", "module example.test/mod\n")
+	writeSource(t, tmpRoot, "kept/kept.go", "package kept\nfunc Real() {}\n")
+	writeSource(t, tmpRoot, "kept/ignored.go", "//go:build ignore\n\npackage kept\nfunc Ignored() {}\n")
+	tmpEntries := map[string][]retiredDeclaration{
+		"kept": {
+			{Name: "OldReal", Replacement: "kept.Real"},
+			{Name: "OldIgnored", Replacement: "kept.Ignored"},
+		},
+	}
+	issues, err = resolveReplacementHeads(tmpRoot, tmpEntries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) != 1 || !strings.Contains(issues[0], "kept.Ignored does not exist in kept") {
+		t.Fatalf("expected only build-excluded symbol error, got: %v", issues)
 	}
 }
 

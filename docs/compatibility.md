@@ -100,14 +100,18 @@ breaking change.
 ## Strict HTTP error presentation
 
 Default-only applications emit manifest version 14 and omit `error_presentation`
-and `error_variants` on default operations. An operation opting into a scope
-policy adds `error_presentation` and `error_variants`; manifest decoding
-validates the declared shape, applicable mappings, error catalogue and budgets.
+on default operations. An operation opting into a scope policy adds only
+`error_presentation` on the wire (`ErrorVariants` is computed in memory and
+tagged `json:"-"`, so a manifest carrying `error_variants` is rejected as an
+unknown field); manifest decoding validates the declared shape, applicable
+mappings, error catalogue and budgets.
 
 1. Keep the server, manifest, OpenAPI document and generated client entries
    aligned, including their shared runtimes. When opting an operation into a
    scope error policy, update clients alongside the server and direct staged
-   cohorts to matching servers.
+   cohorts to matching servers. Retain the matching server, client and artifacts
+   together for rollback: rolling back only the server can send a default error
+   body whose status and code pair a strict client rejects.
 2. Idempotency keys and stored success bytes keep their format and fingerprint.
    Tightening a success-response budget separately can prevent replay of a
    retained result; keep readers capable of restoring retained successes through
@@ -133,8 +137,9 @@ channels, whether or not a channel declares history.
   bundle.
 - `subscribe` may carry `resume` (valid only on subscribe, never with `replay`).
   `subscribed` always carries `status` (`fresh`, `resumed` or `resync`) and, on a
-  channel with history, `head`. `resync` is a response type described by
-  `responses.resync` and `subscription_statuses`
+  channel with history whose scope has at least one retained event, `head`
+  (omitted when the scope has no retained event). `resync` is a response type
+  described by `responses.resync` and `subscription_statuses`
   (`websocket.ProtocolResponses.Resync`, `websocket.ProtocolInfo.SubscriptionStatuses`).
   `websocket/testdata/protocol-v2.json` records the wire conversation.
 - **Manifest version 14** carries realtime protocol 2; manifest decoders reject
@@ -144,14 +149,17 @@ channels, whether or not a channel declares history.
   `SubscribeOptions` is `{ signal }`; `replay` and `resume` exist only on
   channels with history (`RealtimeResumableSubscribeOptions`, never both) and are
   a compile error elsewhere. An event handler of a channel with history returns a
-  promise and must be idempotent. For channels with history, use `followRealtime`
-  or await `syncToken()` before loading state and call `synced(token)` afterward
-  (publishing after commit and reading from the primary so the load reflects at
-  least the answered `head`). Exports include `followRealtime`,
-  `RealtimeResumePosition`, `RealtimeSyncToken`, `RealtimeSubscriptionStatus`,
-  `RealtimeUnsyncedReason`, `RealtimeResumableHandle`, `Realtime.closed`, and
-  handle members `position`, `isSynced`, `syncToken`, `settled`, `synced` and
-  `onUnsynced` on channels with history.
+  promise that covers all of its work and must be idempotent: resolving early
+  advances the resume position (`lastCompleted`), so a disconnect before
+  unfinished work completes can skip that event. For channels with history, use
+  `followRealtime` or await `syncToken()` before loading state and call
+  `synced(token)` afterward (publishing after commit and reading from the
+  primary so the load reflects at least the answered `head`). Exports include
+  `followRealtime`, `RealtimeResumePosition`, `RealtimeSyncToken`,
+  `RealtimeSubscriptionStatus`, `RealtimeUnsyncedReason`,
+  `RealtimeResumableHandle`, `Realtime.closed`, and handle members `position`,
+  `isSynced`, `syncToken`, `settled`, `synced` and `onUnsynced` on channels with
+  history.
 - `websocket.ClusterBackend` uses `WebSocketPublish`, `WebSocketHistory` (taking
   `HistoryRequest` and returning `HistoryResult`), `websocket.NewClusterKey`
   (with a `history` flag), and `websocket.NotApplied` for definite adapter
@@ -178,18 +186,22 @@ channels, whether or not a channel declares history.
   (per-scope keys, an `epoch` key and a `layout` field in its five-field
   metadata) and requires Redis 7 and `publish` on the namespace's fan-out
   channel (`multi exec discard del eval evalsha`). A namespace without a channel
-  with history uses four metadata fields and omits `layout`. The namespace
-  policy includes each channel's `ReplayConfig`; the overall scope cap and byte
-  budget can change without a namespace cutover. Adding a namespace's first
-  history channel (or removing its last) changes both policy and layout: ensure
-  Redis 7 and the `publish` grant, adjust history limits if needed, and deploy
-  under a new realtime namespace (switching publishers together with the hubs)
-  or stop every hub and publisher sharing the namespace and wait for its
-  metadata to expire (the larger of twice the connection TTL and the longest
-  replay TTL).
+  with history uses four metadata fields, omits `layout`, and does not run the
+  Redis `publish` ACL check. The namespace policy fingerprint includes every
+  channel's settings (including `ReplayConfig`) and cluster limits, so changing
+  an existing channel's replay configuration or TTL in a rolling deployment also
+  returns `PolicyConflict`; the overall scope cap and byte budget can change
+  without a namespace cutover. Changing the policy, adding a namespace's first
+  history channel, or removing its last requires deploying under a new realtime
+  namespace (switching publishers together with the hubs) or stopping every hub
+  and publisher sharing the namespace and waiting for its metadata to expire
+  (the larger of twice the connection TTL and the longest replay TTL). When
+  adding history, ensure Redis 7, the `publish` grant, and history limits first.
 
-A Redis restart, `SCRIPT FLUSH` and a release that changes the websocket script each
-make every resume answer `resync` once; see the
+A Redis restart, `SCRIPT FLUSH` and a release that changes the websocket script
+can discard retained history or live chain state; any `resume` whose cursor is
+no longer retained answers `resync` on every request until the client reloads
+fresh state; see the
 [distributed guide](guides/websocket-distributed.md#restarts-and-script-cache).
 
 ## Generated model declarations
@@ -362,8 +374,8 @@ not inferred from a synthetic packaging candidate version.
 | Job payload `Version` | Keep handlers for retained producer versions until queued, delayed, retried and workflow work has drained or been deliberately migrated. |
 | Job envelope transport version | Format 3 (`jobs.CurrentEnvelopeVersion`) is the only accepted and emitted format; trace is optional. See [job trace envelopes](guides/job-trace-rollout.md). |
 | WebSocket history layout | An application with a channel that declares history stores per-scope history in Redis layout 2 (five metadata fields, including `layout`); a namespace without history channels stores four metadata fields and omits `layout`. Two configurations with different layouts sharing one namespace refuse each other without writing: a history-enabled process reading non-history metadata returns `PolicyConflict` naming the layout, while a history-disabled process reading layout-2 metadata returns `fault.Invalid` (`stored Redis WebSocket state is corrupt`). Deploy under a new realtime namespace or stop processes using the namespace and wait for its metadata to expire. See [resumable subscriptions](#resumable-realtime-subscriptions--protocol-2-manifest-14). |
-| WebSocket cluster policy | The namespace policy fingerprint includes cluster limits such as `MaxConnections` (default 65,536). During a rolling upgrade, pin the previous value on new processes or deploy the new release under a new realtime namespace; mixed fingerprints are rejected as `PolicyConflict`. The fan-out envelope carries a publication's excluded connection (`RelayToOthers`, `ExceptConnection`). A hub drops a single envelope it cannot read instead of stopping. |
-| Redis cache entries | Tagged cache payloads store their snapshot fingerprint. Entries whose fingerprint does not match the current snapshot are misses that the next write replaces; deploy incompatible cache formats under a new cache namespace. |
+| WebSocket cluster policy | The namespace policy fingerprint includes cluster limits such as `MaxConnections` (default 65,536). During a rolling upgrade, pin the previous value on new processes or deploy the new release under a new realtime namespace; mixed fingerprints are rejected as `PolicyConflict`. The fan-out envelope carries a publication's excluded connection (`RelayToOthers`, `ExceptConnection`). A hub drops a single foreign-version or foreign-policy envelope without affecting live streams; an unreadable current-version envelope triggers `lostFrame`, unanchoring every chain and resyncing every history subscription on that hub instead of stopping. |
+| Redis cache entries | Tagged cache payloads store their snapshot fingerprint. Entries whose fingerprint does not match the current snapshot are misses: a tagged read deletes the obsolete entry immediately, and the next write replaces any unread one; deploy incompatible cache formats under a new cache namespace. |
 | Redis rate-limit buckets | Fixed windows start at a per-key phase. A bucket that does not match the current shape is rejected without writes or automatic replacement; `Clear` is the explicit repair path for an owned address. See [Redis bucket validation and repair](guides/rate-limiting.md#redis-authority) and [typed namespaces](guides/rate-limiting.md). |
 | Redis job queue storage layout | Layout 3 only; unsupported layouts fail closed without writes. Embedded envelopes, terminal workflow members in the independent finished index, and groups without string catch/finally fields are invalid. Quarantine and current sparse-field defaults remain. See [storage layout](guides/jobs-operations.md#redis-queue-storage-layout). |
 | Deployment job commands | Register `jobs/command.Declaration` through the application CLI and resolve `services.Jobs`. Use the deploy tools floor below when moving an older installation. |

@@ -3,6 +3,7 @@ package redis
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -32,14 +33,16 @@ const quarantineFullSweepInterval = 32
 // JobList, tracked JobWorkflowStatus, and JobQuarantined sweep. Healthy work
 // must never be quarantined by any operation.
 type quarantineSweepBackend struct {
-	t         *testing.T
-	client    *Client
-	key       jobs.Key
-	keys      []string
-	backend   *JobBackend
-	opMu      sync.Mutex
-	calls     int
-	workflows map[jobs.WorkflowID]struct{}
+	t             *testing.T
+	client        *Client
+	key           jobs.Key
+	keys          []string
+	backend       *JobBackend
+	opMu          sync.Mutex
+	calls         int
+	lastRecords   map[string]string
+	lastEnvelopes map[string]string
+	workflows     map[jobs.WorkflowID]struct{}
 }
 
 var _ jobs.Backend = (*quarantineSweepBackend)(nil)
@@ -132,9 +135,11 @@ func (w *quarantineSweepBackend) checkAfterCallLocked(op string) {
 
 	pipe := w.client.raw.Pipeline()
 	quarantineCmd := pipe.ZCard(ctx, w.keys[10])
+	recordsCmd := pipe.HGetAll(ctx, w.keys[0])
+	envelopesCmd := pipe.HGetAll(ctx, w.keys[9])
 	workflowsCmd := pipe.HKeys(ctx, w.keys[6])
 	if _, err := pipe.Exec(ctx); err != nil {
-		w.t.Errorf("after %s: read quarantine index failed: %v", op, err)
+		w.t.Errorf("after %s: read storage snapshot failed: %v", op, err)
 		return
 	}
 	if count, err := quarantineCmd.Result(); err != nil {
@@ -142,6 +147,39 @@ func (w *quarantineSweepBackend) checkAfterCallLocked(op string) {
 	} else if count != 0 {
 		w.t.Errorf("after %s: quarantine index has %d entry(ies)", op, count)
 		w.checkQuarantinedLocked(ctx, op)
+	}
+	records, recErr := recordsCmd.Result()
+	envelopes, envErr := envelopesCmd.Result()
+	if recErr != nil {
+		w.t.Errorf("after %s: records HGetAll failed: %v", op, recErr)
+	} else if envErr != nil {
+		w.t.Errorf("after %s: envelopes HGetAll failed: %v", op, envErr)
+	} else {
+		var changedJobs []string
+		for idStr, raw := range records {
+			if prev, ok := w.lastRecords[idStr]; !ok || prev != raw {
+				changedJobs = append(changedJobs, idStr)
+			} else if env, hasEnv := envelopes[idStr]; hasEnv {
+				if prevEnv, ok := w.lastEnvelopes[idStr]; !ok || prevEnv != env {
+					changedJobs = append(changedJobs, idStr)
+				}
+			}
+		}
+		for idStr, env := range envelopes {
+			if _, hasRec := records[idStr]; !hasRec {
+				if prevEnv, ok := w.lastEnvelopes[idStr]; !ok || prevEnv != env {
+					changedJobs = append(changedJobs, idStr)
+				}
+			}
+		}
+		slices.Sort(changedJobs)
+		w.lastRecords = records
+		w.lastEnvelopes = envelopes
+		for _, idStr := range changedJobs {
+			if _, parseErr := model.ParseID[jobs.Execution](idStr); parseErr != nil {
+				w.t.Errorf("after %s: invalid stored job id %q: %v", op, idStr, parseErr)
+			}
+		}
 	}
 	if wids, err := workflowsCmd.Result(); err != nil {
 		w.t.Errorf("after %s: workflows HKeys failed: %v", op, err)
