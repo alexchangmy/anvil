@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.3 — 2026-12-12
 
 - Deploy tools: a prepare review printed each operator-side warning (`listener_unencrypted`,
   `cloudflare_ranges_stale`) twice, once from the operator-side check and once from the server plan. It prints
