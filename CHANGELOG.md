@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Deploy tools: a prepare review printed each operator-side warning (`listener_unencrypted`,
+  `cloudflare_ranges_stale`) twice, once from the operator-side check and once from the server plan. It prints
+  each once. The tools bundle is unchanged.
+- Guides: the server preparation block waits for first-boot initialization and for the apt lock; steps to
+  mount a reused upload volume; the rebuilt-server procedure says where the `backup_repository_not_empty`
+  refusal comes and that a rerun continues.
+
 ## v0.1.2 — 2026-12-11
 
 - Security: the framework toolchain is Go 1.27.5 for GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049,
