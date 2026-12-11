@@ -477,19 +477,21 @@ instead; see [replacement-host recovery](deployment-recovery.md).
    and otherwise accepts whatever SSH host key answers at that address; nothing
    in the deploy tool distinguishes a rebuilt empty server from the address
    pointing at a wrong machine.
-3. **Clear `host.host_id` to `null`** in `deploy/environments/<env>.json` (and
+3. **Prepare the server** as in [Prepare a new server](#prepare-a-new-server):
+   package update, reboot when required, and the firewall block.
+4. **Clear `host.host_id` to `null`** in `deploy/environments/<env>.json` (and
    update `host.address` if the server's address changed). A bound profile
    meeting an empty server is refused to prevent duplicating an existing host
    UUID. (If a prior bootstrap on the old server was interrupted before
    finishing, also remove `.deploy/bootstrap/<instance-id>.json`.)
-4. **Prepare an empty backup bucket** (or empty `/anvil` in the backup bucket).
+5. **Prepare an empty backup bucket** (or empty `/anvil` in the backup bucket).
    One repository path (`/anvil`) belongs to one cluster; backup configuration
    against a non-empty path without a readable stanza from this host refuses
    with `backup_repository_not_empty`, directing you to supply an empty bucket
    or, if the path holds a previous server's backups, recover them onto a new
    empty server (`ACTION=recover` requires an empty server without a registry).
    See [backups](deployment-backups.md).
-5. **Mount upload volumes and remove old `data` directories**, if the profile
+6. **Mount upload volumes and remove old `data` directories**, if the profile
    declares `uploads`. All five pools must be mounted before planning; because
    the instance account does not exist yet during planning on a rebuilt server,
    any existing `data` child on the instance-owned pools (and `proxy/data` if
@@ -501,14 +503,14 @@ instead; see [replacement-host recovery](deployment-recovery.md).
    is mode `0700`, writable, and owned by an existing `www-data` passes and may
    stay. See
    [provision the upload filesystems](deployment-uploads.md#provision-the-upload-filesystems).
-6. **Run `ENVIRONMENT=<env> ACTION=prepare make bootstrap`** and supply the
+7. **Run `ENVIRONMENT=<env> ACTION=prepare make bootstrap`** and supply the
    private bootstrap inputs. The tool assigns a new `host.host_id` and saves
    it to `deploy/environments/<env>.json`. For a production profile, commit
    the updated environment file before building a release. If the server's IP
    address changed, point externally managed DNS records at the new address
    (bootstrap issues its TLS certificate through DNS-01 validation and does not
    update application `A`/`AAAA` records).
-7. **Deploy with `ENVIRONMENT=<env> ACTION=deploy make deploy`.** Leaving
+8. **Deploy with `ENVIRONMENT=<env> ACTION=deploy make deploy`.** Leaving
    `.deploy/operations/`, `.deploy/builds/`, and
    `.deploy/releases/<instance-id>.json` in place is safe for bootstrap and
    `ACTION=deploy`: `ACTION=deploy` and `ACTION=status` refresh
