@@ -41,6 +41,71 @@ Read the row for your task and the file it names. Each file works alone and link
 | Custom services, host capabilities, numbered copies | [host-capabilities.md](host-capabilities.md) | application agent, operator |
 | Container and VM acceptance, bundle interfaces | [deployment-acceptance.md](deployment-acceptance.md) | contributor |
 
+## Prepare a new server
+
+On Ubuntu 24.04 or 26.04, update the installed packages before bootstrap or recovery.
+Use an SSH account with noninteractive sudo access.
+Anvil only installs new packages and refuses an apt transaction that would change an
+installed dependency. See [package installation](deployment-host-services.md#postgresql-redis-and-foreign-services).
+
+```sh
+sudo -n env DEBIAN_FRONTEND=noninteractive apt-get update &&
+sudo -n env DEBIAN_FRONTEND=noninteractive apt-get -y --no-remove \
+  -o Dpkg::Options::=--force-confold -o APT::Get::Always-Include-Phased-Updates=true dist-upgrade &&
+apt list --upgradable
+```
+
+The upgrade keeps locally modified configuration files. If an upgrade requires
+removing a package, it stops so the operator can resolve the dependency.
+Resolve any remaining upgrades or holds before continuing. Reboot if required,
+then reconnect over SSH.
+
+```sh
+if [ -f /var/run/reboot-required ]; then sudo -n reboot; fi
+```
+
+Configure UFW when the application declares public TCP listeners. UFW is
+recommended for other instances. Run the whole firewall block in one SSH session so it allows
+the management port before enabling UFW. For a CDN-only origin, replace the general
+443 allow below with one allow for each permitted CDN source range. The last
+field of `SSH_CONNECTION` is the server port for that connection. By default,
+`sudo -i` and `sudo bash` discard `SSH_CONNECTION`, so the block exits before
+making changes in those shells. Use dual-family UFW (`IPV6=yes` in `/etc/default/ufw`).
+Prepare review for public TCP listeners requires the `nft` executable from
+`nftables` before bootstrap installs any packages. The tools do not include it
+in their platform package plan.
+
+```sh
+(
+  set -eu
+  : "${SSH_CONNECTION:?Run this in the server SSH session}"
+  ssh_port=${SSH_CONNECTION##* }
+  sudo -n env DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold install ufw nftables
+  sudo -n ufw allow "${ssh_port}/tcp"
+  sudo -n ufw default deny incoming
+  sudo -n ufw default allow outgoing
+  sudo -n ufw default deny routed
+  sudo -n ufw allow 443/tcp
+  sudo -n ufw --force enable
+  sudo -n ufw status verbose
+)
+```
+
+The HTTPS site needs TCP 443 on each address family its clients use. To serve
+the HTTP redirect as well, run `sudo -n ufw allow 80/tcp`. Certificate issuance and renewal use
+Cloudflare DNS. A cloud firewall must allow the same intended ports and source
+ranges. Anvil cannot inspect it from the host.
+
+Prepare refuses with `firewall_inactive` when declared public TCP listeners need
+active, boot-enabled UFW. Prepare warns with `firewall_https_closed` when active
+UFW drops direct inbound TCP 443 on both IPv4 and IPv6. This observation covers
+packets reaching the host's input filter on that port. A tunnel or redirect can
+deliver traffic another way, and the host cannot establish public reachability.
+Anvil never adds a persistent allow for its own listener ports.
+See [runtime listener rules](host-capabilities-operations.md#runtime-listener-rules).
+
+For large uploads, [provision the upload filesystems](deployment-uploads.md#provision-the-upload-filesystems).
+
 <a id="recipe-deploy"></a>
 ## Invocation
 
@@ -360,6 +425,7 @@ values are `null`, never zero or false.
 | `host.failed_units` | systemd failed units, at most 32 | `units_failed`, `failed_units_unavailable` |
 | `host.network.public_listeners` | TCP ports listening off loopback, excluding verified confined sockets | `unexpected_public_listener` for a socket outside the declared public listener inventory and ports 22, 80 and 443, or `network_unavailable` if the observation fails |
 | `host.network.firewall` | `ufw status`, root only | None: a cloud firewall cannot be seen from the host |
+| `host.network.http_ports` | Root only. Active UFW input policy for TCP 80 and 443 under `ipv4` and `ipv6`. Each port is `open`, `closed` or `null` when unknown. The field is `null` when UFW is inactive or unavailable. | `firewall_https_closed` when 443 is closed on both families for an instance with a current release or feature selection, outside rehearsal, whose recorded status is other than `stopped`. See [Prepare a new server](#prepare-a-new-server). |
 | `host.ssh` | `sshd -T`, root only: password login and root login settings | `ssh_password_login` |
 | `host.resources` | Memory and disk | `memory_low` under 10% available; `disk_low` under 10% or 2 GiB available |
 | root report, selected instance `boot_admission.boot`, `boot_admission.open` | Exact units’ `active_state`, `result`, `invocation_id` and `exec_main_start_timestamp_monotonic` (microseconds as a decimal string). Each phase’s `last_failure` is null or contains `error_code`, UTC `failed_at` and `boot_id`. | `boot_coordinator_failed`, `boot_opener_failed` while that unit is failed |
