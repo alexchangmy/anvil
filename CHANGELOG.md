@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.4 — 2026-12-12
 
 - Deploy tools: in a single-role restart on a feature instance, a role that the restarted role depends on, and
   that is not itself restarted, is no longer always watched for a fresh 5 seconds after the stop. When its
