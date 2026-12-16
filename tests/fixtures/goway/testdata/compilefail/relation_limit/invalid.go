@@ -1,7 +1,7 @@
 package invalid
 
 import (
-	"anvil.test/goway/models"
+	"anvil.test/goway/models/reads"
 )
 
-var _ = models.UserRelations.Orders.Limit(1)
+var _ = reads.MemberGroups.Limit(1)
