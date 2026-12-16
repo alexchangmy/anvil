@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.2.0 — 2026-12-17
+
+Compatible additions; no migration, and the deploy tools bundle is unchanged from v0.1.4. Pin, regenerate and
+rebuild the client as for any release.
+
+- ORM: `HasMany.Limit(n)` loads at most n related rows per parent in the relation's order, for example the
+  newest 50 installs of each phone on a page:
+  `PhoneLinks.Installs.OrderBy(orm.Desc(Installs.CreatedAt)).Limit(50)` inside `With`. One statement per key
+  batch; with an index on the foreign key and the order it reads only n rows per parent. Direct, polymorphic
+  and has-many-through relations support it. See [newest N per
+  parent](docs/guides/model-relations.md#recipe-newest-per-parent).
+- Datatable: `Spec.RequestFilters` with `datatable.DefineRequestFilter` declares a filter whose condition a Go
+  rule builds for each request, with the request context, the read transaction, the trusted authority and the
+  parsed values. Use it when SQL cannot express the rule. See [request
+  filters](docs/guides/datatable.md#recipe-request-filter).
+- Test kit: `dbassert.RepeatedStatements` fails an HTTP test when one request repeats a database statement
+  past the detector's threshold, so a query in a loop is found by the test. See [the
+  recipe](docs/guides/database-runtime.md#recipe-fail-on-repeated-statements).
+- Test kit: removing a test's schema no longer blocks other tests. The wait for its turn held a transaction
+  open, which stopped every `CREATE INDEX CONCURRENTLY` in the same database, and the dependency check read
+  the whole catalog. One application's suite of 177 tests went from 111 to 78 seconds, and its longest wait
+  for a migration from 44 to 4 seconds.
+- Test kit: the message of a skipped PostgreSQL or Redis test names the variable to set and the one that turns
+  the skip into a failure.
+- Guides: [query recipes](docs/guides/query-recipes.md) for common query shapes, and what a join to a
+  soft-deleted row drops.
+
 ## v0.1.4 — 2026-12-12
 
 - Deploy tools: in a single-role restart on a feature instance, a role that the restarted role depends on, and
