@@ -5132,6 +5132,7 @@ database/orm	method	DeleteSource.Format	(fmt.State, int32)
 database/orm	method	DeleteSource.Match	(github.com/alexchangmy/anvil/database/orm.SourceKey[$0, $1]) github.com/alexchangmy/anvil/database/orm.DeleteSource[$0, $1]
 database/orm	method	DeleteSource.Returning	(context.Context, github.com/alexchangmy/anvil/database.Transactor, int) ([]$1, error)
 database/orm	method	GlobalScope.Name	() string
+database/orm	method	HasMany.Limit	(int) github.com/alexchangmy/anvil/database/orm.HasMany[$0, $1]
 database/orm	method	HasMany.OnlyTrashed	() github.com/alexchangmy/anvil/database/orm.HasMany[$0, $1]
 database/orm	method	HasMany.OrderBy	(...github.com/alexchangmy/anvil/database/orm.Order[$1]) github.com/alexchangmy/anvil/database/orm.HasMany[$0, $1]
 database/orm	method	HasMany.Where	(...github.com/alexchangmy/anvil/database/orm.Predicate[$1]) github.com/alexchangmy/anvil/database/orm.HasMany[$0, $1]
@@ -6943,6 +6944,7 @@ datatable	field	Spec.Dynamic	[]github.com/alexchangmy/anvil/datatable.DynamicBin
 datatable	field	Spec.Exports	bool
 datatable	field	Spec.Filters	[]github.com/alexchangmy/anvil/datatable.FilterRegistration[$0]
 datatable	field	Spec.ID	github.com/alexchangmy/anvil/contract.TableID
+datatable	field	Spec.RequestFilters	[]github.com/alexchangmy/anvil/datatable.RequestFilterRegistration[$0, $2]
 datatable	field	Spec.Row	github.com/alexchangmy/anvil/contract.JSON[$1]
 datatable	field	Spec.Source	func(context.Context, $2) (github.com/alexchangmy/anvil/database/orm/rows.SelectionSource[$0], error)
 datatable	field	Spec.Stable	[]github.com/alexchangmy/anvil/database/orm/expr.ProjectionOrder[$0]
@@ -6960,6 +6962,7 @@ datatable	func	DecodeRequest	(context.Context, []uint8) (github.com/alexchangmy/
 datatable	func	DefaultConfig	() github.com/alexchangmy/anvil/datatable.Config
 datatable	func	Define	[$0 interface{}, $1 interface{}, $2 interface{}](github.com/alexchangmy/anvil/datatable.Spec[$0, $1, $2]) github.com/alexchangmy/anvil/datatable.Table[$0, $1, $2]
 datatable	func	DefineFilter	[$0 interface{}, $1 interface{}](string, github.com/alexchangmy/anvil/i18n.MessageKey, github.com/alexchangmy/anvil/datatable.FilterSource[$0, $1]) github.com/alexchangmy/anvil/datatable.FilterRegistration[$0]
+datatable	func	DefineRequestFilter	[$0 interface{}, $1 interface{}, $2 interface{}](string, github.com/alexchangmy/anvil/i18n.MessageKey, github.com/alexchangmy/anvil/http.PathCodec[$2], func(context.Context, github.com/alexchangmy/anvil/database.Executor, $1, []$2) (github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0], error)) github.com/alexchangmy/anvil/datatable.RequestFilterRegistration[$0, $1]
 datatable	func	DirectionCodec	() github.com/alexchangmy/anvil/database/codec.Codec[github.com/alexchangmy/anvil/datatable.Direction]
 datatable	func	DirectionValues	() []github.com/alexchangmy/anvil/datatable.Direction
 datatable	func	DownloadEndpoint	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}, $4 interface{}](github.com/alexchangmy/anvil/datatable.Table[$0, $1, $2], github.com/alexchangmy/anvil/http.Route[$3], github.com/alexchangmy/anvil/http.Query[$4], github.com/alexchangmy/anvil/http.Response[github.com/alexchangmy/anvil/http.Download], ...github.com/alexchangmy/anvil/http.EndpointOption) github.com/alexchangmy/anvil/http.Endpoint[$3, $4, github.com/alexchangmy/anvil/http.NoBody, github.com/alexchangmy/anvil/http.Download]
@@ -7148,6 +7151,7 @@ datatable	type	ReadOption	[$0 interface{}]struct
 datatable	type	Registration	struct
 datatable	type	Registry	struct
 datatable	type	Request	struct
+datatable	type	RequestFilterRegistration	[$0 interface{}, $1 interface{}]struct
 datatable	type	RequestValidationFieldSet	struct
 datatable	type	RoutesConfig	[$0 interface{}, $1 interface{}]struct
 datatable	type	RowEquality	[$0 interface{}, $1 interface{}]interface{Eq($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; In(...$1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; Ne($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]}
@@ -15870,6 +15874,7 @@ testkit/dbassert	func	AssertExists	(testing.TB, context.Context, github.com/alex
 testkit/dbassert	func	AssertMissing	(testing.TB, context.Context, github.com/alexchangmy/anvil/database.Executor, func(context.Context, github.com/alexchangmy/anvil/database.Executor) (int64, error))
 testkit/dbassert	func	AssertSoftDeleted	(testing.TB, context.Context, github.com/alexchangmy/anvil/database.Executor, func(context.Context, github.com/alexchangmy/anvil/database.Executor) (int64, error), func(context.Context, github.com/alexchangmy/anvil/database.Executor) (bool, error))
 testkit/dbassert	func	AssertStatementShapes	(testing.TB, *github.com/alexchangmy/anvil/database.StatementScope)
+testkit/dbassert	func	RepeatedStatements	(testing.TB, log/slog.Handler) log/slog.Handler
 testkit/email	func	AssertCount	(github.com/alexchangmy/anvil/testkit/email.TestingT, *github.com/alexchangmy/anvil/email/memory.Driver, int)
 testkit/email	func	AssertNotSent	(github.com/alexchangmy/anvil/testkit/email.TestingT, *github.com/alexchangmy/anvil/email/memory.Driver, func(github.com/alexchangmy/anvil/email.Message) bool)
 testkit/email	func	AssertRecipientCount	(github.com/alexchangmy/anvil/testkit/email.TestingT, *github.com/alexchangmy/anvil/email/memory.Driver, github.com/alexchangmy/anvil/email.Address, int)

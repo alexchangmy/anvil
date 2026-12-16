@@ -35,8 +35,14 @@ func relationLoader[M, N any, K comparable](local *columnData[K], foreign *colum
 		target.relations = nil
 		var owners []sqlvalue.Value
 		var rows []N
+		var requested []sqlvalue.Value
+		if p.perParentLimit != 0 {
+			if requested, err = limitedRelationKeys(local, unique, seen); err != nil {
+				return err
+			}
+		}
 		err = querycore.FetchRelationBatches(len(unique), budget.limits.BatchSize, &budget.remaining, func(start, end, limit int) (int, error) {
-			if p.join == nil {
+			if p.join == nil && p.perParentLimit == 0 {
 				q := where(target, []Predicate[N]{comparison[N](foreign, querycore.In, unique[start:end], false)})
 				q.ast.Limit = value.Set(limit)
 				batch, err := allRows[N](ctx, ex, q)
@@ -50,19 +56,36 @@ func relationLoader[M, N any, K comparable](local *columnData[K], foreign *colum
 			if err != nil {
 				return 0, err
 			}
-			node.Predicates = append(node.Predicates, querycore.Requalify(querycore.PredicateNode(comparison[N](foreign, querycore.In, unique[start:end], false).expression), querycore.RelationHopAlias))
-			node.Selections = append(node.Selections, querycore.SelectItem{Expression: querycore.FieldRef{Table: querycore.RelationHopAlias, Column: p.join.first.Column}, Alias: "anvil_parent_key"})
-			node.Limit = value.Set(limit)
+			key := p.foreign
+			membership := querycore.PredicateNode(comparison[N](foreign, querycore.In, unique[start:end], false).expression)
+			if p.join != nil {
+				key = querycore.FieldRef{Table: querycore.RelationHopAlias, Column: p.join.first.Column}
+				membership = querycore.Requalify(membership, querycore.RelationHopAlias)
+			}
+			node.Selections = append(node.Selections, querycore.SelectItem{Expression: key, Alias: "anvil_parent_key"})
+			if p.perParentLimit != 0 {
+				node, err = querycore.LimitRelationSelect(node, membership.(querycore.Comparison), p.perParentLimit, limit)
+				if err != nil {
+					return 0, err
+				}
+			} else {
+				node.Predicates = append(node.Predicates, membership)
+				node.Limit = value.Set(limit)
+			}
 			n := len(p.target.columns)
+			total := n + 1
+			if p.perParentLimit != 0 {
+				total += 2
+			}
 			fetched := 0
 			batch := retrievalBatch{table: p.target, start: len(rows)}
 			err = ormcore.ReadComplete(ctx, ex, node, nil, nil, func(row database.Row) error {
 				var item N
 				var key K
-				if err := hydrate(p.target, ormcore.RelationRow{Row: row, Count: n, Total: n + 1}, unsafe.Pointer(&item)); err != nil {
+				if err := hydrate(p.target, ormcore.RelationRow{Row: row, Count: n, Total: total}, unsafe.Pointer(&item)); err != nil {
 					return err
 				}
-				if err := (ormcore.RelationRow{Row: row, Start: n, Count: 1, Total: n + 1}).Scan(foreign.scanValue(&key)); err != nil {
+				if err := (ormcore.RelationRow{Row: row, Start: n, Count: 1, Total: total}).Scan(foreign.scanValue(&key)); err != nil {
 					return err
 				}
 				raw, err := foreign.bind(key)
@@ -72,6 +95,15 @@ func relationLoader[M, N any, K comparable](local *columnData[K], foreign *colum
 				identity, err := querycore.RecordEqualityKey(foreign.core.kind, raw)
 				if err != nil {
 					return err
+				}
+				if p.perParentLimit != 0 {
+					var position, members int64
+					if err := (ormcore.RelationRow{Row: row, Start: n + 1, Count: 2, Total: total}).Scan(&position, &members); err != nil {
+						return err
+					}
+					if members != 1 || position < 1 || position > int64(end-start) || identity != requested[start+int(position)-1] {
+						return invalid("related row key does not match requested keys; check key equality semantics")
+					}
 				}
 				rows = append(rows, item)
 				batch.capture(unsafe.Pointer(unsafe.SliceData(rows)), len(rows))
@@ -126,6 +158,29 @@ func relationLoader[M, N any, K comparable](local *columnData[K], foreign *colum
 		}
 		return nil
 	}
+}
+
+// limitedRelationKeys returns each requested key's identity. A codec that rewrites
+// a key while decoding would make two parents ask for the same rows, so every
+// identity must be one a parent holds and appear once.
+func limitedRelationKeys[K any](local *columnData[K], unique []K, seen map[sqlvalue.Value]bool) ([]sqlvalue.Value, error) {
+	requested := make([]sqlvalue.Value, len(unique))
+	used := make(map[sqlvalue.Value]bool, len(unique))
+	for i, key := range unique {
+		raw, err := local.bind(key)
+		if err != nil {
+			return nil, err
+		}
+		identity, err := querycore.RecordEqualityKey(local.core.kind, raw)
+		if err != nil {
+			return nil, err
+		}
+		if !seen[identity] || used[identity] {
+			return nil, invalid("related row key does not match requested keys; check key equality semantics")
+		}
+		requested[i], used[identity] = identity, true
+	}
+	return requested, nil
 }
 func readRelationKey[V any](column *columnData[V], base unsafe.Pointer) (V, sqlvalue.Value, bool, error) {
 	raw, err := column.core.get(base)
