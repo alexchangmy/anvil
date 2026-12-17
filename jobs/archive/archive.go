@@ -21,6 +21,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/internal/sqlname"
 	"github.com/alexchangmy/anvil/internal/sqloutcome"
+	"github.com/alexchangmy/anvil/internal/sqlscope"
 	"github.com/alexchangmy/anvil/jobs"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/temporal"
@@ -125,7 +126,7 @@ func (*Store) Format(s fmt.State, _ rune) { _, _ = s.Write([]byte("job failure a
 
 func (s *Store) within(ctx context.Context, fn func(*database.Tx) error, options ...database.TxOptions) error {
 	return s.db.Transaction(ctx, func(tx *database.Tx) error {
-		if _, err := tx.Exec(ctx, `SET LOCAL search_path TO "`+s.schema+`", pg_temp`); err != nil {
+		if err := sqlscope.SetLocal(ctx, tx, s.schema); err != nil {
 			return err
 		}
 		return fn(tx)

@@ -9,6 +9,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/admission"
 	"github.com/alexchangmy/anvil/internal/callback"
 	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/internal/statementmeta"
 )
 
 func IsNil(v any) bool {
@@ -49,11 +50,12 @@ func (g *Gate) Execute(ctx context.Context, fn func(context.Context) error) erro
 	defer g.slots.Release()
 	op, cancel := context.WithTimeout(ctx, g.timeout)
 	defer cancel()
+	located := statementmeta.CaptureSite(op)
 	err := callback.Isolated("credential operation", func() error {
 		if err := op.Err(); err != nil {
 			return err
 		}
-		return fn(op)
+		return fn(located)
 	})
 	if err == nil {
 		// The callback completed; a deadline reached afterwards cannot undo a

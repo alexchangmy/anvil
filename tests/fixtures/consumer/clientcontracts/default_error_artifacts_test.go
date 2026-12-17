@@ -14,8 +14,8 @@ import (
 // document fixes the exact names and hashes of every split output.
 func TestPrePresentationDefaultArtifacts(t *testing.T) {
 	for _, control := range []struct{ cohort, inline, ownership string }{
-		{"client", "169eec3ca9bd918609f55019d2350554bf2c3c6119293e4b0cfec5e5e5bbac9e", "f3809e638cecb12e7f0d4194ba800a0f447d982a203d769dae53ec2a92f3d4a3"},
-		{"reporting", "942967f6f938d7c39ea39c29749a66638420bc10fc1e7f24d24d6bdea14ca6e4", "232263f874279ed5e9ee84b00a81bfce9a35702716d1d4dd84c2283f14a7f2f7"},
+		{"client", "63d855fa3ad219d9d5fbece49a8c3f73ae8e8ff60414b22e1b59b161976e2568", "1b987bd989259cd904f810df78a17a1ca2f9e9b1c93379005d95d340a7594043"},
+		{"reporting", "1b49e57e9bfe57c2c45e8728229af175e9c537b1d1cf5e44b427373252b0df3a", "182380873070a342b94e8ae7747824c0d1d4a1a762466e0c1b73a8b92a7fd855"},
 	} {
 		t.Run(control.cohort, func(t *testing.T) {
 			source, surfaces := contractBaselineSource(t, control.cohort)

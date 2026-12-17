@@ -12,6 +12,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/callback"
 	"github.com/alexchangmy/anvil/internal/contextlink"
 	"github.com/alexchangmy/anvil/internal/safeerror"
+	"github.com/alexchangmy/anvil/internal/statementmeta"
 )
 
 // Group has bounded, queued admission and no background goroutine or owned
@@ -134,7 +135,7 @@ func (g *Group) Run(ctx context.Context, name string, fn func(context.Context) e
 		return err
 	}
 	defer lease.Release()
-	ctx = lease.Context()
+	ctx = statementmeta.CaptureSite(lease.Context())
 	return callback.Isolated(name, func() error {
 		if err := ctx.Err(); err != nil {
 			return err

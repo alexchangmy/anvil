@@ -16,6 +16,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/mfastore"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/internal/sqlname"
+	"github.com/alexchangmy/anvil/internal/sqlscope"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/temporal"
 	"github.com/alexchangmy/anvil/value"
@@ -67,7 +68,7 @@ func (b *Backend) within(ctx context.Context, fn func(*database.Tx) error) error
 	}
 	return b.db.Transaction(ctx, func(tx *database.Tx) error {
 		// Validated schema selection is infrastructure SQL; row operations are typed.
-		if _, err := tx.Exec(ctx, `SET LOCAL search_path TO "`+b.config.Schema+`", pg_temp`); err != nil {
+		if err := sqlscope.SetLocal(ctx, tx, b.config.Schema); err != nil {
 			return err
 		}
 		return fn(tx)

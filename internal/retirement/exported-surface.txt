@@ -4275,8 +4275,10 @@ database	field	Stats.WaitCount	int64
 database	field	Stats.WaitDuration	time.Duration
 database	field	TxOptions.Isolation	github.com/alexchangmy/anvil/database.Isolation
 database	field	TxOptions.ReadOnly	bool
+database	func	AllowRepeatedStatements	(context.Context, int) context.Context
 database	func	AnvilObservers	(interface{}, github.com/alexchangmy/anvil/internal/sqlowner.ObserverSeal) (github.com/alexchangmy/anvil/database/lifecycle.Observers, bool)
 database	func	AnvilStatementUnknown	(github.com/alexchangmy/anvil/internal/sqlowner.OutcomeSeal, string, error) error
+database	func	ClockOf	(github.com/alexchangmy/anvil/database.Executor) (github.com/alexchangmy/anvil/clock.Clock, error)
 database	func	DefaultPoolConfig	() github.com/alexchangmy/anvil/database.PoolConfig
 database	func	DefaultRetryPolicy	() github.com/alexchangmy/anvil/database.RetryPolicy
 database	func	DefaultStatementDetectorConfig	() github.com/alexchangmy/anvil/database.StatementDetectorConfig
@@ -6813,6 +6815,7 @@ datatable	const	DefaultPageSize	untyped int
 datatable	const	Descending	github.com/alexchangmy/anvil/datatable.Direction
 datatable	const	Equal	github.com/alexchangmy/anvil/datatable.Operator
 datatable	const	ExportAction	github.com/alexchangmy/anvil/datatable.Action
+datatable	const	FilterRefusedRule	github.com/alexchangmy/anvil/validation.RuleID
 datatable	const	Greater	github.com/alexchangmy/anvil/datatable.Operator
 datatable	const	GreaterEqual	github.com/alexchangmy/anvil/datatable.Operator
 datatable	const	HavingPhase	github.com/alexchangmy/anvil/datatable.FilterPhase
@@ -6982,6 +6985,7 @@ datatable	func	ExportTicketJSON	() github.com/alexchangmy/anvil/contract.JSON[gi
 datatable	func	ExportTicketValidationFields	() github.com/alexchangmy/anvil/datatable.ExportTicketValidationFieldSet
 datatable	func	FilterBy	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/datatable.FilterSource[$0, $1]) github.com/alexchangmy/anvil/datatable.ColumnOption[$0, $1]
 datatable	func	FilterJSON	() github.com/alexchangmy/anvil/contract.JSON[github.com/alexchangmy/anvil/datatable.Filter]
+datatable	func	FilterRefused	[$0 interface{}](github.com/alexchangmy/anvil/i18n/message.Message[$0], $0) error
 datatable	func	FilterValidationFields	() github.com/alexchangmy/anvil/datatable.FilterValidationFieldSet
 datatable	func	Having	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/http.PathCodec[$1], github.com/alexchangmy/anvil/datatable.GroupEquality[$0, $1]) github.com/alexchangmy/anvil/datatable.FilterSource[$0, $1]
 datatable	func	Hidden	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}, $4 interface{}, $5 github.com/alexchangmy/anvil/database/orm.ColumnKind, $6 github.com/alexchangmy/anvil/database/orm.ColumnRole](github.com/alexchangmy/anvil/validation.Binding[$1, $4], github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $2, $3, $4, $5, $6]) github.com/alexchangmy/anvil/datatable.ColumnRegistration[$0, $1]
@@ -7098,6 +7102,8 @@ datatable	method*	Direction.UnmarshalText	([]uint8) error
 datatable	method*	ExportFormat.Scan	(interface{}) error
 datatable	method*	ExportFormat.UnmarshalJSON	([]uint8) error
 datatable	method*	ExportFormat.UnmarshalText	([]uint8) error
+datatable	method*	FilterRefusal.Error	() string
+datatable	method*	FilterRefusal.Is	(error) bool
 datatable	method*	Manager.CheckCollation	(context.Context) error
 datatable	method*	Manager.Close	(context.Context) error
 datatable	method*	Manager.DoneExports	() <-chan struct{}
@@ -7136,6 +7142,7 @@ datatable	type	ExportTicketValidationFieldSet	struct
 datatable	type	Filter	struct
 datatable	type	FilterInfo	struct
 datatable	type	FilterPhase	string
+datatable	type	FilterRefusal	struct
 datatable	type	FilterRegistration	[$0 interface{}]struct
 datatable	type	FilterSource	[$0 interface{}, $1 interface{}]struct
 datatable	type	FilterValidationFieldSet	struct
@@ -12593,6 +12600,7 @@ jobs	func	DefaultPolicy	(github.com/alexchangmy/anvil/jobs.Queue) github.com/ale
 jobs	func	DefaultQueueConfig	() github.com/alexchangmy/anvil/jobs.QueueConfig
 jobs	func	DefaultWorkerConfig	(github.com/alexchangmy/anvil/keyspace.Namespace, ...github.com/alexchangmy/anvil/jobs.Queue) github.com/alexchangmy/anvil/jobs.WorkerConfig
 jobs	func	Define	[$0 interface{}](github.com/alexchangmy/anvil/jobs.Name, github.com/alexchangmy/anvil/jobs.Version, github.com/alexchangmy/anvil/jobs.Policy) github.com/alexchangmy/anvil/jobs.Definition[$0]
+jobs	func	EnqueueMany	[$0 interface{}](context.Context, *github.com/alexchangmy/anvil/database.Tx, *github.com/alexchangmy/anvil/jobs.Outbox, []github.com/alexchangmy/anvil/jobs.Pending[$0]) error
 jobs	func	NewBatch	(...github.com/alexchangmy/anvil/jobs.Step) (github.com/alexchangmy/anvil/jobs.Workflow, error)
 jobs	func	NewChain	(...github.com/alexchangmy/anvil/jobs.Step) (github.com/alexchangmy/anvil/jobs.Workflow, error)
 jobs	func	NewConnection	(*github.com/alexchangmy/anvil/jobs.Dispatcher, github.com/alexchangmy/anvil/jobs.Queue) (*github.com/alexchangmy/anvil/jobs.Connection, error)
@@ -17517,6 +17525,7 @@ websocket	var	PolicyConflict	*github.com/alexchangmy/anvil/fault.Error
 websocket/plain	const	NormalClosure	github.com/alexchangmy/anvil/websocket/plain.CloseCode
 websocket/plain	const	PolicyViolation	github.com/alexchangmy/anvil/websocket/plain.CloseCode
 websocket/plain	field	Limits.AssemblyTimeout	time.Duration
+websocket/plain	field	Limits.Backpressure	bool
 websocket/plain	field	Limits.CloseTimeout	time.Duration
 websocket/plain	field	Limits.InboundQueue	int
 websocket/plain	field	Limits.MaxConnections	int
