@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -119,6 +120,7 @@ var footprintBudgets = map[string]footprintBudget{
 
 func TestFootprintBudgets(t *testing.T) {
 	testkit.TrackExternalInputs(t)
+	t.Parallel()
 	t.Logf("toolchain: %s %s/%s", runtime.Version(), runtime.GOOS, runtime.GOARCH)
 
 	probeOrder := []string{"model_type", "model_isolated", "model_assignments", "endpoint_plain", "endpoint_ordinary", "endpoint_authenticated", "dto_validated", "error_details", "datatable_one", "datatable_many", "job_one", "websocket_one"}
@@ -174,11 +176,41 @@ func TestFootprintBudgets(t *testing.T) {
 	}
 
 	for _, name := range probeOrder {
-		budget := footprintBudgets[name]
-		archive, ok := exports[name]
-		if !ok || archive == "" {
-			t.Fatalf("no export archive found for probe %s (%s)", name, budget.pkg)
+		if exports[name] == "" {
+			t.Fatalf("no export archive found for probe %s (%s)", name, footprintBudgets[name].pkg)
 		}
+	}
+
+	// The symbol listings are independent reads, so they run at the same time.
+	// Plain goroutines need no parallel test slot while the deadline is running.
+	type symbolListing struct {
+		stdout, stderr *compilerOutput
+		err            error
+	}
+	listings := make([]symbolListing, len(probeOrder))
+	var wg sync.WaitGroup
+	for i, name := range probeOrder {
+		nmCmd := exec.CommandContext(ctx, goBin, "tool", "nm", exports[name])
+		configureCompilerCommand(nmCmd)
+		nmCmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local")
+		listing := &listings[i]
+		listing.stdout = &compilerOutput{limit: 64 << 20, cancel: cancel}
+		listing.stderr = &compilerOutput{limit: 64 << 10, cancel: cancel}
+		nmCmd.Stdout = listing.stdout
+		nmCmd.Stderr = listing.stderr
+		wg.Go(func() { listing.err = nmCmd.Run() })
+	}
+	wg.Wait()
+	// An exceeded limit cancels the other listings, so report it before their errors.
+	for i, name := range probeOrder {
+		if listings[i].stdout.exceeded || listings[i].stderr.exceeded {
+			t.Fatalf("go tool nm output exceeded limit for %s", exports[name])
+		}
+	}
+
+	for i, name := range probeOrder {
+		budget := footprintBudgets[name]
+		archive := exports[name]
 
 		info, err := os.Stat(archive)
 		if err != nil {
@@ -186,19 +218,9 @@ func TestFootprintBudgets(t *testing.T) {
 		}
 		measuredBytes := info.Size()
 
-		nmCmd := exec.CommandContext(ctx, goBin, "tool", "nm", archive)
-		configureCompilerCommand(nmCmd)
-		nmCmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local")
-		nmStdout := &compilerOutput{limit: 64 << 20, cancel: cancel}
-		nmStderr := &compilerOutput{limit: 64 << 10, cancel: cancel}
-		nmCmd.Stdout = nmStdout
-		nmCmd.Stderr = nmStderr
-		err = nmCmd.Run()
-		if nmStdout.exceeded || nmStderr.exceeded {
-			t.Fatalf("go tool nm output exceeded limit for %s", archive)
-		}
-		if err != nil {
-			t.Fatalf("go tool nm %s failed: %v\nstderr: %s", archive, err, nmStderr.String())
+		nmStdout := listings[i].stdout
+		if err := listings[i].err; err != nil {
+			t.Fatalf("go tool nm %s failed: %v\nstderr: %s", archive, err, listings[i].stderr.String())
 		}
 
 		measuredFunctions, measuredSymbols := parseFootprintSymbols(t, nmStdout.Bytes())

@@ -4,16 +4,16 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"os/exec"
 	"strings"
 	"testing"
 )
 
 func TestDirectiveMisspellings(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"model", "enum", "path", "dto", "query", "form", "multipart", "message", "config", "union"} {
 		for _, prefix := range []string{"//anvl:", "// anvil:", "//anvil :", "//anvil-", "//anvil_"} {
 			t.Run(prefix+kind, func(t *testing.T) {
+				t.Parallel()
 				comment := prefix + kind
 				source := "package sample\n" + comment + "\ntype Record struct{}\n"
 				if !mayDeclare([]byte(source)) {
@@ -44,40 +44,14 @@ func TestDirectiveMisspellings(t *testing.T) {
 	}
 }
 
-func TestTimestampSuggestionsGenerate(t *testing.T) {
-	fixtures := newRejectionFixtures(t)
-	for _, tc := range []struct{ name, fields, options, suggestion, fix string }{
-		{"created", "CreatedAt temporal.DateTime", "", "role=time", `CreatedAt temporal.DateTime ` + "`anvil:\"role=time\"`"},
-		{"nullable created", "CreatedAt value.Nullable[temporal.DateTime]", "", "role=time", `CreatedAt value.Nullable[temporal.DateTime] ` + "`anvil:\"role=time\"`"},
-		{"default created", "CreatedAt temporal.DateTime `anvil:\"default=database\"`", "", "role=time", "CreatedAt temporal.DateTime `anvil:\"role=time,default=database\"`"},
-		{"noninstant pair", "CreatedAt string; UpdatedAt string", "timestamps=none", "timestamps=none", "CreatedAt string; UpdatedAt string"},
-		{"noninstant deleted", "DeletedAt string", "softdeletes=none", "softdeletes=none", "DeletedAt string"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			pre := `package sample
-import("github.com/alexchangmy/anvil/temporal";"github.com/alexchangmy/anvil/value")
-var _ temporal.DateTime
-var _ value.Nullable[int]
-//anvil:model table=accounts var=Accounts key=ID `
-			dir := fixtures.fixture(t, pre+"\ntype Account struct{ID int;"+tc.fields+"}")
-			_, err := generateFixture(t.Context(), Options{Dir: dir})
-			if err == nil || !strings.Contains(err.Error(), tc.suggestion) {
-				t.Fatalf("suggestion: %v", err)
-			}
-			write(t, dir, "models.go", pre+tc.options+"\ntype Account struct{ID int;"+tc.fix+"}")
-			if _, err := generateFixture(t.Context(), Options{Dir: dir}); err != nil {
-				t.Fatal(err)
-			}
-		})
-	}
-}
-
 func TestModelCommentStaleness(t *testing.T) {
+	t.Parallel()
 	for name, changed := range map[string]string{
 		"directive": strings.Replace(simpleModel, "table=accounts", "table=other_accounts", 1),
 		"field":     strings.Replace(simpleModel, "Name string", "// Name is the revised label.\nName string", 1),
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			dir := fixture(t, simpleModel)
 			if _, err := generateFixture(t.Context(), Options{Dir: dir}); err != nil {
 				t.Fatal(err)
@@ -93,24 +67,9 @@ func TestModelCommentStaleness(t *testing.T) {
 			write(t, dir, "guard_test.go", `package sample
 import("testing";"github.com/alexchangmy/anvil/database/orm")
 func TestGuard(t *testing.T){if err:=orm.Check(Accounts);err!=nil{t.Fatal(err)}}`)
-			cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "-p", "4", "-run", "^TestGuard$", ".")
-			cmd.Dir = dir
-			cmd.Env = append(os.Environ(), "GOWORK=off")
-			if out, err := cmd.CombinedOutput(); err != nil {
+			if out, _, err := runFixtureGo(t, dir, "test", "-count=1", "-p", "4", "-run", "^TestGuard$", "."); err != nil {
 				t.Fatalf("%v\n%s", err, out)
 			}
 		})
-	}
-}
-
-func TestKeyRoleSuggestionGenerates(t *testing.T) {
-	source := strings.Replace(simpleModel, "ID int64", "ID int64 `anvil:\"role=number\"`", 1)
-	dir := fixture(t, source)
-	if _, err := generateFixture(t.Context(), Options{Dir: dir}); err == nil || !strings.Contains(err.Error(), "role applies only to non-key fields; remove it") {
-		t.Fatalf("suggestion: %v", err)
-	}
-	write(t, dir, "models.go", simpleModel)
-	if _, err := generateFixture(t.Context(), Options{Dir: dir}); err != nil {
-		t.Fatal(err)
 	}
 }

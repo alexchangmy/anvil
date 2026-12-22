@@ -2,10 +2,12 @@
 from contextlib import ExitStack, nullcontext
 from dataclasses import replace
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -273,11 +275,12 @@ class FeatureRecoveryTests(wiring.FeatureWiringFixture):
             store, _, inventory, _ = lifecycle.load(self.host, entry)
             owners = store.durable / 'cleanup'
             owners.mkdir(parents=True, exist_ok=True)
-            for number in range(1024 - len(list(owners.iterdir()))):
+            for number in range(64 - len(list(owners.iterdir()))):
                 operation = str(uuid.UUID(int=9000 + number, version=4))
                 (owners / (operation + '.json')).write_text(json.dumps(
                     {'schema': 1, 'operation_id': operation, 'invocation_id': '0' * 32, 'status': 'complete'}))
-            with patch.object(operations, 'prepare', side_effect=AssertionError('executor owner reserved')):
+            with patch.object(admission, 'MAX_OPERATION_RECORDS', 64), \
+                    patch.object(operations, 'prepare', side_effect=AssertionError('executor owner reserved')):
                 with self.assertRaises(c.DeployError) as raised:
                     lifecycle.activate_recovery(self.host, registry, entry, self.journal)
             self.assertEqual('operation_cleanup', raised.exception.code)
@@ -386,7 +389,13 @@ class FeatureRecoveryTests(wiring.FeatureWiringFixture):
         self.assertEqual(saved, (candidate / '.pending-launch.json').read_bytes())
         self.assertFalse((candidate / 'launch.json').exists())
 
-    def test_recovery_preparation_write_prefixes(self):
+    def test_recovery_preparation_write_prefixes_unchanged(self):
+        self.resume_write_prefixes(port_freed=False)
+
+    def test_recovery_preparation_write_prefixes_lower_port_freed(self):
+        self.resume_write_prefixes(port_freed=True)
+
+    def resume_write_prefixes(self, port_freed):
         """Resume actual filesystem images captured after each publication on the replacement host."""
         import listeners
         registry, entry = self.target()
@@ -398,13 +407,33 @@ class FeatureRecoveryTests(wiring.FeatureWiringFixture):
         busy = [lower]
         observe = listeners.observe_sockets
         self.enterContext(patch.object(listeners, 'observe_sockets', side_effect=lambda host: (*observe(host), *busy)))
-        images = []
+        images, labels, seen = [], [], set()
+
+        def image_key(state):
+            digest = hashlib.sha256()
+            for directory, names, files in os.walk(root):
+                names.sort()
+                for name in sorted((*names, *files)):
+                    path = Path(directory) / name
+                    mode = path.lstat().st_mode
+                    content = (os.readlink(path) if stat.S_ISLNK(mode)
+                               else path.read_bytes() if stat.S_ISREG(mode) else None)
+                    digest.update(repr((str(path.relative_to(root)), mode, content)).encode())
+            # The command and start logs only record history; they do not change what a resume sees.
+            digest.update(repr(sorted((k, v) for k, v in state.items() if k not in ('commands', 'started'))).encode())
+            return digest.digest()
+
         with tempfile.TemporaryDirectory() as temporary:
             def capture(label):
-                image = Path(temporary) / str(len(images))
-                shutil.copytree(root, image, symlinks=True)
+                labels.append(label)
                 state = {k: copy.deepcopy(v) for k, v in vars(machine).items()
                          if isinstance(v, (dict, list, set, int, str, type(None))) and k != 'host_lock_fd'}
+                key = image_key(state)
+                if key in seen:
+                    return
+                seen.add(key)
+                image = Path(temporary) / str(len(images))
+                shutil.copytree(root, image, symlinks=True)
                 images.append((label, image, state))
 
             def after_write(call, index, *, stream=False):
@@ -430,29 +459,27 @@ class FeatureRecoveryTests(wiring.FeatureWiringFixture):
                     return result
                 hooks.enter_context(patch.object(machine, 'run', command))
                 self.prepare(registry, entry)
-            labels = [label for label, _, _ in images]
             for expected in ('recovery-source.json', '.pending-launch.json', '/launch.json', 'recovery.json',
                              'selection.json', 'boot.json', 'recovery-prepared.json'):
                 self.assertTrue(any(label.endswith(expected) for label in labels), expected)
             for label, image, state in images:
-                for scenario in ('unchanged', 'lower port freed'):
-                    with self.subTest(write=label, scenario=scenario):
-                        # This is exclusively the replacement host created by target().
-                        admission.remove_tree(root)
-                        shutil.copytree(image, root, symlinks=True)
-                        vars(machine).update(copy.deepcopy(state))
-                        registry, entry = machine.require_identity(self.project, self.profile)
-                        busy[:] = [] if scenario == 'lower port freed' else [lower]
-                        saved = c.read_json(trail / 'recovery.json') if (trail / 'recovery.json').exists() else None
-                        store = admission.AdmissionStore(machine, self.profile['instance_id'])
-                        with machine.lock('host'):
-                            self.prepare(registry, entry)
-                        prepared = c.read_json(trail / 'recovery-prepared.json')
-                        if saved:
-                            self.assertEqual(saved['resolution_id'], prepared['resolution_id'])
-                        launches = set(store.runtime_resolutions(entry).launches)
-                        self.assertEqual({prepared['resolution_id']}, launches)
-                        self.assertFalse(machine.running)
+                with self.subTest(write=label):
+                    # This is exclusively the replacement host created by target().
+                    admission.remove_tree(root)
+                    shutil.copytree(image, root, symlinks=True)
+                    vars(machine).update(copy.deepcopy(state))
+                    registry, entry = machine.require_identity(self.project, self.profile)
+                    busy[:] = [] if port_freed else [lower]
+                    saved = c.read_json(trail / 'recovery.json') if (trail / 'recovery.json').exists() else None
+                    store = admission.AdmissionStore(machine, self.profile['instance_id'])
+                    with machine.lock('host'):
+                        self.prepare(registry, entry)
+                    prepared = c.read_json(trail / 'recovery-prepared.json')
+                    if saved:
+                        self.assertEqual(saved['resolution_id'], prepared['resolution_id'])
+                    launches = set(store.runtime_resolutions(entry).launches)
+                    self.assertEqual({prepared['resolution_id']}, launches)
+                    self.assertFalse(machine.running)
 
     def test_wrong_source_release_refuses_before_packages_or_units(self):
         registry, entry = self.target()

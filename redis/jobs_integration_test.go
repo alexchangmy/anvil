@@ -18,6 +18,7 @@ import (
 )
 
 func TestRedisScheduledInstantNeverRoundsEarly(t *testing.T) {
+	t.Parallel()
 	for _, workflow := range []bool{false, true} {
 		name := "standalone"
 		if workflow {
@@ -60,6 +61,7 @@ func TestRedisScheduledInstantNeverRoundsEarly(t *testing.T) {
 }
 
 func TestRedisRetiredWorkflowReusesFullCapacity(t *testing.T) {
+	t.Parallel()
 	client, _, key := jobFixture(t)
 	config := jobs.DefaultQueueConfig()
 	config.MaxEntries = 1
@@ -96,6 +98,7 @@ func TestRedisRetiredWorkflowReusesFullCapacity(t *testing.T) {
 }
 
 func TestRedisCorruptJobCountersDoNotMutateAnyQueueKey(t *testing.T) {
+	t.Parallel()
 	for _, field := range []string{"attempts", "maximum", "available", "live"} {
 		t.Run(field, func(t *testing.T) {
 			client, backend, key := jobFixture(t)
@@ -164,6 +167,7 @@ func jobFixtureWithConfig(t *testing.T, config jobs.QueueConfig) (*Client, *JobB
 	return client, backend, key
 }
 func TestRedisSharedJobContract(t *testing.T) {
+	t.Parallel()
 	jobtest.Run(t, func(t *testing.T, maxRetained int) jobtest.Fixture {
 		config := jobs.DefaultQueueConfig()
 		config.MaxRetained = maxRetained
@@ -201,6 +205,7 @@ func TestRedisSharedJobContract(t *testing.T) {
 	})
 }
 func TestRedisJobPolicyConflictAndCorruptionDoNotMutate(t *testing.T) {
+	t.Parallel()
 	client, backend, key := jobFixture(t)
 	definition := jobs.Define[jobtest.Payload]("job.policy", 1, jobs.DefaultPolicy(key.Queue()))
 	pending, err := definition.Capture(t.Context(), jobtest.Payload{}, jobs.Options[jobtest.Payload]{})
@@ -238,6 +243,7 @@ func TestRedisJobPolicyConflictAndCorruptionDoNotMutate(t *testing.T) {
 }
 
 func TestRedisQueueCapacityCountsOnlyLiveWorkAndEvictsOldestTerminal(t *testing.T) {
+	t.Parallel()
 	client, _, key := jobFixture(t)
 	config := jobs.DefaultQueueConfig()
 	config.MaxEntries, config.MaxRetained = 1, 1
@@ -298,6 +304,7 @@ func TestRedisQueueCapacityCountsOnlyLiveWorkAndEvictsOldestTerminal(t *testing.
 // jobs.QueueConfig: "MaxEntries and MaxBytes cap live (unfinished) jobs". A manual
 // retry reopens a failed job as live work, so it is admitted only when it fits.
 func TestRedisManualRetryRespectsLiveQueueCapacity(t *testing.T) {
+	t.Parallel()
 	client, _, key := jobFixture(t)
 	config := jobs.DefaultQueueConfig()
 	config.MaxEntries = 1
@@ -355,6 +362,7 @@ func TestRedisManualRetryRespectsLiveQueueCapacity(t *testing.T) {
 }
 
 func TestRedisJobStorageSeparatesEnvelopeAndSkipsNoopWrites(t *testing.T) {
+	t.Parallel()
 	client, backend, key := jobFixture(t)
 	d := jobs.Define[jobtest.Payload]("layout.work", 1, jobs.DefaultPolicy(key.Queue()))
 	pending, err := d.Capture(t.Context(), jobtest.Payload{Text: "envelope"}, jobs.Options[jobtest.Payload]{})
@@ -392,6 +400,7 @@ func TestRedisJobStorageSeparatesEnvelopeAndSkipsNoopWrites(t *testing.T) {
 }
 
 func TestRedisJobStorageQuarantinesEmbeddedEnvelope(t *testing.T) {
+	t.Parallel()
 	for _, separate := range []bool{false, true} {
 		t.Run(strconv.FormatBool(separate), func(t *testing.T) {
 			f := newQuarantineFixture(t)
@@ -422,6 +431,7 @@ func TestRedisJobStorageQuarantinesEmbeddedEnvelope(t *testing.T) {
 // A finished workflow's group bytes move from live to retained accounting and
 // leave it when the group is retired.
 func TestRedisFinishedWorkflowBytesAreRetainedNotLive(t *testing.T) {
+	t.Parallel()
 	client, backend, key := jobFixture(t)
 	ctx := t.Context()
 	d := jobs.Define[jobtest.Payload]("group.bytes", 1, jobs.DefaultPolicy(key.Queue()))
@@ -491,6 +501,7 @@ func TestRedisFinishedWorkflowBytesAreRetainedNotLive(t *testing.T) {
 
 // An enqueue wakes only workers of its own queue.
 func TestRedisWakeupsArePerQueue(t *testing.T) {
+	t.Parallel()
 	_, backend, key := jobFixture(t)
 	_, _, other := jobFixture(t)
 	mine, theirs := backend.JobWakeup(key), backend.JobWakeup(other)
@@ -515,6 +526,7 @@ func TestRedisWakeupsArePerQueue(t *testing.T) {
 }
 
 func TestRedisWorkflowSettlesCancelledBlockedCompletion(t *testing.T) {
+	t.Parallel()
 	f := newQuarantineFixture(t)
 	ctx := t.Context()
 	group := f.workflow(t, true, 1, true)

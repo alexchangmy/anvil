@@ -256,27 +256,13 @@ Diagnostics include replacements recorded in the
 recorded. Replacement metadata adds no retirement-name, arity or chain rule.
 
 `go tool anvil docs check` reads each active document (`AGENTS.md` files and
-`.claude/skills` Markdown) with the shared Goldmark CommonMark reader (MIT
-licence; [dependency review](dependency-review.md) records its role) and prints
-every refusal with its line:
-
-- A document is refused, with its line number, when it is over 512 KiB, has a line
-  over 16 KiB, has a line opening with more than 16 quote or list markers, or uses
-  CR-only line endings. A path component starting with `.env` or a symlink is
-  refused unread, and reads are confined to the application directory and to
-  regular files.
-- An HTML comment with no closing `-->` is refused, with the line it opens on,
-  instead of hiding the rest of the document.
-- Retired names inside HTML comments are not reported; text after a comment on
-  the same line is checked.
-- Fences inside quotes and list items are real fences, so a TypeScript or
-  JavaScript fence there is skipped like a top-level one; indented blocks are
-  checked as code rather than prose; inline code spans pair as CommonMark pairs
-  them.
-- `Anvil guides:` declarations are read from paragraph text, including list items
-  and quotes, and not from indented or raw HTML blocks.
-- The diagnostic wording is `name is retired; use replacement.`, and the retirement
-  diagnostic's heading is `documentation retirement check failed`.
+`.claude/skills` Markdown) with the shared Goldmark CommonMark reader. A path
+component starting with `.env` or a symlink is refused unread, retired names inside
+HTML comments are not reported, and `Anvil guides:` declarations are read from
+paragraph text (including list items and quotes), not from indented or raw HTML
+blocks. The [developer-tooling guide](guides/developer-tooling-and-testing.md#document-limits)
+owns the size and shape limits and the [dependency review](dependency-review.md)
+records the reader's role.
 
 The framework's own guides, `AGENTS.md` files and skills additionally require
 compiled-source bindings, supported fence tags and fenced code instead of indented

@@ -23,6 +23,11 @@ Compatible additions from a review of the framework against the code four applic
 - TypeScript: an entry whose operations name a scope or permission exports `operationRequirements` and `meetsRequirements` with literal-typed names, to decide what a UI shows. The server still authorizes. Other entries are byte-identical.
 - Development: `http.DevProxyFallback` serves a frontend development server on loopback with the application's page data and keeps its hot-reload connection open. `devserver.Options.Commands` runs further commands of the server binary, such as a worker, and restarts them with it after each rebuild. An invalid provider ID is named in the build error.
 - Documentation: [an index of every guide](docs/guides/README.md) as a learning path with short choices between similar features, a compiled example in `go doc` for each service family, and corrected factory documentation that named methods which do not exist.
+- Checks: `make verify` is `make verify-source` followed by `make deploy-tools-check`, which now runs the deployment tools' test files several at a time. Tests run in batches of 32 packages, and slow tests that only waited run in parallel or on a virtual clock.
+- Checks: source, compiler-message and real-editor tests no longer repeat under the race detector, which finds nothing in them. `make test` and `make fixture-check` run them, and `make fixture-check` also tests the deployment acceptance application.
+- CI: the deployment host matrix runs for changes to the deployment tools, the acceptance application's own source or the workflow, not for Markdown or regenerated files. Each push to `main` keeps its own run.
+- Tests: removed duplicates of a check that remains elsewhere, and history-only checks of migrations that are finished.
+- Guides: corrected statements that no longer matched the source.
 
 ## v0.3.0 — 2026-12-17
 

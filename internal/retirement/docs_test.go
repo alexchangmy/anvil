@@ -154,6 +154,7 @@ func TestDocumentationQualifiedRetirementLedger(t *testing.T) {
 			for _, member := range members {
 				if member.Name == PackageEntry {
 					t.Run(owner, func(t *testing.T) {
+						t.Parallel()
 						for _, fn := range []func(string, []byte) error{checkDoc, checkApp} {
 							for _, text := range []string{
 								"Import `" + owner + "`.",

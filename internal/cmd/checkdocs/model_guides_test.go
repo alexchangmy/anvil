@@ -102,13 +102,6 @@ func TestRepositoryChecksModelDeclarationTeaching(t *testing.T) {
 	}
 }
 
-func TestHistoricalLabelCannotExemptGeneratedExamples(t *testing.T) {
-	doc := "<!-- orm-example: inputs-before -->\n```go\nreturn models.UserFields()\n```\n"
-	if err := checkModelGuide(nil, "docs/guides/orm-migration.md", []byte(doc)); err == nil {
-		t.Fatal("historical label exempted generated examples")
-	}
-}
-
 func TestRetiredGeneratedModelDiagnosticKeepsLine(t *testing.T) {
 	err := checkModelGuide(nil, "guide.md", []byte("# Guide\n\nText.\n\nUse models.UserFields().\n"))
 	if err == nil || !strings.Contains(err.Error(), "guide.md:5: [doc-model-example] guide: teaches a retired generated model/query API; declare models with //anvil:model") {

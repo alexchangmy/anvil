@@ -7,6 +7,7 @@ import (
 )
 
 func TestDirectiveSpellingDiagnostic(t *testing.T) {
+	t.Parallel()
 	const correction = "invalid Anvil directive spelling; use //anvil:model"
 	for _, tc := range []struct{ comment, want string }{
 		{"//anvl:model table=x", correction},
@@ -51,6 +52,7 @@ func TestDirectiveSpellingDiagnostic(t *testing.T) {
 }
 
 func TestDirectivePrefilterAcceptsEveryParsedCommentForm(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]bool{
 		"//anvil:dto":              true,
 		"// anvil:dto":             true,
@@ -71,6 +73,7 @@ func TestDirectivePrefilterAcceptsEveryParsedCommentForm(t *testing.T) {
 
 // Near misses must reach discovery so malformed declarations cannot disappear.
 func TestSpacedDirectivesAreDiscovered(t *testing.T) {
+	t.Parallel()
 	dir := fixture(t, "package sample\n\n// anvil:enum\ntype Mode string\n\nconst Fast Mode = \"fast\"\n\n// anvil:dto\ntype Payload struct{ Mode Mode `json:\"mode\"` }\n")
 	if _, err := generateFixture(t.Context(), Options{Dir: dir}); err == nil || !strings.Contains(err.Error(), "use //anvil:enum") {
 		t.Fatalf("spaced directive was not rejected: %v", err)
@@ -86,6 +89,7 @@ func TestSpacedDirectivesAreDiscovered(t *testing.T) {
 }
 
 func TestDirectiveProseIsNotDeclaration(t *testing.T) {
+	t.Parallel()
 	for _, comment := range []string{"// found: model of an account", "// anvil-model: comment", "// anvil: model of an account", "// anvl: model of an account", "// boundary: model", "// anvil_ui: model"} {
 		if _, ok := directiveComment(comment); ok {
 			t.Errorf("prose became a directive: %s", comment)

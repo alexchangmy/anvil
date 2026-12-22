@@ -40,6 +40,7 @@ func TestRedisJobKeyLayout(t *testing.T) {
 }
 
 func TestRedisJobUnsupportedLayoutsRejectWithoutWrites(t *testing.T) {
+	t.Parallel()
 	for _, layout := range []string{"", "1", "2", "99", "foreign"} {
 		t.Run(layout, func(t *testing.T) {
 			f := newQuarantineFixture(t)
@@ -65,6 +66,7 @@ func TestRedisJobUnsupportedLayoutsRejectWithoutWrites(t *testing.T) {
 }
 
 func TestRedisJobRejectsTerminalWorkflowMemberInIndependentIndex(t *testing.T) {
+	t.Parallel()
 	f := newQuarantineFixture(t)
 	f.workflow(t, true, 2, false)
 	claim := f.reserve(t)
@@ -87,6 +89,7 @@ func TestRedisJobRejectsTerminalWorkflowMemberInIndependentIndex(t *testing.T) {
 }
 
 func TestRedisJobWorkflowRequiresCallbackFields(t *testing.T) {
+	t.Parallel()
 	for _, field := range []string{"catch", "finally"} {
 		for _, value := range []string{"missing", "null", "false"} {
 			t.Run(field+"/"+value, func(t *testing.T) {

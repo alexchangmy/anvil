@@ -5,6 +5,7 @@ import orm "github.com/alexchangmy/anvil/database/orm"
 import (
 	"bytes"
 	"context"
+	"github.com/alexchangmy/anvil/application"
 	"github.com/alexchangmy/anvil/database"
 	pgtest "github.com/alexchangmy/anvil/testkit/postgres"
 	"sync/atomic"
@@ -13,6 +14,7 @@ import (
 )
 
 func TestTwoApplicationsOneCommittedHTTPOutcome(t *testing.T) {
+	t.Parallel()
 	scope := pgtest.Isolate(t)
 	var calls atomic.Int32
 	var deny atomic.Bool
@@ -31,7 +33,12 @@ func TestTwoApplicationsOneCommittedHTTPOutcome(t *testing.T) {
 		}
 		return nil
 	}}
-	first, second := startApp(t, scope, hooks, nil), startApp(t, scope, hooks, nil)
+	// The publisher is not woken on commit; a fixed short poll delivers promptly.
+	fast := func(s *application.Settings) {
+		s.Features.Outbox.PollInterval = 20 * time.Millisecond
+		s.Features.Outbox.MaxPollInterval = 0
+	}
+	first, second := startApp(t, scope, hooks, fast), startApp(t, scope, hooks, fast)
 	path, key := "/workspaces/1/orders", "concurrent-http-0001"
 	done := make(chan wireResponse, 1)
 	go func() { done <- first.send(t.Context(), path, "alice", key, `{"name":" concurrent ","memo":null}`) }()
@@ -87,6 +94,7 @@ func TestTwoApplicationsOneCommittedHTTPOutcome(t *testing.T) {
 	assertResponse(t, second.send(t.Context(), path, "alice", key, `{"name":"concurrent","memo":null}`), 403)
 }
 func TestHTTPFailuresRollbackResponsePreparationAndClaims(t *testing.T) {
+	t.Parallel()
 	scope := pgtest.Isolate(t)
 	var calls atomic.Int32
 	app := startApp(t, scope, Hooks{Calls: &calls}, nil)

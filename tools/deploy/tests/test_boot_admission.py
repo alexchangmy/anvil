@@ -12,7 +12,6 @@ import time
 import unittest
 import uuid
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from test_admission import helper
@@ -24,58 +23,6 @@ from host import Host, OperationTimeout, Paths
 import operations
 import boot_admission as diag
 import report
-
-
-def refusal_process(root, phase, code, mode):
-    """Run the frozen trampoline as a oneshot, with only its host paths and root identity mapped."""
-    host = Host(Paths(root))
-    pin = c.record_document(helper())
-    entry = fixture()[2]
-    entry["profile"]["instance_id"] = INSTANCE
-    host.read_registry = lambda: {"instances": {INSTANCE: entry}}
-    spec = importlib.util.spec_from_file_location("runtime_v1", TOOLS / "server/runtime_v1.py")
-    trampoline = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(trampoline)
-    trampoline.os = feature_runtime.os = SimpleNamespace(**{**vars(os), "geteuid": lambda: 0})
-    trampoline.ROOT = trampoline.PINS = Path(root) / "pins"
-    trampoline.owned = lambda path: path
-    trampoline.pin_directory = lambda path: None
-    trampoline.Path = lambda name: host.paths.p(name) if str(name).startswith("/proc/") else Path(name)
-    os.environ["INVOCATION_ID"] = pin["process"]["invocation_id"]
-    launch = Path(root) / "launch.json"
-    launch.write_text("{}")
-    c.atomic_json(trampoline.PINS / INSTANCE / "http" / (os.environ["INVOCATION_ID"] + ".json"),
-                  {"helper": pin, "launch_file": str(launch)})
-    feature_runtime.Host = lambda: host
-    def action(*args):
-        if code == "success":
-            return 0
-        if code == "unexpected":
-            raise RuntimeError("token=private-canary")
-        raise c.DeployError(code, "token=private-canary")
-    feature_runtime._run = action
-    # Audit the actual OS calls, including process creation through subprocess.
-    def audit(event, args):
-        if event in ("os.fork", "os.forkpty", "os.posix_spawn", "subprocess.Popen", "os.system"):
-            (Path(root) / "unexpected-call").write_text(event)
-            raise AssertionError(event)
-    sys.addaudithook(audit)
-    record_failure = diag.record_failure
-    def record(*args):
-        with (Path(root) / "attempt").open("ab") as attempt:
-            attempt.write((Path(root) / "stderr").read_bytes() + b"\0")
-        def fail_replace(*args):
-            raise OSError("private-canary")
-        def fail_fsync(*args):
-            (Path(root) / "unexpected-call").write_text("fsync")
-            raise AssertionError("fsync")
-        with patch.object(os, "fsync", side_effect=fail_fsync), patch.object(
-                os, "replace", side_effect=fail_replace if mode == "error" else os.replace):
-            return record_failure(*args)
-    diag.record_failure = record
-    sys.stderr.reconfigure(line_buffering=False, write_through=False)
-    return trampoline.main([phase, INSTANCE, "http", "1", pin["resolution_id"],
-                            pin["bundle_sha256"], pin["unit_spec_sha256"]])
 
 
 class FailureRecordTests(unittest.TestCase):
@@ -94,8 +41,9 @@ class FailureRecordTests(unittest.TestCase):
         attempt = self.root / "attempt"
         attempt.unlink(missing_ok=True)
         args = [sys.executable, "-B", "-c",
-                "import sys; from test_boot_admission import refusal_process; "
-                "sys.exit(refusal_process(*sys.argv[1:]))", str(self.root), phase, code, mode]
+                "import sys; from boot_refusal_fixture import refusal_process; "
+                "sys.exit(refusal_process(*sys.argv[1:]))", str(self.root), phase, code, mode,
+                json.dumps(c.record_document(helper())), json.dumps(self.entry)]
         with (self.root / "stderr").open("wb") as err:
             result = subprocess.run(args, stdout=subprocess.PIPE, stderr=err, cwd=TOOLS / "tests", timeout=10)
         self.assertEqual(result.returncode, int(code != "success"))
