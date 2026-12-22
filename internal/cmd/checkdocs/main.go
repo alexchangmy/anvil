@@ -35,12 +35,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, docsource.Diagnostics(err))
 		os.Exit(1)
 	}
-	fmt.Println("Documentation links, guide bindings, references, and fixture Go requirements are valid.")
+	fmt.Println("Documentation links, guide bindings, the guide index, references, and fixture Go requirements are valid.")
 }
 
 func run(root, inputs string) error {
 	if inputs == "" {
-		return errors.Join(checkRepository(root), checkRules(root))
+		return errors.Join(checkRepository(root), checkRules(root), checkGuideIndex(root))
 	}
 	documents, err := docsource.Load(root, nil)
 	if err != nil {

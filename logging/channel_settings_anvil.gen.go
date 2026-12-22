@@ -55,6 +55,11 @@ type ChannelSettingsSinkConfigKeySet struct {
 	// Syslog selects the daemon used by the syslog driver.
 	//
 	Syslog ChannelSettingsSinkSyslogConfigKeySet
+	// Format selects sink.format. Set accepts SinkFormat.
+	//
+	// Format is "json" or "text"; empty means "json".
+	//
+	Format config.Key[ChannelSettings, SinkFormat]
 }
 
 // ChannelSettingsSinkRotationConfigKeySet exposes compiler-checked configuration overrides.
@@ -119,6 +124,7 @@ var anvilChannelSettingsConfigKeys = sync.OnceValue(func() ChannelSettingsConfig
 				Tag:      config.Scalar[ChannelSettings, string]("sink.syslog.tag", func(settings *ChannelSettings) *string { return &settings.Sink.Syslog.Tag }),
 				Facility: config.Scalar[ChannelSettings, SyslogFacility]("sink.syslog.facility", func(settings *ChannelSettings) *SyslogFacility { return &settings.Sink.Syslog.Facility }),
 			},
+			Format: config.Scalar[ChannelSettings, SinkFormat]("sink.format", func(settings *ChannelSettings) *SinkFormat { return &settings.Sink.Format }),
 		},
 		Stack: config.JSON[ChannelSettings, []ChannelName]("stack", func(settings *ChannelSettings) *[]ChannelName { return &settings.Stack }),
 	}
@@ -144,6 +150,7 @@ func ChannelSettingsConfigSchema() (*config.Schema[ChannelSettings], error) {
 		keys.Sink.Syslog.Address,
 		keys.Sink.Syslog.Tag,
 		keys.Sink.Syslog.Facility,
+		keys.Sink.Format,
 		keys.Stack,
 	)
 }

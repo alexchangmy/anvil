@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/alexchangmy/anvil/clock"
+	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/identifier"
 	"github.com/alexchangmy/anvil/internal/safeerror"
@@ -43,6 +44,10 @@ type Config struct {
 	// The caller owns the channel; closing it stops Run with an error. Leadership
 	// and overlap heartbeats still use real safety time independent of this clock.
 	Wake <-chan struct{}
+	// StatementDetector optionally opens one repeated-statement scope per run,
+	// including RunNow, and reports violations to the scheduler's logger. Without
+	// a logger nothing is reported. Install the same detector on the pools.
+	StatementDetector *database.StatementDetector
 }
 
 // DefaultConfig returns the default scheduler settings for group using the system clock.

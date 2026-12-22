@@ -43,13 +43,23 @@ var RegistrationClosed = anvilhttp.DefineError(
 
 // doc-example:end http-application-errors-member-exists-details
 
+// doc-example:begin translate-domain-errors
+
+// MemberCreateErrors maps the domain failures that need no payload. The answering
+// declaration is published with the endpoint, so Errors does not repeat it.
+var MemberCreateErrors = anvilhttp.TranslateErrors(
+	anvilhttp.AnswerWith(RegistrationClosed, registrationClosed),
+)
+
+// doc-example:end translate-domain-errors
+
 // doc-example:begin declare-error-endpoint
 var MemberCreate = func() anvilhttp.Endpoint[anvilhttp.NoPath, anvilhttp.NoQuery, CreateMember, MemberCreated] {
 	membersCreateRoute := anvilhttp.DefineRoute(anvilhttp.RouteSpec{ID: "members.create", Method: anvilhttp.POST, Access: anvilhttp.Public}, anvilhttp.StaticPath("/members"))
 	return anvilhttp.DefineEndpoint(
 		membersCreateRoute,
 		anvilhttp.EmptyQuery(), CreateMemberBody(), MemberCreatedResponse(201),
-		anvilhttp.Errors(MemberExists, RegistrationClosed),
+		anvilhttp.Errors(MemberExists), MemberCreateErrors,
 	)
 }()
 
@@ -82,7 +92,8 @@ func createMember(name string) (model.ID[models.User], error) {
 	}
 }
 
-// HandleMemberCreate maps domain failures at the transport boundary.
+// HandleMemberCreate maps the one domain failure that carries public details;
+// MemberCreateErrors answers the others.
 // Example: MemberCreate.Handle(HandleMemberCreate).
 // doc-example:begin map-domain-errors
 func HandleMemberCreate(_ context.Context, in anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, CreateMember]) (MemberCreated, error) {
@@ -92,9 +103,6 @@ func HandleMemberCreate(_ context.Context, in anvilhttp.Input[anvilhttp.NoPath, 
 		// These entries are public. Real handlers check current resource
 		// authorization before exposing an existing member's identity or state.
 		return MemberCreated{}, MemberExists.New(MemberExistsDetails{ExistingMemberID: existing.ID, Existing: MemberConflictState{Name: existing.Name, State: existing.State}}).WithCause(err)
-	}
-	if errors.Is(err, registrationClosed) {
-		return MemberCreated{}, RegistrationClosed.WithCause(err)
 	}
 	return MemberCreated{ID: id}, err
 }

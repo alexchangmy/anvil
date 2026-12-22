@@ -10,6 +10,6 @@
     "mailer_settings_anvil.gen.go": "a015cafabc18cefa14de034c2e41b6962366a3f1e9bbb6e5495a8b507e1d4c34",
     "realtime_connection_settings_anvil.gen.go": "fcec8770a0946b22aa5528f05fd51730bda15c1449d8441210b483828e1e4ccb",
     "redis_connection_settings_anvil.gen.go": "554fc12665cc5160270cb02f1cbbbed16d2a190a2948fc577b3ed79266ccbc73",
-    "settings_anvil.gen.go": "b919ac5980b0276df7abf9205ecc647b9abc6c9f25b978b0274561fc4a2a7387"
+    "settings_anvil.gen.go": "fbd530e2e85027cb9b34ce1dde2b0edb30170d8ae8b8d086bd0981c5f43ef341"
   }
 }

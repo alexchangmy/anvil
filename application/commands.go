@@ -18,6 +18,7 @@ import (
 	"github.com/alexchangmy/anvil/cli"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
+	"github.com/alexchangmy/anvil/infrastructure"
 	"github.com/alexchangmy/anvil/internal/frameworkinfo"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/maintenance"
@@ -318,6 +319,11 @@ func describe(s Settings) About {
 	}
 	for name, channel := range s.Log.Channels {
 		add("log", string(name), string(channel.Sink.Driver))
+	}
+	for name, settings := range map[string]infrastructure.ProtectionSettings{"rate limits": s.Services.RateLimits, "login lockouts": s.Services.Lockouts} {
+		if settings.Driver != "" && settings.Driver != infrastructure.NoProtection {
+			about.Services[name] = string(settings.Driver)
+		}
 	}
 	return about
 }

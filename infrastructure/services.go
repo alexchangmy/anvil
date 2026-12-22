@@ -1,6 +1,7 @@
 package infrastructure
 
 import (
+	"github.com/alexchangmy/anvil/auth/lockout"
 	"github.com/alexchangmy/anvil/cache"
 	"github.com/alexchangmy/anvil/cloud/credentials"
 	"github.com/alexchangmy/anvil/database"
@@ -10,6 +11,7 @@ import (
 	"github.com/alexchangmy/anvil/jobs"
 	"github.com/alexchangmy/anvil/lease"
 	"github.com/alexchangmy/anvil/pubsub"
+	"github.com/alexchangmy/anvil/ratelimit"
 	"github.com/alexchangmy/anvil/redis"
 	"github.com/alexchangmy/anvil/storage"
 	"github.com/alexchangmy/anvil/websocket"
@@ -32,6 +34,8 @@ type Services struct {
 	Brokers      *pubsub.Brokers
 	Realtime     *websocket.Connections
 	Coordination *lease.Manager
+	rateLimits   *ratelimit.Store
+	lockouts     *lockout.Store
 }
 
 // Database returns the default database connection or a registry error.
