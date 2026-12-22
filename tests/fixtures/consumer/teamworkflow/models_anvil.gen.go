@@ -13,6 +13,7 @@ import (
 
 // TeamTable binds the declared fields of Team.
 type TeamTable struct {
+	// Table provides Team queries and writes. Example: Teams.Query().Limit(10).
 	//
 	// Table owns the primary key. Example: orm.Eq(Teams.Key(), id).
 	//
@@ -52,6 +53,7 @@ var _ = anvilTeamFields(Team{}) // Struct changed: run anvil generate.
 
 // ProjectTable binds the declared fields of Project.
 type ProjectTable struct {
+	// Table provides Project queries and writes. Example: Projects.Query().Limit(10).
 	//
 	// Table owns the primary key. Example: orm.Eq(Projects.Key(), id).
 	//
@@ -115,6 +117,7 @@ var _ = anvilProjectFields(Project{}) // Struct changed: run anvil generate.
 
 // SubmissionTable binds the declared fields of Submission.
 type SubmissionTable struct {
+	// Table provides Submission queries and writes. Example: Submissions.Query().Limit(10).
 	//
 	// Table owns the primary key. Example: orm.Eq(Submissions.Key(), id).
 	//

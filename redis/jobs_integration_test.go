@@ -8,13 +8,19 @@ import (
 	"maps"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/jobtest"
+	"github.com/alexchangmy/anvil/internal/outboxtest"
 	"github.com/alexchangmy/anvil/jobs"
 	"github.com/alexchangmy/anvil/lease"
+	"github.com/alexchangmy/anvil/outbox"
+	"github.com/alexchangmy/anvil/outbox/publisher"
+	"github.com/alexchangmy/anvil/testkit"
 )
 
 func TestRedisScheduledInstantNeverRoundsEarly(t *testing.T) {
@@ -57,6 +63,27 @@ func TestRedisScheduledInstantNeverRoundsEarly(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestRedisNamesAScheduleBeyondTheMaximumDelay(t *testing.T) {
+	t.Parallel()
+	_, backend, key := jobFixture(t)
+	definition := jobs.Define[jobtest.Payload]("scheduled.far", 1, jobs.DefaultPolicy(key.Queue()))
+	pending, err := definition.Capture(t.Context(), jobtest.Payload{}, jobs.Options[jobtest.Payload]{At: time.Now().Add(jobs.MaxDelay + time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	group, err := jobs.NewChain(pending.Step())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, single := backend.JobEnqueue(t.Context(), key, pending.Envelope())
+	_, workflow := backend.JobWorkflow(t.Context(), key, group.Envelope())
+	for _, err := range []error{single, workflow} {
+		if !errors.Is(err, fault.Invalid) || !strings.Contains(err.Error(), "maximum delay") {
+			t.Fatal("the refusal does not name the schedule", err)
+		}
 	}
 }
 
@@ -1089,4 +1116,100 @@ func TestRedisJobRetainedOwnerFinishContract(t *testing.T) {
 			t.Fatal("repeat direct finish mutated raw record")
 		}
 	})
+}
+
+// A queue that cannot accept work keeps the committed rows: they are published
+// once the queue is repaired.
+func TestRedisOutboxKeepsRowsPendingWhileTheQueueRefusesThem(t *testing.T) {
+	t.Parallel()
+	client, namespace, track := integrationAddresses(t, nil)
+	key, err := jobs.NewKey(namespace, "publication")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, physical := range jobKeys(key) {
+		track(physical)
+	}
+	backend, err := NewJobBackend(client, jobs.DefaultQueueConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition := jobs.Define[jobtest.Payload]("publication.work", 1, jobs.DefaultPolicy(key.Queue()))
+	declaration, err := definition.Declare(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, err := jobs.NewRegistry(declaration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatcher, err := jobs.NewDispatcher(backend, registry, jobs.DefaultDispatchConfig(namespace))
+	if err != nil {
+		t.Fatal(err)
+	}
+	producer, err := jobs.PrepareOutbox("jobs", dispatcher)
+	if err != nil {
+		t.Fatal(err)
+	}
+	route, err := producer.PublicationRoute()
+	if err != nil {
+		t.Fatal(err)
+	}
+	capture := func() jobs.Pending[jobtest.Payload] {
+		t.Helper()
+		pending, err := definition.Capture(t.Context(), jobtest.Payload{}, jobs.Options[jobtest.Payload]{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pending
+	}
+	single := capture()
+	chain, err := jobs.NewChain(capture().Step(), capture().Step())
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := outboxtest.Open(t)
+	if err := writer.Transaction(t.Context(), func(tx *database.Tx) error {
+		if _, err := single.Enqueue(t.Context(), tx, producer); err != nil {
+			return err
+		}
+		_, err := chain.Enqueue(t.Context(), tx, producer)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	config := publisher.DefaultConfig()
+	source := testkit.NewClock(time.Now().Add(time.Second))
+	config.Clock = source
+	publication, err := publisher.New(writer, config, route)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A string where the ready index belongs is queue state the script refuses.
+	ready := jobKeys(key)[1]
+	if err := client.raw.Set(t.Context(), ready, "foreign", 0).Err(); err != nil {
+		t.Fatal(err)
+	}
+	results, err := publication.PublishBatch(t.Context())
+	if err != nil || len(results) != 2 {
+		t.Fatal(len(results), err)
+	}
+	for _, result := range results {
+		if !result.Committed || result.State != outbox.Pending || result.Failure == nil {
+			t.Fatal("refused publication did not stay pending", result.State, result.Failure)
+		}
+	}
+	if err := client.raw.Del(t.Context(), ready).Err(); err != nil {
+		t.Fatal(err)
+	}
+	source.Advance(config.RetryDelay + config.Jitter + time.Second)
+	results, err = publication.PublishBatch(t.Context())
+	if err != nil || len(results) != 2 {
+		t.Fatal(len(results), err)
+	}
+	for _, result := range results {
+		if !result.Committed || result.State != outbox.Published {
+			t.Fatal("row was not published after the repair", result.State, result.Failure)
+		}
+	}
 }

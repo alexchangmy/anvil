@@ -36,8 +36,15 @@ var anvilOutboundCaptureFieldJSON = sync.OnceValue(func() anvilcontract.JSON[Out
 // Example: OutboundCaptureFieldValidationFields()
 type OutboundCaptureFieldValidationFieldSet struct {
 	// Name validates the declared JSON property "name".
+	//
+	// Name is the canonical header name or the decoded query parameter name.
+	//
 	Name anvilvalidation.Field[OutboundCaptureField, string]
 	// Values validates the declared JSON property "values".
+	//
+	// Values holds that name's values in order. A query value longer than config.value_bytes reads
+	// "[omitted N bytes]".
+	//
 	Values anvilvalidation.Field[OutboundCaptureField, []string]
 }
 

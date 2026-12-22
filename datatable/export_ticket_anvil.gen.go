@@ -35,8 +35,15 @@ var anvilExportTicketJSON = sync.OnceValue(func() anvilcontract.JSON[ExportTicke
 // Example: ExportTicketValidationFields()
 type ExportTicketValidationFieldSet struct {
 	// ExpiresAt validates the declared JSON property "expires_at".
+	//
+	// ExpiresAt is the time after which the unused ticket is refused.
+	//
 	ExpiresAt anvilvalidation.Field[ExportTicket, temporal.DateTime]
 	// URL validates the declared JSON property "url".
+	//
+	// URL is the relative download address with its single-use ticket; treat it as a credential and
+	// open it unchanged.
+	//
 	URL anvilvalidation.Field[ExportTicket, string]
 }
 

@@ -207,6 +207,46 @@ func TestApplicationDocumentationRetiredTeaching(t *testing.T) {
 	}
 }
 
+// A local variable, parameter or field may share its name with a package.
+// Selecting a retired spelling from it is the application's own code.
+func TestApplicationDocumentationOwnValuesNamedLikePackages(t *testing.T) {
+	entries := syntheticDocsEntries()
+	entries["gone/pkg"] = []retiredDeclaration{{Name: PackageEntry, Replacement: "kept/pkg"}}
+	checkDoc, checkApp := syntheticDocumentCheckers(t, entries, syntheticDocsRules)
+	const local = "```go\nrows := input.Rows\ntotal := rows.SyntheticCount\n```"
+	for _, text := range []string{
+		local,
+		"```go\nfunc count(rows ReportRows) int { return rows.SyntheticCount }\n```",
+		"```go\nvar rows ReportRows\nconsume(rows.SyntheticCount)\n```",
+		"```go\nrows, err := load()\ntotal := rows.SyntheticCount\n```",
+		"The handler reads `report.rows.SyntheticCount`.",
+	} {
+		if err := checkApp("AGENTS.md", []byte(text)); err != nil {
+			t.Errorf("own value rejected in %q: %v", text, err)
+		}
+	}
+	// A name the block does not declare still selects from the package, and an
+	// import path is never the application's own value.
+	for _, text := range []string{
+		"Use `rows.SyntheticCount`.",
+		"```go\ntotal := rows.SyntheticCount\n```",
+		"```go\nexpr := input.Expr\ntotal := rows.SyntheticCount\n```",
+		"```go\nrows := rows.SyntheticCount(items)\n```",
+		"```go\nrows, err := rows.SyntheticCount(items)\n```",
+		"```go\nrows := wrap(rows.SyntheticCount(items))\n```",
+		"```go\nrows := input.Rows\nimport \"" + framework + "gone/pkg\"\n```",
+		"Read the guide. gone/pkg.",
+	} {
+		if err := checkApp("AGENTS.md", []byte(text)); err == nil {
+			t.Errorf("accepted %q", text)
+		}
+	}
+	// Framework documents keep refusing every retired spelling.
+	if err := checkDoc("AGENTS.md", []byte(local)); err == nil {
+		t.Error("framework accepted a retired spelling")
+	}
+}
+
 func TestApplicationDocumentationAmbiguousRetiredTeaching(t *testing.T) {
 	_, checkApp := syntheticDocumentCheckers(t, syntheticDocsEntries(), syntheticDocsRules)
 	for _, tc := range []struct{ pattern, code string }{

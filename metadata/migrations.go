@@ -3,9 +3,12 @@ package metadata
 import "github.com/alexchangmy/anvil/database/migrate"
 
 const (
-	MigrationOrigin migrate.Origin  = "anvil.metadata"
-	CreateMetadata  migrate.ID      = "000001_create_metadata"
-	Introduced      migrate.Version = "v0.1.0"
+	// MigrationOrigin is the migration history origin of the metadata table, used in a migrate.Key.
+	MigrationOrigin migrate.Origin = "anvil.metadata"
+	// CreateMetadata is the migration that creates the anvil_model_metadata table.
+	CreateMetadata migrate.ID = "000001_create_metadata"
+	// Introduced is the framework version recorded as the one that added CreateMetadata, not the installed release.
+	Introduced migrate.Version = "v0.1.0"
 )
 
 // Migrations are explicit and use the common Store's schema. No automatic boot

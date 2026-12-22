@@ -18,8 +18,6 @@ import (
 //
 //anvil:model table=anvil_failed_jobs var=Failures key=ID identity=false
 type Failure struct {
-	// Table provides Failure queries and writes. Example: Failures.Query().Limit(10).
-	//
 	// ID binds the persisted Failure.ID column.
 	// Example: orm.Eq(Failures.ID, id).
 	ID model.ID[Failure] `anvil:"member=ID"`

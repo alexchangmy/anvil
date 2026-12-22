@@ -9,8 +9,9 @@ import (
 	"github.com/alexchangmy/anvil/value"
 )
 
-// Text calculations return ordinary strings, preserving query scope and NULL
-// separately from the input's named/domain string type and validation rules.
+// A text calculation that returns text gives an ordinary string, not the input's
+// named string type or its validation rules. It keeps the query scope.
+
 // Lower lowercases text using the database collation.
 //
 // Example: expr.Lower(input)

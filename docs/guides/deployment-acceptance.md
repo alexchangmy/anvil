@@ -62,15 +62,14 @@ replacements. The helper uses the acceptance profile and writes the completed
 archive path to a new file. See the [deploy tests](../../tools/deploy/README.md)
 for the packaging and workspace details.
 
-The feature-preview cell starts both the operator CLI scenario and the direct
-feature scenario on fresh hosts with the current tools. The first direct
-activation checks release retention before the payload inventory and role checks.
+The feature-preview cell runs the direct feature scenario on a fresh host with the
+current tools, then the feature recovery phases. The first activation checks release
+retention before the payload inventory and role checks.
 
 For `foreign-upgrade`, the CI entry point resolves the single `baseline_version`
 variable in `tools/deploy/tests/run_ci_acceptance.sh` independently of the candidate
-fixture. It passes the oldest published release at `minimum_host_generation`
-through `--tools-root`. The initial baseline, Anvil v0.1.0 at generation 20,
-resolves once the release is tagged.
+fixture. It passes the tools of the oldest published release at
+`minimum_host_generation` through `--tools-root`; for generation 20 that is v0.1.0.
 The same candidate application archive serves both sets of tools.
 The runner mounts that bundle read-only. It bootstraps and deploys with those tools,
 then upgrades through the candidate's `tools-plan` and `tools-apply` and deploys
@@ -113,6 +112,11 @@ buckets in a dedicated volume. Acceptance creates the application and backup
 buckets through the S3 API. The stand-in and clients use region `us-east-1`.
 The runner keeps private logs and uses isolated containers and storage. It does
 not publish host ports.
+
+A disposable host, container or VM, holds the certificate renewal and backup timers
+with the drop-ins in `HELD_TIMERS` of `tools/deploy/local/containers.py`. A phase
+starts the scheduled run it tests. Started by the clock, a run would change the
+registry or reload nginx between two steps of another phase.
 
 The foreign fixture records configuration bytes, PostgreSQL and Redis PIDs,
 data, and reachability before bootstrap and compares them after deployment and
@@ -162,8 +166,10 @@ The operator scenario bootstraps A and builds three releases. The first two must
 be healthy with every placed unit running. The third fails readiness, followed
 by reconciliation and rollback to a healthy release. The second deploy and feature
 rollback are confirmed after all CLI SSH sessions expire. The sequence checks
-status, logs and report, then tools-plan and tools-apply when needed. The existing
-candidate fixture builder supplies the checkout's module proxy; the transport is not mocked.
+status, logs and report, then tools-plan and tools-apply when needed. The feature
+topology then reboots the guest and requires the instance to serve again with no
+management action. The existing candidate fixture builder supplies the checkout's
+module proxy; the transport is not mocked.
 
 Each recovery job runs its topology through three fresh guests. On A, it
 checks the first deploy's initial full backup, writes a unique database marker
@@ -276,6 +282,8 @@ inventories pass together through the same widen/narrow transition owner.
 upgrade commands under the owning locks. Certificate and backup provisioners
 consume the same instance-bound `bootstrap-secrets.json`. Reports project public
 state; private operation receipts stay beneath the private instance directory.
-Tool inventory requires every runtime module, range file, and service/nginx
-template, and the release source policy includes each exceptional asset by exact
-path. Removing a required component makes the bundle incomplete before install.
+Tool inventory collects `protocol.json`, the `lib/` and `server/` files and the
+shipped rehearsal files. It requires the files listed as `REQUIRED_FILES` in
+`lib/upgrades.py`, so list each required runtime component there. The release
+source policy includes each exceptional asset by exact path. Removing a listed
+component makes the bundle incomplete before install.

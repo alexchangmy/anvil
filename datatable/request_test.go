@@ -11,11 +11,15 @@ import (
 
 	"github.com/alexchangmy/anvil/auth"
 	"github.com/alexchangmy/anvil/contract"
+	"github.com/alexchangmy/anvil/database/codec"
 	"github.com/alexchangmy/anvil/database/orm"
 	"github.com/alexchangmy/anvil/database/orm/expr"
 	"github.com/alexchangmy/anvil/database/orm/rows"
 	"github.com/alexchangmy/anvil/fault"
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	"github.com/alexchangmy/anvil/internal/ormcore"
+	"github.com/alexchangmy/anvil/internal/querycore"
+	"github.com/alexchangmy/anvil/internal/sqlowner"
 )
 
 func TestRequestDecodingRejectsAmbiguousAndUndeclaredJSON(t *testing.T) {
@@ -36,6 +40,35 @@ func TestRequestDecodingRejectsAmbiguousAndUndeclaredJSON(t *testing.T) {
 	}
 	if _, err := DecodeRequest(nil, []byte(`{}`)); err == nil {
 		t.Fatal("nil context accepted")
+	}
+}
+
+// unsignedColumn stands for a uint64 column whose database codec binds kind. The
+// built-in codec refuses values above the bigint range only when the query runs.
+type unsignedColumn struct{ kind codec.ParameterType }
+
+func (c unsignedColumn) Eq(uint64) expr.Predicate[reportRecord] {
+	return expr.AnvilPredicateValue[reportRecord](ormcore.Predicate{Node: querycore.Comparison{Kind: c.kind}}, sqlowner.Expressions())
+}
+func (unsignedColumn) Ne(uint64) (p expr.Predicate[reportRecord])    { return p }
+func (unsignedColumn) In(...uint64) (p expr.Predicate[reportRecord]) { return p }
+
+func TestUnsignedFilterRefusesAValueNoIntegerColumnCanHold(t *testing.T) {
+	custom := Where(anvilhttp.IntegerQuery[uint64](), unsignedColumn{codec.TypeDecimal})
+	if _, err := custom.build(Equal, []string{"18446744073709551615"}); err != nil {
+		t.Fatal("a column with its own codec refused a value it can hold", err)
+	}
+	filter := Where(anvilhttp.IntegerQuery[uint64](), unsignedColumn{codec.TypeInteger})
+	if err := filter.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := filter.build(Equal, []string{"9223372036854775807"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, values := range [][]string{{"9223372036854775808"}, {"1", "18446744073709551615"}} {
+		if _, err := filter.build(In, values); !errors.Is(err, anvilhttp.BadRequest) || !errors.Is(err, fault.Invalid) {
+			t.Fatal("a value above the bigint range was accepted", values, err)
+		}
 	}
 }
 
@@ -153,6 +186,20 @@ func TestLikeRequiresExplicitOptIn(t *testing.T) {
 	}
 	if statement, err := rows.CompileRead(rows.Read(source.rows)); err != nil || !strings.Contains(statement.SQL(), " LIKE $2") || !reflect.DeepEqual(statement.Arguments(), []any{int64(7), "A%"}) {
 		t.Fatal("explicit like lost its pattern", err)
+	}
+	like := func(pattern string) error {
+		_, err := table.definition.prepare(Request{Filters: []Filter{{Op: Like, Column: "name", Values: []string{pattern}}}}, DefaultConfig())
+		return err
+	}
+	for _, pattern := range []string{`\`, `%\`, `A\\\`} {
+		if err := like(pattern); !errors.Is(err, anvilhttp.BadRequest) || !errors.Is(err, fault.Invalid) {
+			t.Fatal("like pattern with an unpaired trailing backslash was accepted", pattern, err)
+		}
+	}
+	for _, pattern := range []string{`%\\`, `A\%`, `\_A`} {
+		if err := like(pattern); err != nil {
+			t.Fatal("complete like escape was rejected", pattern, err)
+		}
 	}
 }
 

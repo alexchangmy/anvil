@@ -10,8 +10,6 @@ import (
 
 //anvil:model table=anvil_settings var=Settings key=Name identity=false
 type Setting struct {
-	// Table provides model queries and writes. Example: orm.First(ctx, tx, Settings.Query()).
-	//
 	// Name binds Setting.Name.
 	// Example: orm.Set(Settings.Name, name).
 	Name string `anvil:"member=Name"`

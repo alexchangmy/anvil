@@ -16,7 +16,6 @@ import (
 //
 //anvil:model table=anvil_token_subjects var=Subjects key=Key identity=false
 type Subject struct {
-	// Table provides Subject queries and writes. Example: Subjects.Query().Limit(10).
 	Key string
 	// Scope binds the persisted Subject.Scope column.
 	// Example: orm.Set(Subjects.Scope, scope).
@@ -30,8 +29,6 @@ type Subject struct {
 //
 //anvil:model table=anvil_token_families var=Families key=ID identity=false
 type Family struct {
-	// Table provides Family queries and writes. Example: Families.Query().Limit(10).
-	//
 	// ID binds the persisted Family.ID column.
 	// Example: orm.Eq(Families.ID, id).
 	ID model.ID[Family] `anvil:"member=ID"`
@@ -88,8 +85,6 @@ type Family struct {
 //
 //anvil:model table=anvil_token_generations var=Entries key=ID identity=false
 type Entry struct {
-	// Table provides Entry queries and writes. Example: Entries.Query().Limit(10).
-	//
 	// ID binds the persisted Entry.ID column.
 	// Example: orm.Eq(Entries.ID, id).
 	ID model.ID[Entry] `anvil:"member=ID"`

@@ -8,6 +8,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
+// MaxDisks is the most disks one Registry holds; NewRegistry refuses more with LimitExceeded.
 const MaxDisks = namedservice.MaxEntries
 
 // Declaration is a reusable typed disk descriptor. IDs are explicit, not guessed

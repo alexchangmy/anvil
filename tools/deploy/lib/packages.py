@@ -18,6 +18,7 @@ import subprocess
 import time
 import uuid
 
+from admission import boot_id
 from contracts import DeployError, HOST_PATHS, PREFIX, check_path, contract_path, digest, parse_json, read_json, require
 from host import Host, LOCK_WAIT_SECONDS
 from topology import DeploymentProfile, ExecutableBinding, ExecutableRole, PackageExecutable, Topology
@@ -594,11 +595,44 @@ def _ephemeral_activation(name, record, kind):
     # Login sessions and transient units appear and vanish with work the install did not cause.
     return not name.startswith(PREFIX + "-") and bool(SESSION_UNIT.fullmatch(name) or name.endswith(".scope")
                 or kind.get("Transient") == "yes"
-                or record.get("UnitFileState") == "transient"
-                or str(record.get("FragmentPath", "")).startswith("/run/systemd/transient/"))
+                or _transient(record))
+
+
+def _transient(record):
+    return (record.get("UnitFileState") == "transient"
+            or str(record.get("FragmentPath", "")).startswith("/run/systemd/transient/"))
 
 
 RUNTIME = ("ActiveState", "SubState", "MainPID")
+
+
+def _supply_digest(journal):
+    return _digest({key: journal[key] for key in ("evidence", "activation_before", "activation_units", "cron_defaults")})
+
+
+def _rebase_after_reboot(host, journal):
+    """Give the recorded baseline the processes of a new boot.
+
+    A reboot replaces every process, so preexisting units and services take the
+    runtime state observed before this attempt's package commands, which still
+    must not stop, start or restart them. Their configuration stays as recorded.
+    The new baseline is saved before those commands run.
+    """
+    if "boot_id" not in journal or journal["boot_id"] == boot_id(host):
+        return
+    units, defaults = _activation_snapshot(host), _defaults(host)
+
+    def running(record, observed):
+        return {**record, **{key: value for key, value in observed.items() if key in RUNTIME}}
+
+    journal["activation_before"] = {name: running(record, units.get(name, {}))
+                                    for name, record in journal["activation_before"].items()}
+    for name, record in journal["defaults"]["clusters"].items():
+        record["service"] = running(record["service"], defaults["clusters"].get(name, {}).get("service", {}))
+    journal["defaults"]["redis"] = running(journal["defaults"]["redis"], defaults["redis"])
+    journal.update(boot_id=boot_id(host), rebooted=True)
+    journal["supply_sha256"] = _supply_digest(journal)
+    _save(host, journal)
 
 
 def _run_to_completion(kind):
@@ -614,7 +648,20 @@ def _completion_instance(name, record, kind, baseline):
             and record.get("FragmentPath", "").endswith("/" + template) and _run_to_completion(kind))
 
 
-def _runtime_policy(name, record, kind):
+def _scheduled(name, units):
+    """Whether an Anvil unit is a timer or the run it starts: certificate renewal or backup."""
+    return name.startswith(PREFIX + "-") and name.rpartition(".")[0] + ".timer" in units
+
+
+def _without_runs(name, record):
+    """A scheduled Anvil unit without the start and end of its runs; a stopped timer and a failed run stay visible."""
+    hidden = ("SubState",) if name.endswith(".timer") else () if record.get("ActiveState") == "failed" else RUNTIME
+    return {k: v for k, v in record.items() if k not in hidden}
+
+
+def _runtime_policy(name, record, kind, units):
+    if _scheduled(name, units):
+        return "substate" if name.endswith(".timer") else "scheduled"
     if name.startswith(PREFIX + "-"):
         return "exact"
     triggers = kind.get("TriggeredBy", "").split()
@@ -628,7 +675,7 @@ def _runtime_policy(name, record, kind):
         return "ignore"  # Sessions, scheduled runs and bus- or hook-started helpers start and exit on their own.
     if triggers:
         # Socket/path activation may start the unit or let it exit while idle (systemd-fsckd after boot);
-        # its socket's ActiveState stays compared. A restart or failure still refuses.
+        # its socket's ActiveState stays compared. Restarting or failing a running one still refuses.
         return "trigger"
     if static_service:
         return "start"  # An idle on-demand unit may run; a running one must not stop, fail or restart.
@@ -653,7 +700,7 @@ def _activation_differences(before, current, classification, *, allow_new=False)
     for name in sorted(before.keys() & current.keys()):
         old, new = before[name], current[name]
         changed = sorted(k for k in old.keys() | new.keys() if k not in RUNTIME and old.get(k) != new.get(k))
-        policy = _runtime_policy(name, new, classification.get(name, {}))
+        policy = _runtime_policy(name, new, classification.get(name, {}), current)
         runtime = [k for k in RUNTIME if k in old or k in new]
         idle_exit = new.get("ActiveState") == "inactive" and new.get("SubState") == "dead"
         if (policy == "ignore" or (policy in ("start", "trigger") and old.get("ActiveState") == "inactive")
@@ -661,6 +708,8 @@ def _activation_differences(before, current, classification, *, allow_new=False)
             runtime = []
         elif policy == "substate":
             runtime = [k for k in runtime if k != "SubState"]
+        elif policy == "scheduled":  # It may start and end at any time; a new failure still refuses.
+            runtime = ["ActiveState"] if new.get("ActiveState") == "failed" else []
         changed += [k for k in runtime if old.get(k) != new.get(k)]
         if changed:
             differences.append((name, "/".join(changed)))
@@ -688,7 +737,8 @@ def stable_activation(host, snapshot):
         if name.startswith(PREFIX + "-"):
             # Anvil's own units, including transient operation units, stay exact:
             # a concurrent operation appearing after review must invalidate it.
-            stable[name] = dict(record)
+            # Only a scheduled renewal or backup may start and end meanwhile.
+            stable[name] = _without_runs(name, record) if _scheduled(name, snapshot) else dict(record)
             continue
         kind = classification.get(name, {})
         if _ephemeral_activation(name, record, kind) or _completion_instance(name, record, kind, snapshot):
@@ -933,6 +983,10 @@ def _mask_defaults(host, journal):
 def _finish_activation(host, journal):
     before, current = journal["activation_before"], _activation_snapshot(host)
     classification = _activation_classification(host, {**before, **current})
+    if journal.get("rebooted"):
+        # A transient unit belongs to the work of its boot, not to the installation.
+        before, current = ({name: record for name, record in units.items() if not _transient(record)}
+                           for units in (before, current))
     differences = _activation_differences(before, current, classification, allow_new=True)
     require(not differences, "package_service_changed",
             "Preexisting host activation changed during installation; operator review required: " + _difference_detail(differences))
@@ -1180,22 +1234,29 @@ def _transaction_active(host: Host, journal: dict | None) -> bool:
     return False
 
 
-def _check_resume(inventory: dict, journal: dict) -> None:
-    before, approved = journal["before"], journal["transaction"]
+def _check_resume(inventory: dict, journal: dict, since: dict | None = None) -> None:
+    """Bind the transaction's packages; the rest of the inventory belongs to the host.
+
+    Unrelated packages may change between attempts, as they may during review, but
+    none may be left incomplete. With since, the inventory observed before this
+    attempt's package commands, those commands must leave every other package alone.
+    """
+    approved = journal["transaction"]
     owned = {_package_key(inventory, name): version for name, version in approved.items()}
-    previous_owned = {_package_key(before, name) for name in approved}
-    changed = [name for name, value in before.items() if _record(inventory, name) != value]
-    # Baseline may include a dpkg not-installed row for an approved new package.
-    changed = [name for name in changed if name not in previous_owned or before[name]["status"] != "unknown ok not-installed"]
-    for name, value in inventory.items():
-        if name in before and name not in owned:
-            continue
-        if value["status"] == "unknown ok not-installed":
-            continue
-        if name not in owned or value["version"] != owned[name]:
+    changed = []
+    for name, version in owned.items():
+        record = inventory.get(name)
+        if record and record["status"] != "unknown ok not-installed" and record["version"] != version:
             changed.append(name)
+    if since is not None:
+        excluded = owned.keys() | {_package_key(since, name) for name in approved}
+        for name in (since.keys() | inventory.keys()) - excluded:
+            previous, record = since.get(name), inventory.get(name)
+            if previous != record and not (previous is None and record["status"] == "unknown ok not-installed"):
+                changed.append(name)
     if changed:
         _refuse(changed, "Package inventory differs from the owned install transaction")
+    _clean_inventory({name: record for name, record in inventory.items() if name not in owned})
 
 
 def _finish_defaults(host: Host, journal: dict) -> None:
@@ -1235,9 +1296,10 @@ def _finish_defaults(host: Host, journal: dict) -> None:
 def install_missing(host: Host, names: Sequence[str], *, reviewed: dict | None = None) -> None:
     """Resume owned installation before new requests; never upgrade or uninstall.
 
-    M3 passes inspect's full reviewed observation while holding its host lock.
-    After installation it calls executable_evidence for newly available package
-    executable bindings before admitting any service that consumes them.
+    Hold the host lock; a caller with an approved plan passes inspect's full
+    observation as `reviewed`. After installation call executable_evidence for newly
+    available package executable bindings before admitting any service that
+    consumes them.
     """
     require(not isinstance(names, (str, bytes)) and all(isinstance(n, str) and PACKAGE.fullmatch(n) for n in names),
             "package_names", "Package names must be literal distro package identifiers.")
@@ -1298,10 +1360,9 @@ def install_missing(host: Host, names: Sequence[str], *, reviewed: dict | None =
                    "before": inventory, "defaults": _defaults(host), "transaction": approved,
                    "evidence": evidence, "activation_before": current, "activation_units": units,
                    "cron_defaults": cron, "default_activation": retained_activation,
-                   "transaction_sha256": _digest(approved), "policy_state": "intent",
+                   "transaction_sha256": _digest(approved), "policy_state": "intent", "boot_id": boot_id(host),
                    "policy": f"#!/bin/sh\n# Anvil package transaction {operation}\nexit 101\n"}
-        journal["supply_sha256"] = _digest({key: journal[key] for key in
-                                          ("evidence", "activation_before", "activation_units", "cron_defaults")})
+        journal["supply_sha256"] = _supply_digest(journal)
         _save(host, journal)
     _check_resume(inventory, journal)
     if reviewed is not None:
@@ -1317,18 +1378,23 @@ def install_missing(host: Host, names: Sequence[str], *, reviewed: dict | None =
                     for unit, owners in units.items()), "package_plan_changed", "Package activation payload changed during recovery.")
         require(all(record == journal.get("cron_defaults", {}).get(path) for path, record in cron.items()),
                 "package_plan_changed", "Package cron payload changed during recovery.")
+        # Downloading takes time; the commands below are judged against what is installed after it.
+        inventory = _inventory(host)
+        _check_resume(inventory, journal)
+    since = inventory
+    _rebase_after_reboot(host, journal)
     _suppress(host, journal)
     try:
         _mask_defaults(host, journal)
         _suppress_cron(host, journal)
-        # A07: configure only unpacked packages belonging to this exact intent.
+        # Configure only unpacked packages belonging to this exact intent.
         partial = [name for name in journal["transaction"] if _record(inventory, name).get("status", "").split()[-1:]
                    in (["unpacked"], ["half-configured"], ["triggers-awaited"], ["triggers-pending"])]
         if partial:
             options = ["--force-confold"] if journal.get("cron_defaults") else []
             _run_transaction(host, ["dpkg", *options, "--configure", *sorted(partial)])
             inventory = _inventory(host)
-            _check_resume(inventory, journal)
+            _check_resume(inventory, journal, since)
         targets = [name + "=" + version for name, version in journal["transaction"].items() if not _installed(inventory, name)]
         if targets:
             _simulate(host, targets, inventory, approved=journal["transaction"])
@@ -1336,7 +1402,7 @@ def install_missing(host: Host, names: Sequence[str], *, reviewed: dict | None =
             _run_transaction(host, ["apt-get", "-y", "--no-download", "--no-install-recommends", "--no-remove", "--no-upgrade", *options,
                                     "-o", "APT::Get::AllowUnauthenticated=false", "install", *targets])
         inventory = _inventory(host)
-        _check_resume(inventory, journal)
+        _check_resume(inventory, journal, since)
         require(all(_installed(inventory, name) for name in journal["transaction"]),
                 "package_incomplete", "The owned package transaction remains incomplete.")
         _finish_defaults(host, journal)

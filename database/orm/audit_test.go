@@ -13,6 +13,7 @@ import (
 	"github.com/alexchangmy/anvil/database/codec"
 	"github.com/alexchangmy/anvil/database/encrypted"
 	"github.com/alexchangmy/anvil/database/lifecycle"
+	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/querycore"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/value"
@@ -220,6 +221,31 @@ func TestAuditRejectsInvalidPolicyAndStandaloneChanges(t *testing.T) {
 	state.state.operation = value.Optional[lifecycle.Operation]{}
 	if _, err := Audit(table.Table, state, AuditPolicy[auditRow]{}); err == nil {
 		t.Fatal("standalone comparison audited")
+	}
+}
+func TestAuditPolicyRefusesColumnsWithoutASQLRepresentation(t *testing.T) {
+	type item struct {
+		ID   int64
+		Code string
+	}
+	type itemTable struct {
+		Table[item, int64]
+		Code Column[item, string]
+	}
+	plain := codec.New(func(v string) (driver.Value, error) { return v, nil }, func(v any) (string, error) { return v.(string), nil })
+	table := Define("audit_plain_codecs", func(b Builder[item], m *item) itemTable {
+		return itemTable{TableOf(b, &m.ID), ColumnOf(b, &m.Code, Codec(plain))}
+	})
+	_, err := Audit(table.Table, Changes[item]{}, AuditPolicyOf(table.Table))
+	if !errors.Is(err, fault.Invalid) || !strings.Contains(err.Error(), "audit_plain_codecs.code") || !strings.Contains(err.Error(), "WithParameterType") {
+		t.Fatal("a column without a SQL representation was not refused by name", err)
+	}
+	for _, disclosure := range []auditrecord.Disclosure{auditrecord.Exclude, auditrecord.Ignore} {
+		// Only the missing changes remain to refuse.
+		_, err = Audit(table.Table, Changes[item]{}, AuditPolicyOf(table.Table, AuditField(table.Code, disclosure)))
+		if err == nil || strings.Contains(err.Error(), "WithParameterType") {
+			t.Fatal("an uncaptured column needed a SQL representation", err)
+		}
 	}
 }
 func TestAuditCodecErrorsAreSafeAndDoNotRebindUntouchedFields(t *testing.T) {

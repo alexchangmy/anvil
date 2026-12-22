@@ -14,6 +14,7 @@ import (
 
 // ParentTable binds the declared fields of Parent.
 type ParentTable struct {
+	// Table provides Parent queries and writes. Example: Parents.Query().Limit(10).
 	// See [Parent.ID].
 	orm.Table[Parent, int64]
 	// See [Parent.ID].
@@ -76,6 +77,7 @@ var _ = anvilParentFields(Parent{}) // Struct changed: run anvil generate.
 
 // TargetTable binds the declared fields of Target.
 type TargetTable struct {
+	// Table provides Target queries and writes. Example: Targets.Query().Limit(10).
 	// See [Target.ID].
 	orm.Table[Target, int64]
 	// See [Target.ID].
@@ -133,6 +135,7 @@ var _ = anvilTargetFields(Target{}) // Struct changed: run anvil generate.
 
 // PivotTable binds the declared fields of Pivot.
 type PivotTable struct {
+	// Table provides Pivot queries and writes. Example: Pivots.Query().Limit(10).
 	// See [Pivot.ID].
 	orm.Table[Pivot, int64]
 	// See [Pivot.ID].

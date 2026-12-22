@@ -2,11 +2,14 @@ package postgres
 
 import "github.com/alexchangmy/anvil/database/migrate"
 
+// MigrationOrigin is the origin under which the migration runner records the cache table migrations.
 const MigrationOrigin migrate.Origin = "anvil.cache"
+
+// CreateCache identifies the migration that creates anvil_cache_entries and its expiry index.
 const CreateCache migrate.ID = "000001_create_cache"
 
 // Migrations are applied explicitly by the ordinary runner in Config.Schema.
-// Table rows are isolated by complete application/environment/tenant addresses.
+// Table rows are isolated by their complete application/environment addresses.
 func Migrations() []migrate.Definition {
 	return []migrate.Definition{{Key: migrate.Key{Origin: MigrationOrigin, ID: CreateCache}, Version: "v0.1.0", SQL: []string{
 		`CREATE TABLE anvil_cache_entries (

@@ -14,6 +14,7 @@ import (
 
 // TeamTable binds the declared fields of Team.
 type TeamTable struct {
+	// Table provides Team queries and writes. Example: TeamRecords.Query().Limit(10).
 	// See [Team.ID].
 	orm.Table[Team, model.ID[Team]]
 	// See [Team.Name].
@@ -44,6 +45,7 @@ var _ = anvilTeamFields(Team{}) // Struct changed: run anvil generate.
 
 // ProjectTable binds the declared fields of Project.
 type ProjectTable struct {
+	// Table provides Project queries and writes. Example: ProjectRecords.Query().Limit(10).
 	// See [Project.ID].
 	orm.Table[Project, model.ID[Project]]
 	// See [Project.TeamID].
@@ -97,6 +99,7 @@ var _ = anvilProjectFields(Project{}) // Struct changed: run anvil generate.
 
 // TaskTable binds the declared fields of Task.
 type TaskTable struct {
+	// Table provides Task queries and writes. Example: TaskRecords.Query().Limit(10).
 	// See [Task.ID].
 	orm.Table[Task, model.ID[Task]]
 	// See [Task.ProjectID].

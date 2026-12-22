@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/queuefault"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/jobs"
 	"github.com/alexchangmy/anvil/lease"
@@ -78,9 +79,9 @@ var _ jobs.ForgetBackend = (*JobBackend)(nil)
 var _ jobs.FailedForgetBackend = (*JobBackend)(nil)
 var _ jobs.QuarantineBackend = (*JobBackend)(nil)
 
-// JobWakeup wakes idle workers of this process subscribed to key after this
-// process's own accepted enqueue in that queue. Workers in other processes rely
-// on their adaptive idle polling.
+// JobWakeup returns a channel closed after this backend's next accepted enqueue,
+// workflow or manual retry in that queue, which wakes this process's idle
+// workers. Workers in other processes rely on their adaptive idle polling.
 func (b *JobBackend) JobWakeup(key jobs.Key) <-chan struct{} {
 	if b == nil {
 		return nil
@@ -262,7 +263,7 @@ func (b *JobBackend) command(ctx context.Context, key jobs.Key, request jobReque
 	}
 	switch status {
 	case -2:
-		return jobReply{}, safeerror.NewFault(fault.Invalid, "Redis job state or operation is invalid")
+		return jobReply{}, safeerror.WrapFault(fault.Invalid, "Redis job state or operation is invalid", queuefault.ErrRefused)
 	case -3:
 		return jobReply{}, safeerror.NewFault(fault.Conflict, "Redis job identity already belongs to a different envelope")
 	case -4:
@@ -277,6 +278,8 @@ func (b *JobBackend) command(ctx context.Context, key jobs.Key, request jobReque
 		return jobReply{}, jobs.ErrQueueFull
 	case -9:
 		return jobReply{}, jobs.ErrQueuePolicy
+	case -10:
+		return jobReply{}, safeerror.WrapFault(fault.Invalid, "job schedule exceeds maximum delay", queuefault.ErrRefused)
 	case 1:
 	default:
 		return jobReply{}, safeerror.NewFault(fault.Internal, "invalid Redis job status")
@@ -439,7 +442,8 @@ func (b *JobBackend) JobRenew(ctx context.Context, key jobs.Key, proof jobs.Owne
 }
 
 // JobFinish reports the state and reason applied to owned work.
-// An expired or superseded owner returns an empty state and reason.
+// An expired or superseded owner returns an empty state and reason, except that
+// a lease the queue failed at its attempt or delivery limit is told so once.
 func (b *JobBackend) JobFinish(ctx context.Context, key jobs.Key, proof jobs.Ownership, result jobs.Result) (jobs.State, jobs.Reason, error) {
 	if err := proof.Validate(); err != nil {
 		return "", jobs.NoReason, err

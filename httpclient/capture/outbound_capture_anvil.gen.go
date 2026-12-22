@@ -88,6 +88,9 @@ type OutboundCaptureValidationFieldSet struct {
 	//
 	Attempt anvilvalidation.Field[OutboundCapture, int32]
 	// Client validates the declared JSON property "client".
+	//
+	// Client is the configured name of the client that made the call.
+	//
 	Client anvilvalidation.Field[OutboundCapture, httpclient.Name]
 	// DroppedBefore validates the declared JSON property "dropped_before".
 	//
@@ -96,6 +99,9 @@ type OutboundCaptureValidationFieldSet struct {
 	//
 	DroppedBefore anvilvalidation.Field[OutboundCapture, int64]
 	// DurationMS validates the declared JSON property "duration_ms".
+	//
+	// DurationMS is the milliseconds the attempt took, response consumer included; zero for attempt 0.
+	//
 	DurationMS anvilvalidation.Field[OutboundCapture, int64]
 	// HeadersMS validates the declared JSON property "headers_ms".
 	//
@@ -103,14 +109,31 @@ type OutboundCaptureValidationFieldSet struct {
 	//
 	HeadersMS anvilvalidation.Field[OutboundCapture, anvilvalue.Nullable[int64]]
 	// Host validates the declared JSON property "host".
+	//
+	// Host is the URL host, with the port when the URL stated one, at most 300 bytes.
+	//
 	Host anvilvalidation.Field[OutboundCapture, string]
 	// ID validates the declared JSON property "id".
+	//
+	// ID identifies this stored attempt; the show route takes it as {capture}.
+	//
 	ID anvilvalidation.Field[OutboundCapture, model.ID[Exchange]]
 	// Method validates the declared JSON property "method".
+	//
+	// Method is the HTTP method of the request, in upper case.
+	//
 	Method anvilvalidation.Field[OutboundCapture, string]
 	// Mode validates the declared JSON property "mode".
+	//
+	// Mode is the disclosure policy of the bodies: full only for a client named to FullOutboundCapture while
+	// config.force_redacted is off.
+	//
 	Mode anvilvalidation.Field[OutboundCapture, OutboundCaptureMode]
 	// OperationID validates the declared JSON property "operation_id".
+	//
+	// OperationID is shared by the attempts of one Do, Stream or Download call; filter the list by operation
+	// to see them together.
+	//
 	OperationID anvilvalidation.Field[OutboundCapture, model.ID[Operation]]
 	// Path validates the declared JSON property "path".
 	//
@@ -123,17 +146,30 @@ type OutboundCaptureValidationFieldSet struct {
 	//
 	RequestID anvilvalidation.Field[OutboundCapture, anvilvalue.Nullable[attribution.RequestID]]
 	// RequestSentBytes validates the declared JSON property "request_sent_bytes".
+	//
+	// RequestSentBytes counts the request body bytes the transport consumed.
+	//
 	RequestSentBytes anvilvalidation.Field[OutboundCapture, int64]
 	// ResponseReadBytes validates the declared JSON property "response_read_bytes".
+	//
+	// ResponseReadBytes counts the response body bytes read, by the caller or by the drain before a retry.
+	//
 	ResponseReadBytes anvilvalidation.Field[OutboundCapture, int64]
 	// Result validates the declared JSON property "result".
+	//
+	// Result is how the attempt ended. completed includes error statuses, so read Status as well.
+	//
 	Result anvilvalidation.Field[OutboundCapture, OutboundResult]
 	// Retried validates the declared JSON property "retried".
 	//
-	// Retried means the client made another attempt after this one.
+	// Retried means the client decided to retry after this attempt; a deadline or
+	// cancellation during the backoff can leave no later attempt.
 	//
 	Retried anvilvalidation.Field[OutboundCapture, bool]
 	// StartedAt validates the declared JSON property "started_at".
+	//
+	// StartedAt is when this attempt began; the list window, ordering and retention use it.
+	//
 	StartedAt anvilvalidation.Field[OutboundCapture, temporal.DateTime]
 	// Status validates the declared JSON property "status".
 	//

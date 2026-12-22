@@ -14,7 +14,39 @@ import (
 	httptest "github.com/alexchangmy/anvil/testkit/http"
 	wstest "github.com/alexchangmy/anvil/testkit/websocket"
 	"github.com/alexchangmy/anvil/websocket"
+	transport "github.com/coder/websocket"
 )
+
+func TestCloseSucceedsOnADisconnectedClient(t *testing.T) {
+	server := httptest.New(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		socket, err := transport.Accept(w, r, &transport.AcceptOptions{Subprotocols: []string{websocket.Subprotocol}})
+		if err != nil {
+			return
+		}
+		_ = socket.Close(transport.StatusGoingAway, "")
+	}))
+	url := "ws" + strings.TrimPrefix(server.URL, "http")
+	// Connect's cleanup closes each client once more.
+	t.Run("closed twice", func(t *testing.T) {
+		client := wstest.Connect(t, url, nil, 64<<10)
+		for range 2 {
+			if err := client.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	t.Run("closed by the server", func(t *testing.T) {
+		client := wstest.Connect(t, url, nil, 64<<10)
+		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+		defer cancel()
+		if _, err := client.Receive(ctx); transport.CloseStatus(err) != transport.StatusGoingAway {
+			t.Fatal("close frame was not received", err)
+		}
+		if err := client.Close(); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
 
 func TestConnectOwnsRealProtocolCleanupAndTypedPayloads(t *testing.T) {
 	channel := websocket.Public[struct{}]("notices", websocket.DefineRooms(anvilhttp.StringPath[string]()))

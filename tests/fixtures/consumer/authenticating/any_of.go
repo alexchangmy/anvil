@@ -18,7 +18,7 @@ func EditorialProfile(endpoint ProfileDeclaration, binding anvilhttp.GuardBindin
 
 // doc-example:end editorial-alternatives
 
-// Existing exact function values can preserve their old signature with a wrapper.
+// ExactScopeOption wraps anvilhttp.Scopes in a function value of a fixed type.
 var ExactScopeOption func(auth.AccessScopes[models.User]) anvilhttp.RequirementOption[models.User] = func(required auth.AccessScopes[models.User]) anvilhttp.RequirementOption[models.User] {
 	return anvilhttp.Scopes(required)
 }

@@ -11,7 +11,7 @@ import (
 )
 
 // AnvilModelRead retains complete hydration, retrieval and eager-load ownership.
-// Example: AnvilModelRead(Users.Query().With(UserRelations.Orders),sqlowner.Metadata()).
+// Example: AnvilModelRead(Users.Query().With(UserLinks.Orders),sqlowner.Metadata()).
 func AnvilModelRead[M any](q Query[M], seal sqlowner.MetadataSeal) ormcore.RecordSource {
 	if !seal.Valid() {
 		return ormcore.RecordSource{Source: ormcore.Source{Err: invalid("invalid SQL owner capability")}}

@@ -8,6 +8,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
+// ETagMiddlewareID is the ID under which route metadata lists the ETags middleware.
 const ETagMiddlewareID MiddlewareID = "anvil.etag"
 
 // ETags computes a validator for bounded, complete successful GET responses. HEAD and

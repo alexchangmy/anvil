@@ -13,8 +13,9 @@ import (
 	"github.com/alexchangmy/anvil/internal/docsource/markdown"
 )
 
-// Retired directives and public names belong to retirement.CheckDocument. These
-// old generated names depend on application model names rather than the ledger.
+// Retired directives and public names belong to retirement.CheckDocument. No
+// generator writes the names below. They depend on application model names, so the
+// ledger cannot list them.
 var generatedModelTeaching = regexp.MustCompile(`\b(?:models|reports)\.\w+Fields(?:At)?\(|\bmodels\.Query\w+\(`)
 
 const modelReferenceMarker = "<!-- model-declaration-reference -->"
@@ -34,7 +35,7 @@ func checkModelGuide(cache *markdown.Cache, name string, data []byte) error {
 			if node.Kind == markdown.Fence {
 				line++
 			}
-			return diagnostic.DocModelExample.At(name, line, 0).Say("guide", "teaches a retired generated model/query API").To("declare models with //anvil:model and anvil tags, then use their generated tables").Err()
+			return diagnostic.DocModelExample.At(name, line, 0).Say("guide", "teaches a generated model/query API that does not exist").To("declare models with //anvil:model and anvil tags, then use their generated tables").Err()
 		}
 	}
 	reference := false

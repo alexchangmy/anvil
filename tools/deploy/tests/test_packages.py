@@ -20,6 +20,11 @@ from host import Host, Paths
 import packages
 
 
+BOOT_ID = "/proc/sys/kernel/random/boot_id"
+BOOT = "00000000-0000-4000-8000-000000000001"
+REBOOTED = "00000000-0000-4000-8000-000000000002"
+
+
 def installed(version="1"):
     return {"status": "install ok installed", "version": version}
 
@@ -110,6 +115,9 @@ class PackageHost(Host):
         self.activation = {}
         self.activation_classification = {}
         self.paths.p("/usr/sbin").mkdir(parents=True)
+        boot = self.paths.p(BOOT_ID)
+        boot.parent.mkdir(parents=True)
+        boot.write_text(BOOT + "\n")
         os_release = self.paths.p("/etc/os-release")
         os_release.parent.mkdir(parents=True)
         os_release.write_text('ID=ubuntu\nVERSION_ID="24.04"\n')
@@ -260,6 +268,46 @@ class PackageTransactionTests(unittest.TestCase):
         with self.assertRaises(DeployError):
             packages.install_missing(self.host, [])
         self.assertFalse(any(args[0] == "dpkg" for args, _ in self.host.commands))
+
+    def test_resume_accepts_unrelated_package_changes_between_attempts(self):
+        self.host.interrupt = True
+        with self.assertRaises(DeployError):
+            packages.install_missing(self.host, ["new"])
+        self.host.inventory["foreign"] = installed("2")
+        self.host.inventory["linux-image-x"] = installed()
+        with patch.object(packages, "_required", return_value=[]):
+            self.assertEqual("resume", packages.inspect(self.host)["state"])
+        packages.install_missing(self.host, [])
+        self.assertEqual("complete", packages._load(self.host)["state"])
+
+    def test_package_command_that_changes_another_package_refuses(self):
+        run = self.host.run
+
+        def command(args, **kwargs):
+            result = run(args, **kwargs)
+            if args[:2] == ["apt-get", "-y"]:
+                self.host.inventory["foreign"] = installed("2")
+            return result
+
+        with patch.object(self.host, "run", side_effect=command), self.assertRaises(DeployError) as error:
+            packages.install_missing(self.host, ["new"])
+        self.assertEqual("package_plan_refused", error.exception.code)
+        self.assertIn("foreign", error.exception.detail)
+        self.assertEqual("installing", packages._load(self.host)["state"])
+
+    def test_preexisting_service_runtime_may_change_only_across_a_reboot(self):
+        self.host.paths.p("/etc/postgresql/16/main").mkdir(parents=True)
+        self.host.main_running = True
+        self.host.interrupt = True
+        with self.assertRaises(DeployError):
+            packages.install_missing(self.host, ["new"])
+        self.host.main_running = False
+        with self.assertRaises(DeployError) as error:
+            packages.install_missing(self.host, [])
+        self.assertEqual("package_service_changed", error.exception.code)
+        self.host.paths.p(BOOT_ID).write_text(REBOOTED + "\n")
+        packages.install_missing(self.host, [])
+        self.assertEqual("complete", packages._load(self.host)["state"])
 
     def test_recovery_refuses_modified_policy_without_removing_it(self):
         self.host.interrupt = True
@@ -754,6 +802,57 @@ class ActivationComparisonTests(unittest.TestCase):
         self.assertEqual(after["supply_sha256"], before["supply_sha256"])
         self.assertFalse(any(args[0] in ("apt-get", "dpkg") for args, _ in self.host.commands))
 
+    def test_pending_install_resumes_after_a_reboot_replaced_every_process(self):
+        daemon, owned, transient = "cron.service", "anvil-http@owned.service", "anvil-operation-old.service"
+        self.host.activation[daemon] = self.record(daemon)
+        self.host.activation[owned] = self.record(owned)
+        self.host.activation[transient] = self.record(transient, state="transient")
+        with patch.object(packages, "_finish_activation", side_effect=DeployError("injected", "Interrupted.")), \
+                self.assertRaises(DeployError):
+            packages.install_missing(self.host, ["new"])
+        for name in (daemon, owned):
+            self.host.activation[name]["MainPID"] = "8400"
+        with self.assertRaises(DeployError) as error:
+            packages.install_missing(self.host, [])
+        self.assertEqual("package_service_changed", error.exception.code)
+        del self.host.activation[transient]
+        self.host.paths.p(BOOT_ID).write_text(REBOOTED + "\n")
+        self.host.activation[daemon]["UnitFileState"] = "disabled"
+        with self.assertRaises(DeployError) as error:
+            packages.install_missing(self.host, [])
+        self.assertIn("cron.service (UnitFileState)", error.exception.detail)
+        self.host.activation[daemon]["UnitFileState"] = "enabled"
+        packages.install_missing(self.host, [])
+        self.assertEqual("complete", packages._load(self.host)["state"])
+
+    def test_package_command_after_a_reboot_may_not_restart_a_preexisting_service(self):
+        daemon = "cron.service"
+        self.host.activation[daemon] = self.record(daemon)
+        run = self.host.run
+
+        def interrupted(args, **kwargs):
+            if args[:2] == ["apt-get", "-y"] and "--download-only" not in args:
+                raise DeployError("injected", "Interrupted.")
+            return run(args, **kwargs)
+
+        def restarting(args, **kwargs):
+            result = run(args, **kwargs)
+            if args[:2] == ["apt-get", "-y"] and "--download-only" not in args:
+                self.host.activation[daemon]["MainPID"] = "9000"
+            return result
+
+        with patch.object(self.host, "run", side_effect=interrupted), self.assertRaises(DeployError):
+            packages.install_missing(self.host, ["new"])
+        self.host.paths.p(BOOT_ID).write_text(REBOOTED + "\n")
+        self.host.activation[daemon]["MainPID"] = "8400"
+        with patch.object(self.host, "run", side_effect=restarting), self.assertRaises(DeployError) as error:
+            packages.install_missing(self.host, [])
+        self.assertIn("cron.service (MainPID)", error.exception.detail)
+        # The refusal stays within this boot.
+        with self.assertRaises(DeployError) as error:
+            packages.install_missing(self.host, [])
+        self.assertIn("cron.service (MainPID)", error.exception.detail)
+
     def test_reviewed_plan_accepts_root_session_pid_change(self):
         name = "user@0.service"
         self.host.activation[name] = self.record(name)
@@ -1100,6 +1199,58 @@ class ActivationComparisonTests(unittest.TestCase):
                 self.host.activation_classification = {name: kind}
                 packages._finish_activation(self.host, {"activation_before": {name: self.record(name, state="static")},
                                                         "activation_units": {}})
+
+    def scheduled(self, state, stem="anvil-backup-diff-cluster"):
+        active, sub, pid = {"waiting": ("inactive", "dead", "0"), "running": ("activating", "start", "1171"),
+                            "failed": ("failed", "failed", "0")}[state]
+        run = {**self.record(stem + ".service", state="static"), "ActiveState": active, "SubState": sub, "MainPID": pid}
+        timer = {**self.record(stem + ".timer", pid="0"), "SubState": "running" if state == "running" else "waiting"}
+        return {stem + ".service": run, stem + ".timer": timer}
+
+    def test_scheduled_anvil_runs_may_start_and_end_but_not_fail(self):
+        for stem in ("anvil-certbot-renew", "anvil-backup-diff-cluster"):
+            for before, after, accepted in (("waiting", "running", True), ("running", "waiting", True),
+                                            ("failed", "failed", True), ("waiting", "failed", False), ("running", "failed", False)):
+                with self.subTest(stem=stem, before=before, after=after):
+                    base, self.host.activation = self.scheduled(before, stem), self.scheduled(after, stem)
+                    journal = {"activation_before": base, "activation_units": {}}
+                    reviewed, observed = (packages.stable_activation(self.host, value) for value in (base, self.host.activation))
+                    if accepted:
+                        self.assertEqual(reviewed, observed)
+                        packages._finish_activation(self.host, journal)
+                    else:
+                        self.assertNotEqual(reviewed, observed)
+                        with self.assertRaises(DeployError) as error:
+                            packages._finish_activation(self.host, journal)
+                        self.assertIn(stem + ".service (ActiveState)", error.exception.detail)
+
+    def test_scheduled_anvil_units_stay_bound_to_their_configuration(self):
+        base = self.scheduled("waiting")
+        for name, field, value in (("anvil-backup-diff-cluster.service", "UnitFileState", "masked"),
+                                   ("anvil-backup-diff-cluster.timer", "UnitFileState", "disabled"),
+                                   ("anvil-backup-diff-cluster.timer", "ActiveState", "inactive")):
+            with self.subTest(name=name, field=field):
+                self.host.activation = self.scheduled("running")
+                self.host.activation[name][field] = value
+                self.assertNotEqual(packages.stable_activation(self.host, base),
+                                    packages.stable_activation(self.host, self.host.activation))
+                with self.assertRaises(DeployError) as error:
+                    packages._finish_activation(self.host, {"activation_before": base, "activation_units": {}})
+                self.assertIn(f"{name} ({field})", error.exception.detail)
+
+    def test_install_that_begins_during_a_scheduled_anvil_run_completes(self):
+        self.host.activation = self.scheduled("running")
+        run = self.host.run
+
+        def ending(args, **kwargs):
+            result = run(args, **kwargs)
+            if args[:2] == ["apt-get", "-y"] and "--download-only" not in args:
+                self.host.activation = self.scheduled("waiting")
+            return result
+
+        with patch.object(self.host, "run", side_effect=ending):
+            packages.install_missing(self.host, ["new"])
+        self.assertEqual("complete", packages._load(self.host)["state"])
 
     def test_timer_path_target_ignore_only_substate(self):
         for suffix in ("timer", "path", "target"):

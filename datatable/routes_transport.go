@@ -6,14 +6,18 @@ import (
 	"github.com/alexchangmy/anvil/value"
 )
 
-// ExportRequest asks for every matching row as CSV or XLSX; paging is ignored.
+// ExportRequest asks for every matching row as CSV or XLSX; paging is validated,
+// then ignored.
 //
 // Example: datatable.ExportRequest{Format: datatable.CSV, Request: request}
 //
 //anvil:dto
 type ExportRequest struct {
-	Format  ExportFormat `json:"format"`
-	Request Request      `json:"request"`
+	// Format is the kind of file to produce, csv or xlsx.
+	Format ExportFormat `json:"format"`
+	// Request carries the filters, search and sort of the export. Its page and size are checked
+	// against the manager's bounds and then ignored.
+	Request Request `json:"request"`
 }
 
 // DownloadQuery opens a ticket export with its bounded JSON request.
@@ -35,6 +39,9 @@ type DownloadQuery struct {
 //
 //anvil:dto
 type ExportTicket struct {
-	URL       string            `json:"url"`
+	// URL is the relative download address with its single-use ticket; treat it as a credential and
+	// open it unchanged.
+	URL string `json:"url"`
+	// ExpiresAt is the time after which the unused ticket is refused.
 	ExpiresAt temporal.DateTime `json:"expires_at"`
 }

@@ -118,7 +118,7 @@ mappings, error catalogue and budgets.
    their retention period.
 
 Adding a framework failure class breaks the exhaustive policies of opted-in
-applications. Ship that change in a major release
+applications. Ship that change as a breaking change
 ([release lines](#release-lines)), name the new class in the upgrade note, and require an explicit
 source mapping before router assembly succeeds. For example,
 `scope service: missing failure mapping for unsupported_media_type` identifies
@@ -185,7 +185,8 @@ channels, whether or not a channel declares history.
 - Redis: a namespace whose registry has a channel with history uses layout 2
   (per-scope keys, an `epoch` key and a `layout` field in its five-field
   metadata) and requires Redis 7 and `publish` on the namespace's fan-out
-  channel (`multi exec discard del eval evalsha`). A namespace without a channel
+  channel, beside `multi exec discard del eval evalsha`; the deploy tools grant
+  all of them. A namespace without a channel
   with history uses four metadata fields, omits `layout`, and does not run the
   Redis `publish` ACL check. The namespace policy fingerprint includes every
   channel's settings (including `ReplayConfig`) and cluster limits, so changing
@@ -195,8 +196,10 @@ channels, whether or not a channel declares history.
   history channel, or removing its last requires deploying under a new realtime
   namespace (switching publishers together with the hubs) or stopping every hub
   and publisher sharing the namespace and waiting for its metadata to expire
-  (the larger of twice the connection TTL and the longest replay TTL). When
-  adding history, ensure Redis 7, the `publish` grant, and history limits first.
+  (the larger of twice the connection TTL and the longest replay TTL). Since
+  v0.4.1 a new hub waits for that itself, for up to twice its connection TTL, and
+  then fails to start with `PolicyConflict`. When adding history, ensure Redis 7,
+  the `publish` grant, and history limits first.
 
 A Redis restart, `SCRIPT FLUSH` and a release that changes the websocket script
 can discard retained history or live chain state; any `resume` whose cursor is
@@ -294,11 +297,13 @@ The documents must satisfy these rules.
 - every `go`, `typescript` and `tsx` fence is preceded by a
   `<!-- compiled-source: path#region -->` directive and equals that region of a
   handwritten file under `internal/`, `cmd/` or `examples/` (Go) or `web/` or
-  `client/tests/` (TypeScript and TSX); generated files, `*.d.ts`, `testdata`,
-  `deploy`, `config`, nested modules, paths through a symlink and TypeScript files
-  with `@ts-nocheck` are refused (directory and `.env` names compare without regard to
-  case), and a test file (`_test.go`, `*.test.ts(x)`, `*.spec.ts(x)`, any TypeScript
-  file below a `tests` directory) is bindable only from the `testing` skill;
+  `client/tests/` (TypeScript and TSX); generated files, `*.d.ts`, the directories
+  `testdata`, `deploy`, `config`, `build`, `dist`, `generated`, `vendor`,
+  `node_modules` and any whose name starts with a dot, nested modules, paths through
+  a symlink and TypeScript files with `@ts-nocheck` are refused (directory and `.env`
+  names compare without regard to case), and a test file (`_test.go`, `*.test.ts(x)`,
+  `*.spec.ts(x)`, any TypeScript file below a `tests` directory) is bindable only from
+  the `testing` skill;
 - a Go source is a file of a package of the module that the default build compiles;
 - every fence carries a tag of the closed list (`go`, `typescript`, `tsx`, `sh`, `toml`,
   `json`, `sql`, `text`, `ini`, `markdown`, `yaml`, `makefile`), and a `text` or
@@ -359,16 +364,16 @@ not inferred from a synthetic packaging candidate version.
 | WebSocket protocol | Retain the declared protocol version and frozen transport fixtures. A version change requires explicit negotiation/migration; do not silently reinterpret messages. Handshake tickets are an additive opt-in: frames are unchanged by them, the exported protocol description gains `ticket_subprotocol_prefix`, and hubs without `WithTickets` reject a ticket with 401. Ticket issuance needs the token migration `000004_create_tickets`. |
 | Job payload `Version` | Keep handlers for retained producer versions until queued, delayed, retried and workflow work has drained or been deliberately migrated. |
 | Job envelope transport version | Format 3 (`jobs.CurrentEnvelopeVersion`) is the only accepted and emitted format; trace is optional. See [job trace envelopes](guides/job-trace-rollout.md). |
-| WebSocket history layout | An application with a channel that declares history stores per-scope history in Redis layout 2 (five metadata fields, including `layout`); a namespace without history channels stores four metadata fields and omits `layout`. Two configurations with different layouts sharing one namespace refuse each other without writing: a history-enabled process reading non-history metadata returns `PolicyConflict` naming the layout, while a history-disabled process reading layout-2 metadata returns `fault.Invalid` (`stored Redis WebSocket state is corrupt`). Deploy under a new realtime namespace or stop processes using the namespace and wait for its metadata to expire. See [resumable subscriptions](#resumable-realtime-subscriptions--protocol-2-manifest-14). |
+| WebSocket history layout | An application with a channel that declares history stores per-scope history in Redis layout 2 (five metadata fields, including `layout`); a namespace without history channels stores four metadata fields and omits `layout`. Two configurations with different layouts sharing one namespace refuse each other without writing, with `PolicyConflict` naming the layout (before v0.4.1, a history-disabled process reading layout-2 metadata returned `fault.Invalid` with `stored Redis WebSocket state is corrupt`). Deploy under a new realtime namespace or stop processes using the namespace and wait for its metadata to expire. See [resumable subscriptions](#resumable-realtime-subscriptions--protocol-2-manifest-14). |
 | WebSocket cluster policy | The namespace policy fingerprint includes cluster limits such as `MaxConnections` (default 65,536). During a rolling upgrade, pin the previous value on new processes or deploy the new release under a new realtime namespace; mixed fingerprints are rejected as `PolicyConflict`. The fan-out envelope carries a publication's excluded connection (`RelayToOthers`, `ExceptConnection`). A hub drops a single foreign-version or foreign-policy envelope without affecting live streams; an unreadable current-version envelope triggers `lostFrame`, unanchoring every chain and resyncing every history subscription on that hub instead of stopping. |
 | Redis cache entries | Tagged cache payloads store their snapshot fingerprint. Entries whose fingerprint does not match the current snapshot are misses: a tagged read deletes the obsolete entry immediately, and the next write replaces any unread one; deploy incompatible cache formats under a new cache namespace. |
 | Redis rate-limit buckets | Fixed windows start at a per-key phase. A bucket that does not match the current shape is rejected without writes or automatic replacement; `Clear` is the explicit repair path for an owned address. See [Redis bucket validation and repair](guides/rate-limiting.md#redis-authority) and [typed namespaces](guides/rate-limiting.md). |
 | Redis job queue storage layout | Layout 3 only; unsupported layouts fail closed without writes. Embedded envelopes, terminal workflow members in the independent finished index, and groups without string catch/finally fields are invalid. Quarantine and current sparse-field defaults remain. See [storage layout](guides/jobs-operations.md#redis-queue-storage-layout). |
-| Deployment job commands | Register `jobs/command.Declaration` through the application CLI and resolve `services.Jobs`. Use the deploy tools floor below when moving an older installation. |
+| Deployment job commands | Register `jobs/command.Declaration` through the application CLI and resolve `services.Jobs`. |
 | Infrastructure Redis inventory | Use `Plan.RedisKeys` for deployment ACL inventory. |
 | Outbox records | Preserve captured bytes, IDs and destinations across retries. An ambiguous publish is reconciled using the same captured pending operation. |
 | Deploy tools generation | `tools/deploy/protocol.json` owns the tool generation (20) and the floor for hosts and clients (20). A host below the floor is refused by `tools_upgrade_floor` and is recreated and recovered from backups; a client below the floor is refused by `client_too_old` and pins a current framework release. A deployment selection keeps its stored `minimum_generation` field, which only recovery compares with a generation (an archive whose stored value is above the host tools generation is refused with `host_upgrade_required`). |
-| Application/database schema | Use reviewed forward migrations with compatible expansion/backfill before contraction. No automatic destructive synchronization or reset. Framework-owned migrations (sessions, tokens, outbox, idempotency, audit, settings/extensions, translations, countries, notifications, attachments, job archive, outbound webhooks, MFA) must be applied before the release that reads them serves traffic; application boot never applies them. Down migrations are optional and run only through `migrate rollback --step N --confirm`. `app.RunDatabaseCommand` keeps each schema target's history in `<schema>.schema_migrations`, as the PostgreSQL testkit does; it does not read history that a hand-built `DefaultPostgresConfig` runner wrote to `anvil_ops.schema_migrations`, so keep that runner for such a deployment. |
+| Application/database schema | Use reviewed forward migrations with compatible expansion/backfill before contraction. No automatic destructive synchronization or reset. Framework-owned migrations (sessions, tokens, outbox, idempotency, audit, settings/extensions, translations, countries, notifications, attachments, job archive, outbound webhooks, MFA, account challenges, PostgreSQL cache, persisted telemetry, inbound webhook and outbound HTTP captures) must be applied before the release that reads them serves traffic; application boot never applies them. Down migrations are optional and run only through `migrate rollback --step N --confirm`. `app.RunDatabaseCommand` keeps each schema target's history in `<schema>.schema_migrations`, as the PostgreSQL testkit does; it does not read history that a hand-built `DefaultPostgresConfig` runner wrote to `anvil_ops.schema_migrations`, so keep that runner for such a deployment. |
 | Model extension slots | Native handles declare slot names explicitly; `DefineORMOwner` takes an owner name and `OwnerOptions.StorageModel`. Preserve both names before renaming a Go field or a table; otherwise existing translations, metadata and files are hidden, not deleted. `translations`, `metadata` and `attachments` `undeclared` commands report stored names no slot declares. |
 | Encrypted model fields | Opt-in native encrypted-column declarations retain their concrete plaintext and ciphertext types. Keep every key that encrypted stored values in `Encryption.Previous`: removing it makes those rows unreadable. Values are bound to table, column and primary key, so renaming either or rewriting a key needs re-encryption. |
 | Browser refresh cookies | Opt-in: `TokenCookieResponse`, `RefreshTokenCookie`, `RefreshTokenCookieLogout` and `ClearRefreshCookie` add a cookie transport beside the unchanged JSON transport for the same guard. Endpoint metadata, the manifest and OpenAPI gain an optional `refresh_cookie` description (with `optional` for a cookie logout); existing operations export as before. `Tokens.LogoutRefresh` requires the backend to implement `token.RefreshRevocationBackend`, which the PostgreSQL backend does; a custom backend without it fails with `fault.Invalid`. |

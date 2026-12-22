@@ -20,8 +20,14 @@ import (
 )
 
 const (
-	URLVariable         = "ANVIL_TEST_POSTGRES_URL"
-	RequiredVariable    = "ANVIL_TEST_POSTGRES_REQUIRED"
+	// URLVariable names the environment variable holding the URL of an isolated test database.
+	// Config skips the test when it is empty, unless RequiredVariable is "1".
+	URLVariable = "ANVIL_TEST_POSTGRES_URL"
+	// RequiredVariable names the environment variable that, set to "1", makes Config fail the test
+	// instead of skipping it when URLVariable is empty.
+	RequiredVariable = "ANVIL_TEST_POSTGRES_REQUIRED"
+	// KeepSchemasVariable names the environment variable that, set to "1", keeps test schemas even
+	// when the test passes. A failed or panicking test keeps them without it.
 	KeepSchemasVariable = "ANVIL_TEST_KEEP_SCHEMAS"
 )
 

@@ -16,8 +16,6 @@ import (
 //
 //anvil:model table=anvil_notifications var=Envelopes key=ID identity=false
 type Envelope struct {
-	// Table provides model queries and writes. Example: orm.First(ctx, tx, Envelopes.Query()).
-	//
 	// ID binds Envelope.ID.
 	// Example: orm.Set(Envelopes.ID, id).
 	ID model.ID[Envelope] `anvil:"member=ID"`
@@ -58,8 +56,6 @@ type Envelope struct {
 //
 //anvil:model table=anvil_notification_deliveries var=Deliveries key=Key identity=false
 type Delivery struct {
-	// Table provides model queries and writes. Example: orm.First(ctx, tx, Deliveries.Query()).
-	//
 	// KeyColumn binds Delivery.Key.
 	// Example: orm.Set(Deliveries.KeyColumn, key).
 	Key string `anvil:"member=KeyColumn"`
@@ -93,8 +89,6 @@ type Delivery struct {
 //
 //anvil:model table=anvil_notification_inbox var=Inboxes key=ID identity=false
 type Inbox struct {
-	// Table provides model queries and writes. Example: orm.First(ctx, tx, Inboxes.Query()).
-	//
 	// ID binds Inbox.ID.
 	// Example: orm.Set(Inboxes.ID, id).
 	ID model.ID[Inbox] `anvil:"member=ID"`

@@ -44,8 +44,8 @@ func DecimalMax(maximum decimal.Decimal) Rule[decimal.Decimal] {
 }
 
 // Positive accepts only strictly positive, finite numbers. Zero, including
-// negative floating-point zero, is rejected. This rule is server-only until the
-// TypeScript runtime supports anvil.positive.
+// negative floating-point zero, is rejected. This rule is server-only: the
+// TypeScript runtime has no anvil.positive check.
 func Positive[N Number]() Rule[N] {
 	return valueRule(Spec{ID: "anvil.positive"}, true, func(_ *execution, input N) (bool, error) { return finite(input) && input > 0, nil })
 }

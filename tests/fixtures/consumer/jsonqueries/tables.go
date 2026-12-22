@@ -9,8 +9,7 @@ import (
 	"github.com/alexchangmy/anvil/value"
 )
 
-// DocumentTable and PolicyTable retain the existing model and JSON key identities.
-
+// DocumentLinks declares the relation from Document to Policy, whose key is JSON.
 var DocumentLinks = struct {
 	Policy orm.BelongsTo[Document, Policy]
 }{

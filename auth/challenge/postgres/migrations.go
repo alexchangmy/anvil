@@ -3,9 +3,14 @@ package postgres
 import "github.com/alexchangmy/anvil/database/migrate"
 
 const (
-	MigrationOrigin  migrate.Origin  = "anvil.challenges"
-	CreateChallenges migrate.ID      = "000001_create_challenges"
-	Introduced       migrate.Version = "v0.1.0"
+	// MigrationOrigin is the origin of this package's migrations; a dependency on one names it with the
+	// migration ID.
+	MigrationOrigin migrate.Origin = "anvil.challenges"
+	// CreateChallenges is the ID of the migration that creates the challenge subject and challenge tables.
+	CreateChallenges migrate.ID = "000001_create_challenges"
+	// Introduced is the framework release that added the migration. It is part of the migration's recorded
+	// identity, not the installed version.
+	Introduced migrate.Version = "v0.1.0"
 )
 
 // Migrations must be registered and applied explicitly. Subject rows are stable

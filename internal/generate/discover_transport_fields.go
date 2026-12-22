@@ -12,7 +12,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/httpquery"
 )
 
-// transportField owns a concrete struct field, source and wire name. Query,
+// transportField owns a concrete struct field, source and wire name. Query, form,
 // header and multipart discovery share tag parsing, visibility and collisions.
 type transportField struct {
 	name, parameter string

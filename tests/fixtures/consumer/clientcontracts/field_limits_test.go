@@ -78,6 +78,8 @@ func TestClientFieldLimitsAndBindings(t *testing.T) {
 		// Nullable, as a Go map is: the locale requirement still requires it.
 		contract.Type{ID: "client.Names", Kind: contract.MapKind, Element: "string", Nullable: true},
 		contract.Type{ID: "client.Codes", Kind: contract.ArrayKind, Element: "string"},
+		// Nullable, as a Go slice is on the wire.
+		contract.Type{ID: "client.Tags", Kind: contract.ArrayKind, Element: "string", Nullable: true},
 		contract.Type{ID: "client.Account", Kind: contract.ObjectKind, Properties: []contract.Property{
 			{Name: "username", Type: "string", Required: true, Presentation: label("fields.username")},
 			{Name: "email", Type: "client.NullableText", Required: true, Presentation: label("fields.email")},
@@ -163,6 +165,7 @@ func TestClientFieldLimitsAndBindings(t *testing.T) {
 			{Name: "filter", Type: "client.Filter", Presentation: label("fields.filter")},
 			{Name: "states", Type: "client.States", Required: true, Presentation: label("fields.states")},
 			{Name: "unlabelled", Type: "string", Required: true},
+			{Name: "tags", Type: "client.Tags"},
 			{Name: "consent", Type: "client.Flag", Presentation: label("fields.consent")},
 			{Name: "agreed", Type: "client.Flag", Required: true, Presentation: label("fields.agreed")},
 			{Name: "refused", Type: "client.Flag", Required: true, Presentation: label("fields.refused")},
@@ -211,6 +214,7 @@ func TestClientFieldLimitsAndBindings(t *testing.T) {
 		limitField("price", limitLeaf("anvil.decimal_min", map[string]any{"min": "0.01"}), limitLeaf("anvil.decimal_places", map[string]any{"places": 2})),
 		limitField("names", limitLeaf("anvil.required", map[string]any{"empty_kind": "text", "locales": "default"}), validation.Description{Kind: validation.EachValueKind, ServerOnly: true, Children: []validation.Description{limitLeaf("anvil.max_bytes", map[string]any{"max": 12})}}),
 		limitField("codes", limitLeaf("anvil.max_items", map[string]any{"max": 3}), wrap(validation.EachKind, limitLeaf("anvil.max_length", map[string]any{"max": 4}))),
+		limitField("tags", limitLeaf("anvil.distinct", nil)),
 		limitField("min_text", limitLeaf("anvil.min_length", map[string]any{"min": 2})),
 		limitField("secret", limitLeaf("anvil.password", map[string]any{"min": 1, "max": 64})),
 		limitField("choice", limitLeaf("anvil.one_of", map[string]any{"values": []string{"a", "b"}})),

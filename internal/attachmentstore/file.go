@@ -15,8 +15,6 @@ type Writer struct{}
 
 //anvil:model table=anvil_attachments var=Files key=ID identity=false
 type File struct {
-	// Table provides model queries and writes. Example: orm.First(ctx, tx, Files.Query()).
-	//
 	// ID binds File.ID.
 	// Example: orm.Set(Files.ID, id).
 	ID model.ID[File] `anvil:"member=ID"`

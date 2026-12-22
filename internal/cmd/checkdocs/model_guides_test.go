@@ -104,7 +104,7 @@ func TestRepositoryChecksModelDeclarationTeaching(t *testing.T) {
 
 func TestRetiredGeneratedModelDiagnosticKeepsLine(t *testing.T) {
 	err := checkModelGuide(nil, "guide.md", []byte("# Guide\n\nText.\n\nUse models.UserFields().\n"))
-	if err == nil || !strings.Contains(err.Error(), "guide.md:5: [doc-model-example] guide: teaches a retired generated model/query API; declare models with //anvil:model") {
+	if err == nil || !strings.Contains(err.Error(), "guide.md:5: [doc-model-example] guide: teaches a generated model/query API that does not exist; declare models with //anvil:model") {
 		t.Fatalf("lost located repair: %v", err)
 	}
 }

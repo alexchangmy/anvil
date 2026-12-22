@@ -81,7 +81,7 @@ type ArticleView struct {
 	SEO         value.Optional[SEO]      `json:"seo,omitzero"`
 }
 
-// ArticleList is one page of article views.
+// ArticleList is the response of the article list.
 //
 //anvil:dto role=response http=response
 type ArticleList struct {
@@ -185,8 +185,8 @@ func (s *Service) Create(ctx context.Context, in anvilhttp.Input[anvilhttp.NoPat
 	return s.present(ctx, article)
 }
 
-// Update replaces the article's text: SyncIn removes locales the request no
-// longer sends, so an edit form sending every locale is authoritative.
+// Update replaces the article's text: SyncIn removes locales the request leaves
+// out, so an edit form sending every locale is authoritative.
 func (s *Service) Update(ctx context.Context, in anvilhttp.Input[ArticlePath, anvilhttp.NoQuery, ArticleInput]) (ArticleView, error) {
 	var article Article
 	err := s.store.Write(ctx, func(ctx context.Context, tx *database.Tx) error {
@@ -259,7 +259,7 @@ func (s *Service) Show(ctx context.Context, in anvilhttp.Input[ArticlePath, anvi
 	return s.present(ctx, article)
 }
 
-// List loads the titles, logos and galleries a listing displays.
+// List loads every article by slug, with all of its slots.
 func (s *Service) List(ctx context.Context, _ anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, anvilhttp.NoBody]) (ArticleList, error) {
 	var list []Article
 	if err := s.store.Read(ctx, func(ctx context.Context, tx *database.Tx) error {

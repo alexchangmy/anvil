@@ -5,7 +5,7 @@
     "catalogue_filters_anvil.gen.go": "79d0b8b465a039a3595678ea0d18f42a26e2c3caad9e29cafc0a3a675f4b0344",
     "catalogue_item_anvil.gen.go": "9efe213d1baa341587d42ede5febf1498ea1945fcc8b9593c2c91312905a7cf0",
     "form_input_anvil.gen.go": "4ae0d73388c1d6c595fbc560f7a6ad83a0e1c87bca5529e952924890dde5471a",
-    "models_anvil.gen.go": "ed61a8fc6ecda9a83b0de770a9cd1734d83358cc8b33863998a303b1dc35bbef",
+    "models_anvil.gen.go": "c13aaa3bb7b9d702fcb764d2cf4cee69994e8e70fc459cdb668dd642f2954aeb",
     "multipart_input_anvil.gen.go": "3e6a37dc94e22c71f68795fe5a24029328af88e8747b4c9665e5ee1e90b5a735",
     "patch_anvil.gen.go": "ed4ef731ba76941711187a0e1343b802d41554f1b5d808ee34bfa5eca76ab18f",
     "project_path_anvil.gen.go": "0850d7401a7f2e002ab7e43ea25484ae4f70f26c633b87f8efd719e9d14c1d00",

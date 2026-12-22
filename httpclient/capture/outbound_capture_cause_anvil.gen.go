@@ -43,6 +43,9 @@ var anvilOutboundCaptureCauseJSON = sync.OnceValue(func() anvilcontract.JSON[Out
 // Example: OutboundCaptureCauseValidationFields()
 type OutboundCaptureCauseValidationFieldSet struct {
 	// RequestID validates the declared JSON property "request_id".
+	//
+	// RequestID is the ID of the inbound request in the call's context; null when it carried none.
+	//
 	RequestID anvilvalidation.Field[OutboundCaptureCause, anvilvalue.Nullable[attribution.RequestID]]
 	// Route validates the declared JSON property "route".
 	//

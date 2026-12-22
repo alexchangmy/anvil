@@ -22,7 +22,7 @@ After the next major line opens, land a correction on `main` first, apply the
 same change to `release/v1`, run the gate on that branch and tag the v1 patch
 from it.
 
-After the first release that changes the deploy tools, review `baseline_version` in [run_ci_acceptance.sh](../tools/deploy/tests/run_ci_acceptance.sh) against `minimum_host_generation` in [protocol.json](../tools/deploy/protocol.json).
+When a release raises `minimum_host_generation` in [protocol.json](../tools/deploy/protocol.json), set `baseline_version` in [run_ci_acceptance.sh](../tools/deploy/tests/run_ci_acceptance.sh) to the oldest published release at that generation.
 
 ## Source and compatibility gate
 
@@ -80,8 +80,8 @@ working tree.
 
 ## Declarations without a doc comment
 
-Report the line count of `internal/apicomment/uncommented.txt` (the first line of
-`go run ./internal/cmd/apicomments` output says it) in the release notes. The file only
+Report in the release notes how many declarations `internal/apicomment/uncommented.txt`
+lists (`go run ./internal/cmd/apicomments` prints the number). The file only
 shrinks and the target is an empty file. It may hold only lines of the copy recorded at the
 last release, so the release commit records the new copy: in the same commit that renames
 the `CHANGELOG.md` heading `Unreleased` to `vX.Y.Z`, and before tagging, run:

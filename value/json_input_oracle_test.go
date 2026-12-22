@@ -7,12 +7,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/alexchangmy/anvil/internal/jsonshape"
+	"github.com/alexchangmy/anvil/internal/jsonwire"
 )
 
 // oracleCheck is the input walk before per-type and tag facts were cached. It
-// is kept unchanged so the cached walk can be compared against it.
+// is kept unchanged, except for its step budget, so the cached walk can be
+// compared against it.
 func (b *jsonInputBudget) oracleCheck(input reflect.Value, depth int) error {
-	limits := JSONEncodingLimits{Bytes: JSONMaxBytes, Depth: JSONMaxDepth, Nodes: JSONMaxNodes, Steps: JSONMaxNodes}
+	limits := JSONEncodingLimits{Bytes: JSONMaxBytes, Depth: JSONMaxDepth, Nodes: JSONMaxNodes, Steps: jsonwire.GraphSteps}
 	if b.limits != nil {
 		limits = *b.limits
 	}

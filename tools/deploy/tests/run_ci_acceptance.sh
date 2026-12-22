@@ -27,7 +27,7 @@ build_info=$(mktemp -d)
 trap 'rm -rf "$build_info"' EXIT
 
 if [[ "$mode" == foreign-upgrade ]]; then
-  # Use the oldest release at minimum_host_generation once its tag is published.
+  # The baseline is the oldest published release at minimum_host_generation.
   baseline_version=v0.1.0
   baseline=$(cd "$framework" &&
     GOWORK=off "${GO:-go}" mod download -json "github.com/alexchangmy/anvil@$baseline_version" |

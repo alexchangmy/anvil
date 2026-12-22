@@ -9,6 +9,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
+// CompressionMiddlewareID is the ID under which route metadata lists the Compression middleware.
 const CompressionMiddlewareID MiddlewareID = "anvil.compression"
 
 // Compression negotiates gzip/Brotli and streams through bounded prefix buffers.

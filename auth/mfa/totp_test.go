@@ -139,6 +139,9 @@ func TestTOTPParsingAndProvisioningPreserveExactInputs(t *testing.T) {
 	if parsed.Scheme != "otpauth" || parsed.Host != "totp" || parsed.Path != "/Anvil 世界:a/b+user@example.test" || parsed.Query().Get("issuer") != "Anvil 世界" || parsed.Query().Get("secret") != key.Secret().Reveal() || parsed.Query().Get("digits") != "6" || parsed.Query().Get("period") != "30" || parsed.Query().Get("algorithm") != "SHA1" {
 		t.Fatal("invalid provisioning URI")
 	}
+	if !strings.Contains(parsed.RawQuery, "issuer=Anvil%20") || strings.Contains(parsed.RawQuery, "+") {
+		t.Fatal("issuer space is not percent encoded")
+	}
 	for _, label := range []string{"", "unsafe:label", " leading", "trailing ", "line\nbreak", "\xff", strings.Repeat("x", 257)} {
 		if _, err := ProvisioningURI(key, label, "member"); err == nil {
 			t.Fatal("invalid issuer accepted")

@@ -3,11 +3,16 @@ package capture
 import "github.com/alexchangmy/anvil/database/migrate"
 
 const (
-	MigrationOrigin    migrate.Origin  = "anvil.webhook_capture"
-	CreateTable        migrate.ID      = "000001_create_webhook_captures"
-	AddResponseHeaders migrate.ID      = "000002_add_response_headers"
-	Introduced         migrate.Version = "v0.1.0"
-	ResponseHeadersIn  migrate.Version = "v0.1.0"
+	// MigrationOrigin is the owner of the capture migrations in the migration history.
+	MigrationOrigin migrate.Origin = "anvil.webhook_capture"
+	// CreateTable is the migration that creates anvil_webhook_captures.
+	CreateTable migrate.ID = "000001_create_webhook_captures"
+	// AddResponseHeaders is the migration that adds the response_headers column.
+	AddResponseHeaders migrate.ID = "000002_add_response_headers"
+	// Introduced is the release recorded as the version of CreateTable.
+	Introduced migrate.Version = "v0.1.0"
+	// ResponseHeadersIn is the release recorded as the version of AddResponseHeaders.
+	ResponseHeadersIn migrate.Version = "v0.1.0"
 )
 
 // Migrations returns the framework-owned capture table. Application assembly
