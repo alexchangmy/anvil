@@ -6,14 +6,16 @@ runs:
     - name: Drop Go build cache entries this job did not use
       if: ${{ env.ANVIL_CACHE_SAVE == 'true' }}
       # Go refreshes an entry's mtime on use once the mtime is an hour old, so an
-      # entry older than an hour before this job started went unused.
+      # entry older than an hour before this job started went unused. It never refreshes
+      # an input that fuzzing found, and the fuzz workflow keeps those itself.
       shell: bash
       run: |
         set -euo pipefail
         df -h / | tail -1
         minutes=$(( ($(date +%s) - ANVIL_CACHE_STARTED) / 60 + 61 ))
         du -sh "$ANVIL_BUILD_CACHE"
-        find "$ANVIL_BUILD_CACHE" -mindepth 2 -type f -mmin "+$minutes" -delete
+        find "$ANVIL_BUILD_CACHE" -mindepth 2 -type f -mmin "+$minutes" \
+          -not -path "$ANVIL_BUILD_CACHE/fuzz/*" -delete
         du -sh "$ANVIL_BUILD_CACHE"
     - if: ${{ env.ANVIL_CACHE_SAVE == 'true' }}
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
