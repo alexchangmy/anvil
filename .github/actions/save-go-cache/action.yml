@@ -10,6 +10,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
+        df -h / | tail -1
         minutes=$(( ($(date +%s) - ANVIL_CACHE_STARTED) / 60 + 61 ))
         du -sh "$ANVIL_BUILD_CACHE"
         find "$ANVIL_BUILD_CACHE" -mindepth 2 -type f -mmin "+$minutes" -delete
