@@ -109,7 +109,7 @@ INSTALLED_REQUIRED_FILES = frozenset({
 # A candidate ships all of these. The first missing module or template would otherwise fail after the upgrade.
 REQUIRED_FILES = INSTALLED_REQUIRED_FILES | {
     "lib/boot_admission.py", "lib/disposable.py", "lib/payload_inventory.py", "lib/rehearsal_storage.py",
-    "lib/release_retention.py", "lib/release_review.py", "lib/unix_socket_probe.py",
+    "lib/release_retention.py", "lib/release_review.py", "lib/start_check.py", "lib/unix_socket_probe.py",
     "server/templates/anvil-certbot-renew.service", "server/templates/anvil-certbot-renew.timer",
     "server/templates/anvil-postgresql-apt.conf", "server/templates/anvil-postgresql-dpkg-hook.sh",
     "server/templates/anvil-postgresql.service",

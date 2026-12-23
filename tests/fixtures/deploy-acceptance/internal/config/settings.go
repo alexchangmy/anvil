@@ -57,9 +57,9 @@ func Load(path, envFile string) (Settings, anvilconfig.Report, error) {
 		return Settings{}, anvilconfig.Report{}, err
 	}
 	switch settings.Fixture.Readiness {
-	case "healthy", "fail", "hold":
+	case "healthy", "fail", "hold", "refuse":
 	default:
-		return Settings{}, anvilconfig.Report{}, fmt.Errorf("fixture readiness must be healthy, fail or hold")
+		return Settings{}, anvilconfig.Report{}, fmt.Errorf("fixture readiness must be healthy, fail, hold or refuse")
 	}
 	settings.Developer.Release = BuildRelease
 	return settings, report, nil
