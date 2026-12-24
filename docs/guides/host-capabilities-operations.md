@@ -244,11 +244,35 @@ deploy or rollback starts an enabled role that is failed or restarting. It does
 not start one that an operator stopped (inactive), or the roles that require it. The public port
 must be closed before first activation and after stop. Plain restart re-enables every
 declared role and placed copy, including after stop, and resumes the selected
-instance through admission and readiness in dependency order. Maintenance holds
+instance through admission and readiness in dependency order. It starts the selected
+release with its recorded settings on new private ports, and writes its service files
+again. Maintenance holds
 still prevent held copies from starting; use `up` to lift them. Named restarts
 retain their selected scope and refuse held copies. Report lists the listener under its instance with
 exposure and DNS observations. Read status after a lost SSH connection; a lost
 reply does not establish whether the operation completed.
+
+An operation that starts roles again first checks what their start needs. It is refused
+while everything still runs when one of these does not hold:
+
+- What a starting role uses from the release is unchanged since the deploy: its program and
+  the programs that it binds (`service_executable`), its mounted files (`service_bundle`)
+  and its configuration files (`service_config_source`). `ACTION=config` checks every file
+  of the release (`release_conflict`). Restore the file that the refusal names, or deploy
+  a release that contains another version of it.
+- The program of a role that keeps running is still the one on record (`service_executable`).
+  After an upgrade of the package that contains it, run a plain `ACTION=restart`: it records
+  and starts the installed version. Until then an operation that would keep this role
+  running, such as a restart of another role, is refused, and after a reboot the instance
+  stays closed.
+- No service of the instance has a systemd override, such as one from `systemctl edit`
+  (`provision_conflict`).
+- Each shared directory still has its owner and mode (`shared_directory_owner`). A deploy
+  or rollback to another release discards the directories, so there only the owner counts.
+
+An override, a changed mounted file and such a shared directory refuse every operation that
+writes the service files again, so also `down` and the restart or stop of another role. A
+plain `ACTION=stop` checks none of this.
 
 ## Maintenance holds and shared application state
 
@@ -262,8 +286,11 @@ record or a different HTTP failure does not establish maintenance readiness.
 Use deploy `down` for immediate fencing of supervised service listeners. Direct
 `artisan down` and maintenance changes from another host only update the shared
 application record. The next privileged instance action reconciles that record
-through the owned lifecycle operation. A host report identifies stopped-policy
-services that are still admitting while the shared record is down.
+through the owned lifecycle operation. If that is refused before anything changes, for
+example because a program changed on disk or the last restart of a role failed, the
+requested action still runs and the next one tries again. `ACTION=status` names the cause
+as `maintenance_not_followed`. A host report identifies stopped-policy services that are
+still admitting while the shared record is down.
 
 Restore drills, backups, logs, configuration-key inspection, release planning and
 stop may reconcile toward down or do nothing; they never restore held workloads

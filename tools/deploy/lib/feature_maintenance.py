@@ -1,5 +1,6 @@
 """Persistent per-copy holds; application pause and systemd enablement are distinct."""
 import os
+import uuid
 
 import admission
 import services
@@ -68,21 +69,19 @@ def affected_units(host, entry, inventory):
 
 def candidate(host, entry, state, request):
     import feature_lifecycle as lifecycle
-    import release
     _, _, previous, launch = lifecycle.load(host, entry)
     affected = affected_units(host, entry, previous)
     if not affected:
         return previous, launch, affected
-    declaration = release.runtime_declaration(launch["declaration"])
-    inventory, paths = lifecycle.resolve(host, entry, state["current"], declaration,
-        release.release_path(host, entry, previous.deployment.release), launch["artifact_roots"], request["operation_id"],
-        previous=previous, affected=affected, profile=previous.profile.projection(), preserve_private=True)
-    launch = lifecycle.save_launch(host, entry, inventory, declaration, launch["artifact_roots"], paths)
-    return inventory, launch, affected
+    return *lifecycle.renew(host, entry, state, previous, launch, request["operation_id"], names=affected), affected
 
 
-def selection(host, entry, inventory, enabled, running, action, *, allow_start=True):
-    """Compute intent without changing shared pause, markers, or processes."""
+def selection(host, entry, inventory, enabled, running, action, *, allow_start=True, names=None):
+    """Compute intent without changing shared pause, markers, or processes.
+
+    An operation on some units, unless it is a pause or a resume, leaves the holds of the others as they are.
+    These can still differ from what the application wants, and the next operation has to see that.
+    """
     saved = record(host, entry)
     observed = live(host, entry)
     prior_holds = active_holds(host, entry, inventory)
@@ -91,6 +90,10 @@ def selection(host, entry, inventory, enabled, running, action, *, allow_start=T
     else:
         down = observed["down"] if observed is not None else bool(prior_holds)
     holds = set(inventory.select(roles=tuple(stopped_roles(inventory.topology) & inventory.roles.keys()))) if down else set()
+    if names is not None and action not in ("down", "up"):
+        applied, _ = admission.AdmissionStore(host, inventory.profile.instance_id)._selection()
+        holds = holds & names | set(unit_selection_identities(inventory.profile.instance_id, applied.maintenance_holds)) & (
+            inventory.units.keys() - names)
     if not allow_start or observed is None and action not in ("down", "up"):
         # Preserve even removed copies in the private journal until shared state
         # is observed. The selected graph carries only its declared holds.
@@ -170,35 +173,55 @@ def shared_change(host, entry, request):
     return maintenance.run(host, entry, path, action, maintenance.arguments(action, request.get("maintenance", {})))
 
 
-def reconcile(host, project, profile, *, allow_start=True, outer_operation_id=None):
-    """Observe first; the owned executor rechecks before any marker or stop."""
+def required_action(host, entry, store, *, allow_start):
+    """Return the down or up with which the units follow the application, or None when they do."""
     import feature_lifecycle as lifecycle
+    observed = live(host, entry)
+    if observed is None:
+        return None  # Unavailable shared state never clears a hold.
+    if not allow_start and not observed["down"]:
+        return None  # A drill/inspection/stop cannot restore workloads as a side effect.
+    saved = record(host, entry)
+    _, selected, inventory, _ = lifecycle.load(host, entry)
+    if lifecycle.unstarted_units(host, entry, store, inventory):
+        return None  # Nothing runs that a pause could hold; the next operation on the whole instance follows the application.
+    expected = set(inventory.select(roles=tuple(stopped_roles(inventory.topology) & inventory.roles.keys()))) if observed["down"] else set()
+    recorded, applied = (set(unit_selection_identities(inventory.profile.instance_id, names)) & inventory.units.keys()
+                         for names in (saved["holds"] if saved else (), selected.maintenance_holds))
+    if not allow_start:
+        expected |= recorded
+    # A pause records its holds before it stops anything. Only the selection shows that it went on.
+    return None if recorded == expected == applied else "down" if observed["down"] else "up"
+
+
+def reconcile(host, project, profile, *, allow_start=True, outer_operation_id=None):
+    """Observe first; the owned executor rechecks before any marker or stop.
+
+    Return the refusal when the instance cannot follow its application and nothing has changed.
+    """
+    import feature_lifecycle as lifecycle
+    import operations
     with host.lock("host"), host.lock(profile["instance_id"]):
         _, entry = host.require_identity(project, profile)
         if "deployment_selection" not in entry:
             return
         store = admission.AdmissionStore(host, profile["instance_id"])
-        if (store.durable / "configuration-hold.json").exists() or not store.maintainable():
-            return  # The next operation on the whole instance recomputes the holds.
-        observed = live(host, entry)
-        if observed is None:
-            return  # Unavailable shared state never clears a hold.
-        if not allow_start and not observed["down"]:
-            return  # A drill/inspection/stop cannot restore workloads as a side effect.
-        saved = record(host, entry)
-        _, _, inventory, _ = lifecycle.load(host, entry)
-        if lifecycle.unstarted_units(host, entry, store, inventory):
-            return  # Nothing runs that a pause could hold; the next operation on the whole instance follows the application.
-        expected = set(inventory.select(roles=tuple(stopped_roles(inventory.topology) & inventory.roles.keys()))) if observed["down"] else set()
-        actual = set(unit_selection_identities(inventory.profile.instance_id, saved["holds"])) & inventory.units.keys() if saved else set()
-        if not allow_start:
-            expected |= actual
-        if actual == expected:
+        try:
+            action = required_action(host, entry, store, allow_start=allow_start)
+        except (DeployError, OSError):
+            if (store.durable / "configuration-hold.json").exists() or not store.maintainable():
+                return  # A failed operation can leave nothing to compare. The next one on the whole instance recomputes the holds.
+            raise
+        if action is None:
             return
+    operation = str(uuid.uuid4())
     try:
-        lifecycle.request_operation(host, "down" if observed["down"] else "up", project, profile,
+        lifecycle.request_operation(host, action, project, profile, operation_id=operation,
             outer_operation_id=outer_operation_id, maintenance_reconcile=True, **({"maintenance_no_start": True} if not allow_start else {}))
     except DeployError as error:
         # ACTION=reconcile comes first. A change refuses by itself then, and an observation still has to answer.
-        if error.code != "operation_cleanup_pending":
+        if error.code == "operation_cleanup_pending":
+            return
+        if (operations.directory(host, operation) / "maintenance-intent.json").exists():
             raise
+        return error  # A repair or a deploy comes first, and these have to work.

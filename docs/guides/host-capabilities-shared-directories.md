@@ -206,9 +206,11 @@ paths, or use reboot recovery; no unit hook can repair a missing bind source.
 Ordinary restarts preserve the cache. Reboot clears it. A release change or shared
 directory declaration change discards the previous caches after every old role
 has stopped. Rollback can therefore start with an empty cache. Cleanup uses a
-normal unmount and removes only the empty underlying directory. A busy or foreign
-mount fails cleanup and remains available for inspection. It never uses forced
-or lazy unmounts, and never recursively deletes an occupied directory.
+normal unmount and removes only the empty underlying directory. It accepts a mode that a
+role gave its own directory, which host preparation refuses. A foreign mount or
+another owner is refused before any role stops. A busy mount fails cleanup and
+remains available for inspection. Cleanup never uses forced or lazy unmounts,
+and never recursively deletes an occupied directory.
 
 Reports include `shared_directories` with `state: "disposable"`, `backed_up: false`,
 `restored: false`, the configured limit, used bytes, and the observed mount status.

@@ -144,7 +144,8 @@ def prepare(host, topology, instance, uid, gid):
             # Validate ownership before allowing an explicit declaration resize.
             info = path.lstat()
             require(info.st_uid == uid and info.st_gid == gid and stat.S_IMODE(info.st_mode) == 0o700,
-                    "shared_directory_owner", "Shared directory ownership has drifted.")
+                    "shared_directory_owner", f"{shared_directory_path(instance, name)} no longer belongs to the instance "
+                    "account with mode 0700. Restore its owner and mode.")
             capacity = os.statvfs(path)
             if capacity.f_blocks * capacity.f_frsize != directory.max_bytes or capacity.f_files != _inode_limit(directory):
                 host.run(["mount", "-t", "tmpfs", "-o", "remount," + options, _source(instance, name), str(path)], timeout=10)
@@ -193,6 +194,26 @@ def coverage(topology, instance):
             for name, directory in topology.shared_directories]
 
 
+def _own_mount(host, instance, name, uid, gid):
+    """Return the path of a directory and whether it is mounted. Refuse a mount that is not one of this instance."""
+    path = check_path(host.paths.p(shared_directory_path(instance, name)), "directory")
+    record = _mount(host, path) if path.exists() else None
+    if record is not None:
+        _verify_mount(record, instance, name)
+        info = path.lstat()
+        # A role can change the mode of its own directory. That must not end a deploy after its stop.
+        require(info.st_uid == uid and info.st_gid == gid, "shared_directory_owner",
+                f"{shared_directory_path(instance, name)} no longer belongs to the instance account. Restore its owner.")
+    return path, record is not None
+
+
+def check_discard(host, topology, instance, uid, gid):
+    """Refuse before a stop what discard refuses after it."""
+    _host_parent(host, instance, tighten=True)
+    for name, _ in topology.shared_directories:
+        _own_mount(host, instance, name, uid, gid)
+
+
 def discard(host, topology, instance, uid, gid):
     """Discard only declared caches after the lifecycle owner proves every role stopped.
 
@@ -202,15 +223,10 @@ def discard(host, topology, instance, uid, gid):
     from admission import protected_path
     _host_parent(host, instance, tighten=True)
     for name, _ in topology.shared_directories:
-        path = check_path(host.paths.p(shared_directory_path(instance, name)), "directory")
+        path, mounted = _own_mount(host, instance, name, uid, gid)
         if not path.exists():
             continue
-        record = _mount(host, path)
-        if record is not None:
-            _verify_mount(record, instance, name)
-            info = path.lstat()
-            require(info.st_uid == uid and info.st_gid == gid and stat.S_IMODE(info.st_mode) == 0o700,
-                    "shared_directory_owner", "Refusing to discard a directory with unexpected ownership.")
+        if mounted:
             host.run(["umount", str(path)], timeout=10)
         require(_mount(host, path) is None, "shared_directory_mount", "Shared directory is still mounted.")
         protected_path(host, path, "directory").rmdir()

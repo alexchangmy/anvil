@@ -135,6 +135,33 @@ class ReconcileFixture(FeatureWiringFixture):
         self.assertTrue(report.collect_report(self.host)["projects"][0]["instances"])
         return observed
 
+    def program(self, role):
+        inventory = lifecycle.load(self.host, self.registered())[2]
+        return inventory.specs[inventory.identity(role)].executable
+
+    @contextmanager
+    def changed(self, name):
+        """Somebody changes a file on the server, and puts it back."""
+        path = self.host.paths.p(name)
+        content, mode = path.read_bytes(), path.stat().st_mode
+        def write(value):
+            path.chmod(0o755)
+            path.write_bytes(value)
+            path.chmod(mode)
+        write(content + b"changed")
+        yield
+        write(content)
+
+    @contextmanager
+    def deleted(self, name):
+        path, aside = self.host.paths.p(name), self.host.paths.root / "deleted"
+        mode = path.parent.stat().st_mode
+        path.parent.chmod(0o755)
+        path.rename(aside)
+        yield
+        aside.rename(path)
+        path.parent.chmod(mode)
+
     def reboot(self, refusal="admission_pending", *, nginx=True):
         """A new kernel boot: every process and everything below /run is gone, and boot starts what it may."""
         self.host.running.clear()
@@ -504,6 +531,16 @@ class ConfigurationTests(ReconcileFixture):
         self.assertEqual(refused.exception.code, code)
         return refused.exception.detail
 
+    def test_a_setting_of_an_unfinished_release_is_stored_whatever_a_start_would_refuse(self):
+        self.live()
+        self.migrating(FAILED)
+        self.build(FAILED)
+        self.failed_deploy(self.command("db:seed"))
+        self.reconcile(FAILED, unfinished=True)
+        with self.changed(self.program("relay")):
+            self.unconfigured("release_unfinished", TOKEN, "stored")
+        self.assertEqual((self.setting(TOKEN), self.running()), ("stored", set()))
+
     def test_a_setting_that_the_seeder_needs_is_stored_without_a_start(self):
         self.live()
         self.migrating(FAILED)
@@ -690,10 +727,10 @@ class MaintenanceTests(ReconcileFixture):
 
     def test_an_unproven_closure_is_released_by_reconcile(self):
         self.live(public=True)
-        with patch.object(feature_network, "close", side_effect=c.DeployError("network_old_workers", "Still draining")):
-            self.assertIn("did not prove", self.refused("network_old_workers", "down", confirm=True))
+        with patch.object(feature_network, "close", side_effect=c.DeployError("network_backend_alive", "Still listening")):
+            self.assertIn("did not prove", self.refused("network_backend_alive", "down", confirm=True))
             self.assertEqual(self.owner(), "pending")
-            self.refused("network_old_workers", "reconcile", confirm=True)
+            self.refused("network_backend_alive", "reconcile", confirm=True)
             self.assertEqual(self.owner(), "pending")
             # When the application ends its pause by itself, looking still works and changes nothing.
             self.host.maintenance_down = False
@@ -1085,6 +1122,263 @@ class InterruptedOperationTests(ReconcileFixture):
 
     def test_a_deploy_after_a_reboot_at_the_end_of_a_pause(self):
         self.paused_reboot(False, "deploy")
+
+
+class RefusedInTimeTests(ReconcileFixture):
+    """What an operation would refuse after its stop is refused before it, while the application still runs."""
+
+    def refused_while_running(self, code, text, *commands):
+        running = dict(self.host.running)
+        for command in commands:
+            action, _, role = command.partition(" ")
+            with self.subTest(command):
+                with self.assertRaises(c.DeployError) as refusal:
+                    self.deploy() if action == "deploy" else self.configure(TOKEN, "changed") if action == "config" else self.request(
+                        action, **({"role": role} if role else {}), **({"confirm": True} if action in ("down", "up") else {}))
+                self.assertEqual((refusal.exception.code, self.host.running), (code, running))
+                self.assertIn(text, refusal.exception.detail)
+
+    def test_a_unit_override_that_an_administrator_wrote(self):
+        self.live()
+        self.build(CORRECTED, worker=True, scheduler=False)
+        override = "/etc/systemd/system/anvil-worker@abc-production.service.d"
+        self.host.owned_write(self.host.paths.p(override) / "override.conf", "[Service]\nLimitNOFILE=65536\n")
+        self.refused_while_running("provision_conflict", override, "deploy", "config", "restart", "restart relay", "stop relay", "down")
+        shutil.rmtree(self.host.paths.p(override))
+        self.assertEqual(self.request("restart")["status"], "healthy")
+        self.assertEqual(self.deploy()["status"], "healthy")
+
+    def test_a_program_of_the_release_that_changed_on_disk(self):
+        self.live()
+        application, relay = self.program("http"), self.program("relay")
+        with self.changed(application):
+            self.refused_while_running("service_executable", application, "restart", "restart relay", "restart worker", "down")
+        with self.changed(relay):
+            self.refused_while_running("service_executable", relay, "restart", "restart relay", "restart worker", "config")
+            # A stop starts nothing. The new record still names the reviewed program, not the one on disk.
+            self.assertEqual(self.request("stop", role="relay")["status"], "degraded")
+            self.refused_while_running("service_executable", relay, "restart relay", "restart")
+        self.assertEqual(self.request("restart")["status"], "healthy")
+
+    def test_a_release_with_another_version_of_a_program_that_changed_on_disk(self):
+        self.live()
+        with self.changed(self.program("relay")):
+            self.build(CORRECTED, artifact_version="2", worker=True, scheduler=False)
+            self.assertEqual(self.deploy()["status"], "healthy")
+
+    def test_a_program_that_a_role_only_binds(self):
+        self.live(artifact_kind="bound")
+        inventory = lifecycle.load(self.host, self.registered())[2]
+        bound = next(value.path for value in inventory.specs[inventory.identity("http")].bindings.executables if value.name == "relay-cli")
+        with self.changed(bound):
+            self.refused_while_running("service_executable", bound, "restart", "config")
+            self.assertEqual(self.request("restart", role="relay")["status"], "healthy")  # Nothing that starts uses it.
+        self.assertEqual(self.request("restart")["status"], "healthy")
+
+    def test_a_configuration_file_of_the_release_that_changed_on_disk(self):
+        self.live(templates=True, secrets=True, configuration={SECRET: "x" * 20})
+        source = "deploy/files/private.yaml"
+        with self.changed(lifecycle.absolute(self.host, release.release_path(self.host, self.registered(), LIVE) / source)):
+            self.refused_while_running("service_config_source", source, "restart", "restart relay")
+            self.refused_while_running("release_conflict", source, "config")
+            self.assertEqual(self.request("restart", role="worker")["status"], "healthy")
+            self.request("down", confirm=True)
+            self.refused_while_running("service_config_source", source, "up")
+        self.assertEqual(self.request("up", confirm=True)["status"], "healthy")
+
+    def test_a_package_upgrade_under_a_role_that_keeps_running(self):
+        self.live(artifact_kind="none", maintenance="continue")
+        program, matches = self.host.paths.p("/usr/bin/jq"), release._matches_executable
+        self.host.owned_write(program, program.read_bytes() + b"upgraded", 0o755)
+        self.refused_while_running("service_executable", "run a plain ACTION=restart", "restart worker", "down")
+        self.assertEqual(self.request("restart")["status"], "healthy")
+        self.assertEqual(self.request("restart", role="worker")["status"], "healthy")
+        # A package can bring the same program in a new file, and the role still runs the old one.
+        with patch.object(release, "_matches_executable", side_effect=lambda observed, path: path != program and matches(observed, path)):
+            self.refused_while_running("service_executable", "Run a plain ACTION=restart first", "restart worker", "down")
+
+    def test_a_package_upgrade_before_a_server_restart(self):
+        self.live(artifact_kind="none")
+        program = self.host.paths.p("/usr/bin/jq")
+        self.host.owned_write(program, program.read_bytes() + b"upgraded", 0o755)
+        self.reboot("service_executable")  # The site stays closed.
+        self.assertEqual(self.request("restart")["status"], "healthy")
+
+    def mounted_file(self):
+        root = self.host.paths.opt(self.registered()["name"]) / "artifacts"
+        return "/" + next(path for path in sorted(root.rglob("*")) if path.is_file()).relative_to(self.host.paths.root).as_posix()
+
+    def test_a_deleted_file_of_the_release_is_named(self):
+        self.live(artifact_kind="bundle")
+        application, member = self.program("http"), self.mounted_file()
+        with self.deleted(member):
+            self.refused_while_running("service_bundle", member, "restart", "restart worker", "config", "down")
+        with self.deleted(application):
+            self.refused_while_running("service_executable", application, "restart", "down")
+            self.refused_while_running("release_conflict", "artisan", "config")
+        with self.deleted(application.removesuffix("artisan") + "manifest.json"):
+            self.refused_while_running("release_conflict", "manifest.json", "config")
+        self.assertEqual(self.request("restart")["status"], "healthy")
+
+    def test_a_mounted_file_of_an_artifact_that_changed_on_disk(self):
+        self.live(artifact_kind="bundle")
+        member = self.mounted_file()
+        with self.changed(member):
+            self.refused_while_running("service_bundle", member, "restart", "restart relay", "restart worker", "stop relay", "config", "down")
+        self.assertEqual(self.request("restart")["status"], "healthy")
+
+    def test_paths_that_the_installation_refuses(self):
+        self.live()
+        with patch.object(shared_directories, "prepare", side_effect=c.DeployError("shared_directory_owner", "Drifted.")):
+            self.refused_while_running("shared_directory_owner", "Drifted.", "restart", "restart relay", "stop relay", "config", "down")
+        self.build(CORRECTED, worker=True, scheduler=False)
+        with patch.object(shared_directories, "check_discard", side_effect=c.DeployError("shared_directory_owner", "Drifted.")):
+            self.refused_while_running("shared_directory_owner", "Drifted.", "deploy")
+        for unit in services.admission_units(self.profile["instance_id"]):
+            path = self.host.paths.p("/etc/systemd/system/" + unit)
+            content = path.read_text()
+            path.unlink()
+            path.symlink_to("/dev/null")
+            with redirect_stderr(io.StringIO()):  # The cleanup of old records skips what it cannot read.
+                self.refused_while_running("unsafe_path", "symlink", "restart", "restart relay", "stop relay", "config", "down")
+            path.unlink()
+            path.write_text(content)
+        self.assertEqual(self.request("restart")["status"], "healthy")
+
+    def unfollowed(self):
+        """Why the services do not follow an application that paused or resumed itself, as status tells it."""
+        return "".join(item["detail"] for item in self.request("status").get("problems", ()) if item["code"] == "maintenance_not_followed")
+
+    def test_a_pause_that_failed_between_two_stops_is_reported_and_its_cleanup_stops_the_rest(self):
+        self.live()
+        self.host.maintenance_down = True
+        between = lambda args, **options: args[:2] == ["systemctl", "stop"] and len(self.host.running) == 2
+        with failing(self.host, "run", between), redirect_stderr(io.StringIO()):
+            self.refused("injected_failure", "status")
+        self.assertEqual(self.running(), {"http"})
+        self.assertEqual((self.unfollowed(), self.running()), ("", {"http"}))
+
+    def test_a_pause_that_was_recorded_but_not_carried_out_is_reported_and_repeated(self):
+        self.live()
+        self.host.maintenance_down = True
+        with failing(admission.AdmissionStore, "begin"):
+            self.refused("injected_failure", "status")
+        self.assertEqual(self.running(), {"http", "relay", "worker"})
+        with failing(admission.AdmissionStore, "begin", error=PowerLoss()), self.assertRaises(PowerLoss):
+            self.request("status")
+        self.request("reconcile", confirm=True)
+        self.assertEqual(self.running(), {"http", "relay", "worker"})
+        self.assertEqual(self.unfollowed(), "")
+        self.assertEqual(self.running(), {"http"})
+
+    def test_a_stop_of_one_role_does_not_hide_a_pause_that_was_not_followed(self):
+        self.live(scheduler=True)
+        application = self.program("http")
+        with self.changed(application):
+            self.host.maintenance_down = True
+            self.assertIn(application, self.unfollowed())
+            self.request("stop", role="worker")
+            self.assertEqual(self.running(), {"http", "relay", "scheduler"})
+            self.assertIn(application, self.unfollowed())
+        self.assertEqual(self.unfollowed(), "")
+        self.assertEqual(self.running(), {"http"})
+        self.request("up", confirm=True)
+        self.assertEqual(self.running(), {"http", "relay", "scheduler"})
+
+    def test_a_stop_of_one_role_does_not_count_a_pause_that_was_only_recorded(self):
+        self.live()
+        self.host.maintenance_down = True
+        with failing(admission.AdmissionStore, "begin"):
+            self.refused("injected_failure", "status")
+        with self.changed(self.program("http")):
+            self.request("stop", role="worker")
+            self.assertEqual(self.running(), {"http", "relay"})
+            self.assertNotEqual(self.unfollowed(), "")
+        self.assertEqual(self.unfollowed(), "")
+        self.assertEqual(self.running(), {"http"})
+
+    def test_a_stop_of_one_role_does_not_hide_a_resume_that_was_not_followed(self):
+        self.live()
+        self.request("down", confirm=True)
+        relay = self.program("relay")
+        with self.changed(relay):
+            self.host.maintenance_down = False
+            self.assertIn(relay, self.unfollowed())
+            self.request("stop", role="relay")
+            self.assertEqual(self.running(), {"http"})
+            self.assertEqual(self.unfollowed(), "")  # Nothing that has to start needs this program now.
+        self.assertEqual(self.running(), {"http", "worker"})
+        # A stop never starts another role, so it leaves the resume to the next command also when nothing is refused.
+        self.request("restart")
+        self.request("down", confirm=True)
+        self.host.maintenance_down = False
+        self.request("stop", role="relay")
+        self.assertEqual(self.running(), {"http"})
+        self.request("up", confirm=True)
+        self.assertEqual(self.running(), {"http", "worker"})
+
+    def failed_restart(self, role):
+        with failing(self.host, "start"), redirect_stderr(io.StringIO()):
+            self.refused("injected_failure", "restart", role=role)
+        self.request("reconcile", confirm=True)
+        self.assertEqual(self.unfollowed(), "")
+
+    def test_a_pause_after_a_failed_restart_of_one_role_is_reported(self):
+        self.live()
+        self.failed_restart("relay")
+        self.host.maintenance_down = True
+        self.assertIn("Run a plain ACTION=restart", self.unfollowed())
+        self.assertEqual(self.running(), {"http", "worker"})
+        self.assertEqual(self.request("restart")["status"], "healthy")
+        self.assertEqual((self.unfollowed(), self.running()), ("", {"http"}))
+
+    def test_a_resume_after_a_failed_restart_of_one_role_is_reported(self):
+        self.live(maintenance="continue")
+        self.request("down", confirm=True)
+        self.failed_restart("relay")
+        self.host.maintenance_down = False
+        self.assertIn("Run a plain ACTION=restart", self.unfollowed())
+        self.assertEqual(self.running(), {"http"})
+        self.assertEqual(self.request("restart")["status"], "healthy")
+        self.assertEqual((self.unfollowed(), self.running()), ("", {"http", "relay", "worker"}))
+
+    def test_a_pause_while_the_configuration_is_held_is_reported(self):
+        self.live()
+        with failing(self.host, "start"), redirect_stderr(io.StringIO()), self.assertRaises(c.DeployError):
+            self.configure(TOKEN, "changed")
+        self.assertEqual(self.unfollowed(), "")
+        self.host.maintenance_down = True
+        self.assertIn("submit corrective config", self.unfollowed())
+        self.assertEqual(self.configure(TOKEN, "corrected")["status"], "healthy")
+        self.assertEqual((self.unfollowed(), self.running()), ("", {"http"}))
+
+    def test_a_deploy_after_a_resume_starts_a_held_role_that_it_does_not_change(self):
+        self.live(artifact_kind="none")
+        self.request("down", confirm=True)
+        self.host.maintenance_down = False
+        self.build(CORRECTED, artifact_kind="none", worker=True, scheduler=False, copies=2)
+        self.assertEqual(self.deploy()["status"], "healthy")
+        self.assertEqual(len(self.host.running), 4)
+
+    def test_a_pause_that_cannot_be_followed_does_not_block_the_other_commands(self):
+        self.live()
+        application, running = self.program("http"), dict(self.host.running)
+        with self.changed(application):
+            self.host.maintenance_down = True  # The application has paused itself.
+            self.assertTrue(self.request("status")["maintenance"]["down"])
+            self.assertEqual(self.host.running, running)
+            self.refused_while_running("service_executable", application, "down", "restart")
+            self.build(CORRECTED, worker=True, scheduler=False)
+            self.assertEqual(self.deploy()["status"], "healthy")
+            self.assertEqual(self.running(), {"http"})
+
+    def test_only_a_deploy_follows_a_first_deploy_that_failed_before_its_release_was_registered(self):
+        self.build(LIVE)
+        self.bootstrap()
+        self.failed_deploy(failing(feature_network, "withdraw"))
+        self.assertNotIn("deployment_selection", self.registered())
+        self.refused_while_running("no_release", "no active release", "restart", "stop", "down", "up", "config")
+        self.assertEqual(self.deploy()["status"], "healthy")
 
 
 class SurroundingsTests(ReconcileFixture):

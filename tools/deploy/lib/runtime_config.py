@@ -912,14 +912,14 @@ def _service_source(host, root, member):
     from admission import protected_path
     path = protected_path(host, root / member.path, "file")
     require(member.size <= MAX_VALUE_BYTES and path.exists(),
-            "service_config_size", "Service configuration source is missing or exceeds its bound.")
+            "service_config_size", f"The configuration source {member.path} is missing or exceeds its bound.")
     with path.open("rb") as stream:
         info = os.fstat(stream.fileno())
         require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size == member.size,
-                "service_config_source", "Configuration source differs from its regular-file inventory.")
+                "service_config_source", f"The configuration source {member.path} is not the file of its release.")
         data = stream.read(MAX_VALUE_BYTES + 1)
     require(len(data) == member.size and hashlib.sha256(data).hexdigest() == member.sha256,
-            "service_config_source", "Configuration source fingerprint differs from its inventory.")
+            "service_config_source", f"The configuration source {member.path} is not the file of its release.")
     return data
 
 
@@ -959,35 +959,40 @@ def render_service_config(data, config, resolve, template_value):
     return data
 
 
-def prepare_bundle_views(host, views):
-    """Before loading units, create only protected mountpoint skeletons.
-
-    The release verifier retains the complete immutable artifact inventory. This step
-    verifies the exported members again at the mount seam.
-    No mount command or global plugin installation is performed here.
-    """
+def verify_bundle(host, view):
+    """The release verifier retains the complete immutable artifact inventory. This verifies the exported members again."""
     from admission import protected_path
     from contracts import PayloadMember, digest
     from dataclasses import asdict
+    source = protected_path(host, host.paths.p(view.source), "directory")
+    require(source.exists(), "service_bundle", "Immutable bundle source is unavailable.")
+    expected = {m.path: PayloadMember.parse(asdict(m)) for m in view.members}
+    require(expected and len(expected) == len(view.members) and len(expected) <= 10000,
+            "service_bundle", "Invalid bundle member inventory.")
+    files = set()
+    for count, path in enumerate(source.rglob("*"), 1):
+        require(count <= 20000, "service_bundle", "Bundle view exceeds its member bound.")
+        protected_path(host, path, "directory" if path.is_dir() else "file")
+        if path.is_dir():
+            continue
+        name = path.relative_to(source).as_posix()
+        member = expected.get(name)
+        require(member is not None and path.stat().st_nlink == 1 and path.stat().st_size == member.size
+                and digest(path) == member.sha256, "service_bundle",
+                f"{view.source}/{name} is not the file of its artifact. Restore it, or deploy a release with another version of the artifact.")
+        files.add(name)
+    missing = min(expected.keys() - files, default=None)
+    require(missing is None, "service_bundle",
+            f"{view.source}/{missing} is missing. Restore it, or deploy a release with another version of the artifact.")
+
+
+def prepare_bundle_views(host, views):
+    """Before loading units, create only protected mountpoint skeletons.
+
+    No mount command or global plugin installation is performed here.
+    """
     for view in views:
-        source = protected_path(host, host.paths.p(view.source), "directory")
-        require(source.exists(), "service_bundle", "Immutable bundle source is unavailable.")
-        expected = {m.path: PayloadMember.parse(asdict(m)) for m in view.members}
-        require(expected and len(expected) == len(view.members) and len(expected) <= 10000,
-                "service_bundle", "Invalid bundle member inventory.")
-        files = set()
-        for count, path in enumerate(source.rglob("*"), 1):
-            require(count <= 20000, "service_bundle", "Bundle view exceeds its member bound.")
-            protected_path(host, path, "directory" if path.is_dir() else "file")
-            if path.is_dir():
-                continue
-            name = path.relative_to(source).as_posix()
-            member = expected.get(name)
-            require(member is not None and path.stat().st_nlink == 1 and path.stat().st_size == member.size
-                    and digest(path) == member.sha256,
-                    "service_bundle", "Bundle member differs from its immutable inventory.")
-            files.add(name)
-        require(files == set(expected), "service_bundle", "Bundle export has missing members.")
+        verify_bundle(host, view)
         _service_directory(host, host.paths.p(view.destination))
 
 
