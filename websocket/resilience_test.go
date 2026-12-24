@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/alexchangmy/anvil/ratelimit"
 	ws "github.com/alexchangmy/anvil/websocket"
+	transport "github.com/coder/websocket"
 )
 
 func TestRelayToOthersSkipsTheSender(t *testing.T) {
@@ -87,4 +89,46 @@ func TestProbeReportsLocalServingState(t *testing.T) {
 	if err := f.hub.Probe(t.Context()); !errors.Is(err, ws.Stopping) {
 		t.Fatal("stopped hub probed healthy", err)
 	}
+}
+
+// The connection reuses one timer, which must bound every frame by itself.
+func TestWriteTimeoutBoundsEachFrame(t *testing.T) {
+	channel := publicChannel()
+	event := ws.DefineOutgoing(channel, "sent", echoContract())
+	config := ws.DefaultConfig()
+	config.WriteTimeout, config.HeartbeatInterval = 400*time.Millisecond, time.Minute
+	config.OutboundQueue, config.MaxQueuedBytes = 1024, 32<<20
+	f := serve(t, registry(t, ws.Register(channel, event.Registration())), nil, config)
+	var sockets []*transport.Conn
+	receive := func(socket *transport.Conn) {
+		t.Helper()
+		if _, _, err := socket.Read(t.Context()); err != nil {
+			t.Fatal("a connection that keeps up was closed", err)
+		}
+	}
+	broadcast := func(text string) {
+		t.Helper()
+		if _, err := ws.Broadcast(t.Context(), f.hub, channel, event, Echo{Text: text}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Every connection has received another number of frames when its write waits.
+	for range 6 {
+		socket := directDial(t, f)
+		if err := socket.Write(t.Context(), transport.MessageText, []byte(`{"v":2,"action":"subscribe","id":"a","channel":"chat"}`)); err != nil {
+			t.Fatal(err)
+		}
+		receive(socket)
+		sockets = append(sockets, socket)
+		broadcast("x")
+		for _, socket := range sockets {
+			receive(socket)
+		}
+		time.Sleep(config.WriteTimeout / 4) // All of these frames take longer than one timeout.
+	}
+	// Nobody reads these, so that a write fills the buffers of the socket and waits.
+	for range 1000 {
+		broadcast(strings.Repeat("x", 12_000))
+	}
+	waitFor(t, func() bool { return f.hub.Snapshot().Connections == 0 })
 }

@@ -1,4 +1,4 @@
-# Recorded at release v0.6.2.
+# Recorded at release v0.7.0.
 # Exported API of the framework's importable packages: every non-internal,
 # non-main package of the root module, type-checked for linux/amd64,
 # darwin/arm64 and windows/amd64 with cgo off (the union of the three).
@@ -2718,6 +2718,7 @@ auth/password	func	DefaultConfig	() github.com/alexchangmy/anvil/auth/password.C
 auth/password	func	New	(github.com/alexchangmy/anvil/auth/password.Config) (*github.com/alexchangmy/anvil/auth/password.Hasher, error)
 auth/password	func	NewPlaintext	(github.com/alexchangmy/anvil/secret.String) (github.com/alexchangmy/anvil/auth/password.Plaintext, error)
 auth/password	func	ParseHash	(github.com/alexchangmy/anvil/secret.String) (github.com/alexchangmy/anvil/auth/password.Hash, error)
+auth/password	func	TestParameters	() github.com/alexchangmy/anvil/auth/password.Parameters
 auth/password	method	Config.Validate	() error
 auth/password	method	Hash.Encoded	() github.com/alexchangmy/anvil/secret.String
 auth/password	method	Hash.Format	(fmt.State, int32)
@@ -4577,6 +4578,7 @@ database/codec	const	TypeUUID	github.com/alexchangmy/anvil/database/codec.Parame
 database/codec	func	Adapt	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/database/codec.Codec[$1], func($0) $1, func($1) $0) github.com/alexchangmy/anvil/database/codec.Codec[$0]
 database/codec	func	AnvilID	[$0 interface{}, $1 comparable](github.com/alexchangmy/anvil/internal/sqlowner.MetadataSeal) github.com/alexchangmy/anvil/database/codec.Codec[$1]
 database/codec	func	AnvilPrimitive	[$0 interface{}](github.com/alexchangmy/anvil/internal/sqlowner.MetadataSeal) github.com/alexchangmy/anvil/database/codec.Codec[$0]
+database/codec	func	AnvilValidated	[$0 interface{}](github.com/alexchangmy/anvil/internal/sqlowner.MetadataSeal, github.com/alexchangmy/anvil/database/codec.Codec[$0], func($0) error) github.com/alexchangmy/anvil/database/codec.Codec[$0]
 database/codec	func	Bool	[$0 ~bool]() github.com/alexchangmy/anvil/database/codec.Codec[$0]
 database/codec	func	Bytes	[$0 ~[]uint8]() github.com/alexchangmy/anvil/database/codec.Codec[$0]
 database/codec	func	CloneOptional	[$0 interface{}](github.com/alexchangmy/anvil/database/codec.Codec[$0], github.com/alexchangmy/anvil/value.Optional[$0]) github.com/alexchangmy/anvil/value.Optional[$0]

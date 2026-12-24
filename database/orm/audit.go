@@ -12,6 +12,7 @@ import (
 	"github.com/alexchangmy/anvil/database/lifecycle"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
+	"github.com/alexchangmy/anvil/internal/sqlcallback"
 	"github.com/alexchangmy/anvil/internal/sqlowner"
 	"github.com/alexchangmy/anvil/model"
 )
@@ -220,3 +221,7 @@ func (c auditKeyCodec[K]) Bind(v K) (driver.Value, error) { return c.bind(v) }
 
 // Decode delegates key decoding to the retained declaration decoder.
 func (c auditKeyCodec[K]) Decode(v any) (K, error) { return c.decode(v) }
+
+// ContainsCallbacks reports that both functions are those of a database codec,
+// which contains the code of an application itself.
+func (auditKeyCodec[K]) ContainsCallbacks(sqlcallback.Contained) {}

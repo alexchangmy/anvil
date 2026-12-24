@@ -16,10 +16,7 @@ permissions:
 env:
   GOWORK: 'off'
   GOFLAGS: '-trimpath -gcflags=all=-dwarf=false'
-  ANVIL_TEST_POSTGRES_REQUIRED: '1'
-  ANVIL_TEST_REDIS_REQUIRED: '1'
   ANVIL_TEST_TYPESCRIPT_REQUIRED: '1'
-  ANVIL_TEST_REDIS_ADDR: '127.0.0.1:6379'
 
 jobs:
   fuzz:

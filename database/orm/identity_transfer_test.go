@@ -2,16 +2,19 @@ package orm
 
 import (
 	"context"
+	"database/sql/driver"
 	"errors"
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/database/codec"
 	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/goroutinetest"
 	"github.com/alexchangmy/anvil/internal/querycore"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/temporal"
 	pgtest "github.com/alexchangmy/anvil/testkit/postgres"
 	"github.com/alexchangmy/anvil/value"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -92,6 +95,39 @@ func TestIdentityDescriptorRejectsNonPrimaryAndScopedQueries(t *testing.T) {
 	}
 	// IdentityOf accepts a Table, not a Query: scoped/limited inputs cannot enter
 	// this API. Its runtime validation still rejects forged non-primary metadata.
+}
+func TestIdentityIsolatesOnlyTheKeyCodecOfAnApplication(t *testing.T) {
+	d := identityTransferFields()
+	identity := IdentityOf(d.Table, d.Key())
+	var stored model.Identity
+	var failed error
+	started := goroutinetest.Started(func() {
+		for range 100 {
+			var e error
+			if stored, e = identity.Reference(9).Identity(); e == nil {
+				_, e = identity.Parse(stored)
+			}
+			failed = errors.Join(failed, e)
+		}
+	})
+	if failed != nil || started > 20 {
+		t.Fatal("a built-in key codec started goroutines", started, failed)
+	}
+	for _, fail := range []func(){runtime.Goexit, func() { panic("private key") }} {
+		custom := Define("identity_records", func(b Builder[identityTransferRecord], m *identityTransferRecord) identityTransferTable {
+			return identityTransferTable{TableOf(b, &m.ID, Codec(codec.New(
+				func(int64) (driver.Value, error) { fail(); return nil, nil },
+				func(any) (int64, error) { fail(); return 0, nil },
+			))), TextOf(b, &m.Name), SoftDeleteOf(b, &m.DeletedAt)}
+		})
+		identity := IdentityOf(custom.Table, custom.Key())
+		if _, e := identity.Reference(9).Identity(); !errors.Is(e, fault.Panicked) || strings.Contains(e.Error(), "private") {
+			t.Fatal("the encoder of an application was not contained", e)
+		}
+		if _, e := identity.Parse(stored); !errors.Is(e, fault.Panicked) || strings.Contains(e.Error(), "private") {
+			t.Fatal("the decoder of an application was not contained", e)
+		}
+	}
 }
 func TestPostgresIdentityBatchVisibilityAndPrimaryOnlyLock(t *testing.T) {
 	db := pgtest.Isolate(t).Open(t)

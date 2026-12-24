@@ -6,6 +6,7 @@ import (
 
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/database/orm/expr"
+	"github.com/alexchangmy/anvil/internal/callback"
 	"github.com/alexchangmy/anvil/internal/ormcore"
 	"github.com/alexchangmy/anvil/internal/querycore"
 )
@@ -19,12 +20,14 @@ func streamRows[R any](ctx context.Context, ex database.Executor, source ormcore
 	if decode == nil {
 		err = safeerror.Join("operation failed", err, ormcore.Invalid("query requires a complete result decoder"))
 	}
+	var deliveries callback.Lane
+	defer deliveries.Close()
 	return ormcore.Read(ctx, ex, source.Node, err, source.Checks, func(row database.Row) error {
 		item, err := decode(row)
 		if err != nil {
 			return err
 		}
-		return ormcore.Iteration(ctx, func() error { return yield(item) })
+		return ormcore.Iteration(ctx, deliveries.Isolated, func() error { return yield(item) })
 	})
 }
 
