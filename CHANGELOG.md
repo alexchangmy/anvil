@@ -34,6 +34,8 @@ Corrections:
 - `anvil routes check` did not report a stage of a route builder that is nested in another call when the package knows `http` only through a helper package. It reports it, whichever packages it is asked to check.
 - CI: the container and VM acceptance jobs take Ubuntu packages from the mirror inside GitHub's data centre and fall back to Ubuntu's own servers. A slow server made single jobs up to 15 minutes longer.
 - CI: the `verify` job also runs `make verify-fixtures`, so a run with every gate has twenty jobs after `changes`, as many as GitHub runs at once. While no other run is active, its longest job does not wait for another one.
+- CI: each job measures the package mirrors inside GitHub's data centres and takes the fastest. One job got 0.09 MB/s from the mirror that was named for its machine, and the server set-up under test ran into its time limit.
+- CI: the test servers of the deploy acceptance share the terminal of their Docker engine. A login prompt that started on one server ended those of the others, and a package installation that ran there in that moment failed with `package_service_changed`. These servers run no login prompt any more.
 
 ## v0.6.2 — 2026-12-24
 
