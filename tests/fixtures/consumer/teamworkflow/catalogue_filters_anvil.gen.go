@@ -5,6 +5,7 @@ package teamworkflow
 
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -22,4 +23,26 @@ var anvilCatalogueFiltersDescriptor = sync.OnceValue(func() anvilhttp.Query[Cata
 	return anvilhttp.DefineQuery[CatalogueFilters](
 		anvilhttp.OptionalQueryParam[CatalogueFilters, int64]("team", anvilhttp.URLType("int64", anvilhttp.IntegerQuery[int64]()), func(query *CatalogueFilters) *anvilvalue.Optional[int64] { return &query.Team }),
 	)
+})
+
+// CatalogueFiltersValidationFieldSet retains concrete DTO and value types for validation.
+// Example: CatalogueFiltersValidationFields()
+type CatalogueFiltersValidationFieldSet struct {
+	// Team validates the declared query parameter "team".
+	Team anvilvalidation.Field[CatalogueFilters, anvilvalue.Optional[int64]]
+}
+
+// CatalogueFiltersValidationFields returns typed field descriptors.
+// Example: CatalogueFiltersValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func CatalogueFiltersValidationFields() CatalogueFiltersValidationFieldSet {
+	return *anvilCatalogueFiltersValidationFields()
+}
+
+var anvilCatalogueFiltersValidationFields = sync.OnceValue(func() *CatalogueFiltersValidationFieldSet {
+	return &CatalogueFiltersValidationFieldSet{
+		Team: anvilvalidation.DefineField("team", func(input CatalogueFilters) anvilvalue.Optional[int64] {
+			return input.Team
+		}),
+	}
 })

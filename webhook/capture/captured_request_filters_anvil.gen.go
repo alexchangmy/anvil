@@ -6,6 +6,7 @@ package capture
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	temporal "github.com/alexchangmy/anvil/temporal"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -28,4 +29,57 @@ var anvilCapturedRequestFiltersDescriptor = sync.OnceValue(func() anvilhttp.Quer
 		anvilhttp.OptionalQueryParam[CapturedRequestFilters, int32]("status", anvilhttp.URLType("int32", anvilhttp.IntegerQuery[int32]()), func(query *CapturedRequestFilters) *anvilvalue.Optional[int32] { return &query.Status }),
 		anvilhttp.OptionalQueryParam[CapturedRequestFilters, temporal.DateTime]("until", anvilhttp.TextQuery[temporal.DateTime, *temporal.DateTime](), func(query *CapturedRequestFilters) *anvilvalue.Optional[temporal.DateTime] { return &query.Until }),
 	)
+})
+
+// CapturedRequestFiltersValidationFieldSet retains concrete DTO and value types for validation.
+// Example: CapturedRequestFiltersValidationFields()
+type CapturedRequestFiltersValidationFieldSet struct {
+	// From validates the declared query parameter "from".
+	From anvilvalidation.Field[CapturedRequestFilters, temporal.DateTime]
+	// Method validates the declared query parameter "method".
+	//
+	// Method matches the request method exactly.
+	//
+	Method anvilvalidation.Field[CapturedRequestFilters, anvilvalue.Optional[string]]
+	// Mode validates the declared query parameter "mode".
+	Mode anvilvalidation.Field[CapturedRequestFilters, anvilvalue.Optional[CaptureMode]]
+	// PathPrefix validates the declared query parameter "path_prefix".
+	//
+	// PathPrefix matches captures whose escaped path starts with this text.
+	//
+	PathPrefix anvilvalidation.Field[CapturedRequestFilters, anvilvalue.Optional[string]]
+	// Status validates the declared query parameter "status".
+	Status anvilvalidation.Field[CapturedRequestFilters, anvilvalue.Optional[int32]]
+	// Until validates the declared query parameter "until".
+	Until anvilvalidation.Field[CapturedRequestFilters, anvilvalue.Optional[temporal.DateTime]]
+}
+
+// CapturedRequestFiltersValidationFields returns typed field descriptors.
+// Example: CapturedRequestFiltersValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func CapturedRequestFiltersValidationFields() CapturedRequestFiltersValidationFieldSet {
+	return *anvilCapturedRequestFiltersValidationFields()
+}
+
+var anvilCapturedRequestFiltersValidationFields = sync.OnceValue(func() *CapturedRequestFiltersValidationFieldSet {
+	return &CapturedRequestFiltersValidationFieldSet{
+		From: anvilvalidation.DefineField("from", func(input CapturedRequestFilters) temporal.DateTime {
+			return input.From
+		}),
+		Method: anvilvalidation.DefineField("method", func(input CapturedRequestFilters) anvilvalue.Optional[string] {
+			return input.Method
+		}),
+		Mode: anvilvalidation.DefineField("mode", func(input CapturedRequestFilters) anvilvalue.Optional[CaptureMode] {
+			return input.Mode
+		}),
+		PathPrefix: anvilvalidation.DefineField("path_prefix", func(input CapturedRequestFilters) anvilvalue.Optional[string] {
+			return input.PathPrefix
+		}),
+		Status: anvilvalidation.DefineField("status", func(input CapturedRequestFilters) anvilvalue.Optional[int32] {
+			return input.Status
+		}),
+		Until: anvilvalidation.DefineField("until", func(input CapturedRequestFilters) anvilvalue.Optional[temporal.DateTime] {
+			return input.Until
+		}),
+	}
 })

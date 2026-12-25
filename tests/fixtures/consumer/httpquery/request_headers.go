@@ -2,6 +2,7 @@ package httpquery
 
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	"github.com/alexchangmy/anvil/validation"
 	"github.com/alexchangmy/anvil/value"
 )
 
@@ -31,3 +32,15 @@ func RequestHeadersEndpoint() anvilhttp.Endpoint[anvilhttp.NoPath, RequestParame
 	}, anvilhttp.StaticPath("/headers"))
 	return anvilhttp.DefineEndpoint(route, RequestParametersDescriptor(), anvilhttp.EmptyBody(), RequestHeadersResponseResponse(200))
 }
+
+// doc-example:begin request-parameter-rules
+
+// ValidatedRequestHeadersEndpoint adds rules to one query parameter and one header.
+func ValidatedRequestHeadersEndpoint() anvilhttp.Endpoint[anvilhttp.NoPath, RequestParameters, anvilhttp.NoBody, RequestHeadersResponse] {
+	fields := RequestParametersValidationFields()
+	endpoint := RequestHeadersEndpoint()
+	endpoint = anvilhttp.ValidateQuery(endpoint, validation.Rules(fields.Search, validation.Optional(validation.MaxLength[string](80))))
+	return anvilhttp.ValidateHeaders(endpoint, validation.Rules(fields.AppVersion, validation.NonBlank[string]()))
+}
+
+// doc-example:end request-parameter-rules

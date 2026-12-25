@@ -7,6 +7,7 @@ import (
 	"github.com/alexchangmy/anvil/contract"
 	"github.com/alexchangmy/anvil/database/orm"
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	"github.com/alexchangmy/anvil/internal/contractmeta"
 	"github.com/alexchangmy/anvil/validation"
 	"github.com/alexchangmy/anvil/value"
 )
@@ -32,8 +33,7 @@ func (cursorCodec[M]) Format(cursor orm.Cursor[M]) (string, error) {
 // declarations. Its scalar metadata preserves the original model/result owner.
 // Successful parsing validates structure; query execution verifies scope.
 func CursorQuery[M any]() anvilhttp.QueryCodec[orm.Cursor[M]] {
-	// This published wire identity is independent of the shared Go implementation owner.
-	id := contract.TypeID("github.com/alexchangmy/anvil/database/orm." + reflect.TypeFor[orm.Cursor[M]]().Name())
+	id := contract.TypeID(contractmeta.CursorPackage + "." + reflect.TypeFor[orm.Cursor[M]]().Name())
 	return anvilhttp.DescribeURL[orm.Cursor[M]](cursorCodec[M]{}, contract.DefineScalar[orm.Cursor[M]](contract.Type{ID: id, Kind: contract.StringKind, NonEmpty: true}))
 }
 

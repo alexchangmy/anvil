@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 
 	"github.com/alexchangmy/anvil/auth/lockout"
 	"github.com/alexchangmy/anvil/auth/password"
@@ -91,7 +92,7 @@ func (l *PasswordLogin[M, K, I]) WithSecondFactor(factors EnrolledFactors[M]) (*
 	if err := l.Validate(); err != nil {
 		return nil, err
 	}
-	if credential.IsNil(factors) {
+	if nilvalue.Is(factors) {
 		return nil, safeerror.NewFault(fault.Invalid, "password login second factor is missing")
 	}
 	if l.factors != nil {

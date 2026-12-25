@@ -8,6 +8,7 @@ import (
 	"github.com/alexchangmy/anvil/attribution"
 	"github.com/alexchangmy/anvil/auth"
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	"github.com/alexchangmy/anvil/internal/clientnetwork"
 	"github.com/alexchangmy/anvil/maintenance"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/observability"
@@ -137,17 +138,28 @@ func (h *Hub) ServeHTTP(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	ctx, operationCancel := context.WithCancel(base)
 	transportContext, transportCancel := context.WithCancel(context.Background())
 	cancel := func() { operationCancel(); transportCancel() }
-	c := &connectionState{hub: h, id: id, ip: metadata.IP, ctx: ctx, cancel: cancel, operationCancel: operationCancel, transportContext: transportContext, credentials: credentials, subscriptions: make(map[subscriptionKey]*subscriptionState), inbound: make(chan []byte, h.config.InboundQueue), outbound: make(chan []byte, h.config.OutboundQueue)}
+	c := &connectionState{hub: h, id: id, ctx: ctx, cancel: cancel, operationCancel: operationCancel, transportContext: transportContext, credentials: credentials, subscriptions: make(map[subscriptionKey]*subscriptionState), inbound: make(chan []byte, h.config.InboundQueue), outbound: make(chan []byte, h.config.OutboundQueue)}
+	client := clientnetwork.Of(metadata.IP)
 	h.mu.Lock()
-	if h.closing || !h.clusterReadyLocked() || len(h.connections) >= h.config.MaxConnections || h.ipConnections[c.ip] >= h.config.MaxConnectionsPerIP {
-		h.counters.rejected.Add(1)
+	unavailable := h.closing || !h.clusterReadyLocked()
+	full := len(h.connections) >= h.config.MaxConnections
+	clientFull := h.ipConnections[client] >= h.config.MaxConnectionsPerIP
+	if unavailable || full || clientFull {
 		h.mu.Unlock()
+		h.counters.rejected.Add(1)
+		switch {
+		case unavailable: // Closing or without its stream, whatever its limits say.
+		case full:
+			h.limitReached(&h.counters.connectionLimit, "max_connections", h.config.MaxConnections)
+		default:
+			h.limitReached(&h.counters.ipLimit, "max_connections_per_ip", h.config.MaxConnectionsPerIP)
+		}
 		cancel()
 		rejectUpgrade(w, r, anvilhttp.Unavailable)
 		return
 	}
 	h.connections[id] = c
-	h.ipConnections[c.ip]++
+	h.ipConnections[client]++
 	h.mu.Unlock()
 	defer func() {
 		cancel()
@@ -155,9 +167,9 @@ func (h *Hub) ServeHTTP(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		end()
 		h.mu.Lock()
 		delete(h.connections, id)
-		h.ipConnections[c.ip]--
-		if h.ipConnections[c.ip] == 0 {
-			delete(h.ipConnections, c.ip)
+		h.ipConnections[client]--
+		if h.ipConnections[client] == 0 {
+			delete(h.ipConnections, client)
 		}
 		h.mu.Unlock()
 		// No producer can reach the connection once it left every index.
@@ -177,6 +189,9 @@ func (h *Hub) ServeHTTP(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 				return h.cluster.backend.WebSocketOpen(ctx, h.cluster.key, h.cluster.instance, c.id)
 			}); err != nil {
 				h.counters.rejected.Add(1)
+				if clusterCode(err) == CapacityExceeded {
+					h.limitReached(&h.counters.connectionLimit, "cluster.max_connections", h.cluster.config.MaxConnections)
+				}
 				rejectUpgrade(w, r, anvilhttp.Unavailable)
 				return false
 			}

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/netip"
-	"reflect"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -15,6 +14,7 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/callback"
 	"github.com/alexchangmy/anvil/internal/identifier"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/value"
@@ -139,12 +139,8 @@ func (o Origin) WithModel(subject model.Identifiable) (Origin, error) {
 	if subject == nil {
 		return Origin{}, safeerror.NewFault(fault.Invalid, "attribution requires a model")
 	}
-	rv := reflect.ValueOf(subject)
-	switch rv.Kind() {
-	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
-		if rv.IsNil() {
-			return Origin{}, safeerror.NewFault(fault.Invalid, "attribution requires a non-nil model")
-		}
+	if nilvalue.Is(subject) {
+		return Origin{}, safeerror.NewFault(fault.Invalid, "attribution requires a non-nil model")
 	}
 	var identity model.Identity
 	err := callback.Isolated("capture model attribution", func() error { var err error; identity, err = subject.AnvilIdentity(); return err })

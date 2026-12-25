@@ -11,7 +11,7 @@ import (
 	"github.com/alexchangmy/anvil/auth/lockout"
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/fault"
-	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/ratewindow"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
@@ -47,7 +47,7 @@ type Backend struct {
 
 // New creates a bounded in-memory authority using source as its clock.
 func New(maxEntries int, source clock.Clock) (*Backend, error) {
-	if maxEntries < 1 || credential.IsNil(source) {
+	if maxEntries < 1 || nilvalue.Is(source) {
 		return nil, safeerror.NewFault(fault.Invalid, "memory lockout needs bounded capacity and a clock")
 	}
 	return &Backend{clock: source, capacity: maxEntries, entries: make(map[lockout.Key]entry)}, nil

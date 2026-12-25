@@ -29,5 +29,5 @@ func validatedUpdate(endpoint UpdateEndpoint) UpdateEndpoint {
 var Update = validatedUpdate(httpendpoints.Update)
 
 func Router(service httpendpoints.Service) (*anvilhttp.Router, error) {
-	return anvilhttp.NewRouter(Update.Handle(service.Update))
+	return anvilhttp.NewRouter(Update.Handle(handleUpdate(service)))
 }

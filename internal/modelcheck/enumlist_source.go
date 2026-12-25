@@ -12,7 +12,7 @@ import (
 
 	"github.com/alexchangmy/anvil/internal/dependency"
 	"github.com/alexchangmy/anvil/internal/generate"
-	"github.com/alexchangmy/anvil/internal/modelmeta"
+	"github.com/alexchangmy/anvil/internal/modelmeta/enumfield"
 )
 
 // maxMigrationDefinitions bounds the history one check replays. A test lowers it.
@@ -60,7 +60,7 @@ type migrationSet struct {
 
 func isNamedFramework(t types.Type, pkg, name string) bool {
 	named, ok := types.Unalias(t).(*types.Named)
-	return ok && modelmeta.IsFrameworkType(named, pkg, name)
+	return ok && enumfield.IsFrameworkType(named, pkg, name)
 }
 
 func functionKey(info *types.Info, expr ast.Expr) string {

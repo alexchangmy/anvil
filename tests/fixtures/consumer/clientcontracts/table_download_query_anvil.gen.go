@@ -6,6 +6,7 @@ package clientcontracts
 import (
 	datatable "github.com/alexchangmy/anvil/datatable"
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	sync "sync"
 )
 
@@ -23,4 +24,31 @@ var anvilTableDownloadQueryDescriptor = sync.OnceValue(func() anvilhttp.Query[Ta
 		anvilhttp.QueryParam[TableDownloadQuery, datatable.ExportFormat]("format", anvilhttp.URLType("github.com/alexchangmy/anvil/datatable.ExportFormat", anvilhttp.EnumQuery[datatable.ExportFormat, *datatable.ExportFormat](datatable.ExportFormat("").EnumDescriptor())), func(query *TableDownloadQuery) *datatable.ExportFormat { return &query.Format }),
 		anvilhttp.QueryParam[TableDownloadQuery, string]("ticket", anvilhttp.URLType("string", anvilhttp.StringQuery[string]()), func(query *TableDownloadQuery) *string { return &query.Ticket }),
 	)
+})
+
+// TableDownloadQueryValidationFieldSet retains concrete DTO and value types for validation.
+// Example: TableDownloadQueryValidationFields()
+type TableDownloadQueryValidationFieldSet struct {
+	// Format validates the declared query parameter "format".
+	Format anvilvalidation.Field[TableDownloadQuery, datatable.ExportFormat]
+	// Ticket validates the declared query parameter "ticket".
+	Ticket anvilvalidation.Field[TableDownloadQuery, string]
+}
+
+// TableDownloadQueryValidationFields returns typed field descriptors.
+// Example: TableDownloadQueryValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func TableDownloadQueryValidationFields() TableDownloadQueryValidationFieldSet {
+	return *anvilTableDownloadQueryValidationFields()
+}
+
+var anvilTableDownloadQueryValidationFields = sync.OnceValue(func() *TableDownloadQueryValidationFieldSet {
+	return &TableDownloadQueryValidationFieldSet{
+		Format: anvilvalidation.DefineField("format", func(input TableDownloadQuery) datatable.ExportFormat {
+			return input.Format
+		}),
+		Ticket: anvilvalidation.DefineField("ticket", func(input TableDownloadQuery) string {
+			return input.Ticket
+		}),
+	}
 })

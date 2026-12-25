@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"fmt"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/sqlscope"
 	"sync"
 	"sync/atomic"
@@ -40,7 +41,7 @@ func DefaultConfig() Config {
 
 // Validate checks the schema, clock, concurrency bound, and operation timeout.
 func (c Config) Validate() error {
-	if !sqlname.Valid(c.Schema) || nilInterface(c.Clock) || c.MaxActive < 1 || c.MaxActive > 1024 || c.Timeout <= 0 || c.Timeout > 10*time.Minute {
+	if !sqlname.Valid(c.Schema) || nilvalue.Is(c.Clock) || c.MaxActive < 1 || c.MaxActive > 1024 || c.Timeout <= 0 || c.Timeout > 10*time.Minute {
 		return invalid()
 	}
 	return nil

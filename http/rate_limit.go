@@ -11,6 +11,7 @@ import (
 
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/clientnetwork"
 	"github.com/alexchangmy/anvil/internal/httpheader"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/ratelimit"
@@ -88,7 +89,7 @@ type IPRateLimitOptions struct {
 
 // DefaultIPRateLimitOptions keys IPv4 per address and IPv6 per /64 network.
 func DefaultIPRateLimitOptions() IPRateLimitOptions {
-	return IPRateLimitOptions{IPv4Prefix: 32, IPv6Prefix: 64}
+	return IPRateLimitOptions{IPv4Prefix: 32, IPv6Prefix: clientnetwork.IPv6Bits}
 }
 
 // Validate checks that the IP rate-limit options can be compiled.

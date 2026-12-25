@@ -4,10 +4,8 @@ import (
 	"context"
 
 	"github.com/alexchangmy/anvil/database"
-	"github.com/alexchangmy/anvil/fault"
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	"github.com/alexchangmy/anvil/idempotency"
-	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
 // IdempotentEndpoint resolves and authorizes the resource on every request, then
@@ -33,13 +31,11 @@ func AuthorizeIdempotentResource[P, Q, B, M, R any](endpoint IdempotentEndpoint[
 // ValidateIdempotentEndpoint checks resource authorization, idempotency and model
 // resolver declarations.
 func ValidateIdempotentEndpoint[P, Q, B, M, R any](e IdempotentEndpoint[P, Q, B, M, R]) error {
-	if e.authorization != nil && *e.authorization == nil {
-		return safeerror.NewFault(fault.Invalid, "resource authorization callback is missing")
-	}
 	if err := validateEndpointDeclaration(func() error { return anvilhttp.ValidateIdempotent(e.transport) }); err != nil {
 		return err
 	}
-	return ValidateResolver(e.resolver)
+	describe := func() (anvilhttp.EndpointInfo, error) { return anvilhttp.InspectIdempotent(e.transport) }
+	return refused(describe, validateBinding(e.resolver, e.authorization != nil && *e.authorization == nil))
 }
 
 // DescribeIdempotentEndpoint validates the model-binding declaration and returns
@@ -65,7 +61,7 @@ func (e IdempotentEndpoint[P, Q, B, M, R]) Handle(scope func(context.Context, In
 		return anvilhttp.InvalidRouteRegistration(err)
 	}
 	if scope == nil || handler == nil {
-		return anvilhttp.InvalidRouteRegistration(safeerror.NewFault(fault.Invalid, "model-bound idempotency needs scope and transaction callbacks"))
+		return e.transport.Handle(nil, nil)
 	}
 	return anvilhttp.PrepareIdempotent(e.transport, func(ctx context.Context, in anvilhttp.Input[P, Q, B]) (idempotency.Scope, anvilhttp.TransactionHandler[P, Q, B, R], error) {
 		bound, err := resolveInput(ctx, e.resolver, in)
@@ -108,13 +104,13 @@ func AuthorizeAuthenticatedIdempotentResource[P, Q, B, S, M, R any](endpoint Aut
 // ValidateAuthenticatedIdempotentEndpoint checks resource authorization, authenticated
 // idempotency and model resolver declarations.
 func ValidateAuthenticatedIdempotentEndpoint[P, Q, B, S, M, R any](e AuthenticatedIdempotentEndpoint[P, Q, B, S, M, R]) error {
-	if e.authorization != nil && *e.authorization == nil {
-		return safeerror.NewFault(fault.Invalid, "resource authorization callback is missing")
-	}
 	if err := validateEndpointDeclaration(func() error { return anvilhttp.ValidateAuthenticatedIdempotent(e.transport) }); err != nil {
 		return err
 	}
-	return ValidateResolver(e.resolver)
+	describe := func() (anvilhttp.EndpointInfo, error) {
+		return anvilhttp.InspectAuthenticatedIdempotent(e.transport)
+	}
+	return refused(describe, validateBinding(e.resolver, e.authorization != nil && *e.authorization == nil))
 }
 
 // DescribeAuthenticatedIdempotentEndpoint validates the model-binding declaration and
@@ -140,7 +136,7 @@ func (e AuthenticatedIdempotentEndpoint[P, Q, B, S, M, R]) Handle(scope func(con
 		return anvilhttp.InvalidRouteRegistration(err)
 	}
 	if scope == nil || handler == nil {
-		return anvilhttp.InvalidRouteRegistration(safeerror.NewFault(fault.Invalid, "authenticated model idempotency needs scope and transaction callbacks"))
+		return e.transport.Handle(nil, nil)
 	}
 	return anvilhttp.PrepareAuthenticatedIdempotent(e.transport, func(ctx context.Context, actor S, in anvilhttp.Input[P, Q, B]) (idempotency.Scope, anvilhttp.TransactionHandler[P, Q, B, R], error) {
 		bound, err := resolveInput(ctx, e.resolver, in)

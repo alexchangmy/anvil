@@ -6,6 +6,7 @@ import (
 	"github.com/alexchangmy/anvil/encryption"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/keyspace"
 )
@@ -80,7 +81,7 @@ type Store struct {
 // NewStore validates and borrows the backend and keyring and creates bounded
 // factor-operation admission.
 func NewStore(backend Backend, keys *encryption.Keyring, config Config) (*Store, error) {
-	if credential.IsNil(backend) {
+	if nilvalue.Is(backend) {
 		return nil, safeerror.NewFault(fault.Invalid, "MFA store requires a backend")
 	}
 	if err := keys.Validate(); err != nil {

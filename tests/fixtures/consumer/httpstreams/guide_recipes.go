@@ -79,12 +79,20 @@ func registerRawEvents(orders orderWatcher) anvilhttp.RouteRegistration {
 	registration := anvilhttp.HandleRaw(route, func(w stdhttp.ResponseWriter, r *stdhttp.Request, _ anvilhttp.NoPath) {
 		err := anvilhttp.ServeEvents(w, r, OrderEventJSON(), anvilhttp.DefaultEventStreamConfig(),
 			func(ctx context.Context, sink *anvilhttp.EventSink[OrderEvent]) error {
-				for update := range orders.Watch(ctx, r.Header.Get("Last-Event-ID")) {
-					if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Name: "order", Data: update.Event}); err != nil {
-						return err
+				updates := orders.Watch(ctx, r.Header.Get("Last-Event-ID"))
+				for {
+					select {
+					case <-sink.Draining():
+						return nil // The server stops. The client opens the stream again and resumes.
+					case update, open := <-updates:
+						if !open {
+							return nil
+						}
+						if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Name: "order", Data: update.Event}); err != nil {
+							return err
+						}
 					}
 				}
-				return nil
 			})
 		if err != nil {
 			// If the stream has started, the response is already committed.
@@ -106,12 +114,20 @@ func registerOrderEvents(orders orderWatcher) anvilhttp.RouteRegistration {
 	registration := orderEvents.Handle(func(ctx context.Context, in anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, anvilhttp.NoBody]) (anvilhttp.Events[OrderEvent], error) {
 		return anvilhttp.EventsFrom(func(ctx context.Context, sink *anvilhttp.EventSink[OrderEvent]) error {
 			after, _ := anvilhttp.LastEventID(ctx) // Set when the client resumes.
-			for update := range orders.Watch(ctx, after) {
-				if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Data: update.Event}); err != nil {
-					return err
+			updates := orders.Watch(ctx, after)
+			for {
+				select {
+				case <-sink.Draining():
+					return nil // The server stops. The client opens the stream again and resumes.
+				case update, open := <-updates:
+					if !open {
+						return nil
+					}
+					if err := sink.Send(ctx, anvilhttp.Event[OrderEvent]{ID: update.Cursor, Data: update.Event}); err != nil {
+						return err
+					}
 				}
 			}
-			return nil
 		}), nil
 	})
 	// doc-example:end http-streams-3

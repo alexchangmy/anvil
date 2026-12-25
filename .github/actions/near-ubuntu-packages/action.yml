@@ -15,6 +15,8 @@ runs:
         set +e -uo pipefail  # GitHub starts bash with -e.
         log=/var/log/nginx/near-ubuntu-packages.log
         config=$RUNNER_TEMP/near-ubuntu-packages.conf
+        # On 15 of 15 machines the mirror that was fastest for this index was it for 115 MB of packages too; one
+        # package of 21 MB as the sample was wrong on most of them.
         sample=http://archive.ubuntu.com/ubuntu/dists/noble/main/binary-amd64/Packages.gz
         # Prints the speed and the address of each near mirror that delivers, the fastest first.
         rank() {

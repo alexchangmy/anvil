@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -14,6 +13,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/dependency"
 	"github.com/alexchangmy/anvil/internal/lifecycle"
 	"github.com/alexchangmy/anvil/internal/namedservice"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
@@ -117,7 +117,7 @@ func WithHandler(name ChannelName, handler slog.Handler) ChannelOption {
 		if err := name.Validate(); err != nil {
 			return err
 		}
-		if nilHandler(handler) {
+		if nilvalue.Is(handler) {
 			return safeerror.NewFault(fault.Invalid, "custom log handler is nil")
 		}
 		if _, exists := o.handlers[name]; exists {
@@ -126,18 +126,6 @@ func WithHandler(name ChannelName, handler slog.Handler) ChannelOption {
 		o.handlers[name] = handler
 		return nil
 	}
-}
-
-func nilHandler(handler slog.Handler) bool {
-	if handler == nil {
-		return true
-	}
-	value := reflect.ValueOf(handler)
-	switch value.Kind() {
-	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
-		return value.IsNil()
-	}
-	return false
 }
 
 // PrepareChannels snapshots and validates named channels and stack dependencies, then prepares

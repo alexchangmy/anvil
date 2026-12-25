@@ -26,6 +26,8 @@ func TestLocalesReportsUnsupportedAndRequiredEntries(t *testing.T) {
 		"unsupported keys in order":             {i18n.OptionalLocales, translated{"fr": "x", "de": "y", "en": "z"}, "/title/de anvil.supported_locale,/title/fr anvil.supported_locale"},
 		"default locale required":               {i18n.DefaultLocale, translated{"ms": "Helo"}, "/title/en anvil.required"},
 		"empty required text":                   {i18n.DefaultLocale, translated{"en": ""}, "/title/en anvil.required"},
+		"blank required text":                   {i18n.DefaultLocale, translated{"en": "\u200b"}, "/title/en anvil.required"},
+		"text with NUL is not missing":          {i18n.DefaultLocale, translated{"en": "a\x00b"}, ""},
 		"every locale required":                 {i18n.AllLocales, translated{"en": "Hello"}, "/title/ms anvil.required"},
 		"complete":                              {i18n.AllLocales, translated{"en": "Hello", "ms": "Helo"}, ""},
 	} {

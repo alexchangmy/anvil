@@ -9,7 +9,7 @@ import (
 	"github.com/alexchangmy/anvil/email"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/infrastructure"
-	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/observability"
 )
@@ -29,7 +29,7 @@ type Option func(*options) error
 // WithClock sets the application clock, rejecting a nil clock.
 func WithClock(c clock.Clock) Option {
 	return func(o *options) error {
-		if credential.IsNil(c) {
+		if nilvalue.Is(c) {
 			return safeerror.NewFault(fault.Invalid, "application clock is nil")
 		}
 		o.clock = c

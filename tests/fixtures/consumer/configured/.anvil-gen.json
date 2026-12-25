@@ -1,6 +1,7 @@
 {
   "version": 1,
   "files": {
-    "settings_anvil.gen.go": "73cb86dbc2cce0975de3315e9d04faeda9129101148e85723a4c0a56d020f876"
+    "settings_anvil.gen.go": "7259a90b26201b1b5772256de53cab28dcc9392e0fbb5507d0f9edc7423c899d",
+    "signup_rules_anvil.gen.go": "84b5060dbd978644693ff50d2cde9cd7938e662f7a122241e8513781a8d7daab"
   }
 }

@@ -5,6 +5,7 @@ package httpquery
 
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -25,4 +26,36 @@ var anvilRequestParametersDescriptor = sync.OnceValue(func() anvilhttp.Query[Req
 		anvilhttp.OptionalHeaderParam[RequestParameters, string]("X-Device-Id", anvilhttp.URLType("string", anvilhttp.StringQuery[string]()), func(query *RequestParameters) *anvilvalue.Optional[string] { return &query.DeviceID }),
 		anvilhttp.OptionalQueryParam[RequestParameters, string]("q", anvilhttp.URLType("string", anvilhttp.StringQuery[string]()), func(query *RequestParameters) *anvilvalue.Optional[string] { return &query.Search }),
 	)
+})
+
+// RequestParametersValidationFieldSet retains concrete DTO and value types for validation.
+// Example: RequestParametersValidationFields()
+type RequestParametersValidationFieldSet struct {
+	// AppVersion validates the declared request header "X-App-Version".
+	AppVersion anvilvalidation.Field[RequestParameters, string]
+	// DeviceID validates the declared request header "X-Device-Id".
+	DeviceID anvilvalidation.Field[RequestParameters, anvilvalue.Optional[string]]
+	// Search validates the declared query parameter "q".
+	Search anvilvalidation.Field[RequestParameters, anvilvalue.Optional[string]]
+}
+
+// RequestParametersValidationFields returns typed field descriptors.
+// Example: RequestParametersValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func RequestParametersValidationFields() RequestParametersValidationFieldSet {
+	return *anvilRequestParametersValidationFields()
+}
+
+var anvilRequestParametersValidationFields = sync.OnceValue(func() *RequestParametersValidationFieldSet {
+	return &RequestParametersValidationFieldSet{
+		AppVersion: anvilvalidation.DefineField("X-App-Version", func(input RequestParameters) string {
+			return input.AppVersion
+		}),
+		DeviceID: anvilvalidation.DefineField("X-Device-Id", func(input RequestParameters) anvilvalue.Optional[string] {
+			return input.DeviceID
+		}),
+		Search: anvilvalidation.DefineField("q", func(input RequestParameters) anvilvalue.Optional[string] {
+			return input.Search
+		}),
+	}
 })

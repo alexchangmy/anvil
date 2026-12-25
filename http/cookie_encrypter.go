@@ -9,6 +9,7 @@ import (
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/encryption"
 	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/secret"
 )
@@ -60,7 +61,7 @@ func (e CookieEncrypter) Validate() error {
 	if err := e.keyring.Validate(); err != nil {
 		return err
 	}
-	if nilCookieValue(e.clock) {
+	if nilvalue.Is(e.clock) {
 		return safeerror.NewFault(fault.Invalid, "cookie encrypter requires an application clock")
 	}
 	return nil

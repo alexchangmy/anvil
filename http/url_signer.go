@@ -11,6 +11,7 @@ import (
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/httpquery"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/secret"
 )
@@ -102,7 +103,7 @@ func (s URLSigner) Validate() error {
 	if err := s.keys.Validate(); err != nil {
 		return err
 	}
-	if nilCookieValue(s.clock) {
+	if nilvalue.Is(s.clock) {
 		return safeerror.NewFault(fault.Invalid, "URL signer requires an application clock")
 	}
 	return nil

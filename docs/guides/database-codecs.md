@@ -13,6 +13,8 @@ The [consumer codec tests](../../tests/fixtures/consumer/codecs_test.go) and [Po
 The `models` namespace below is the application model package. Its `Status` enum
 declaration generates `StatusCodec` and owns the `StatusActive` constant.
 
+Framework imports from `github.com/alexchangmy/anvil`: `database/codec`.
+
 For a generated enum, the application declares the string-backed enum and its accepted values once:
 
 <!-- compiled-source: tests/fixtures/consumer/models/models.go#status-codec-declaration -->

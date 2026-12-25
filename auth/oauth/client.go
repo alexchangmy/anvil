@@ -15,7 +15,7 @@ import (
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/httpclient"
-	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/secret"
 	"github.com/alexchangmy/anvil/value"
@@ -55,7 +55,7 @@ func NewClient(provider Provider, outbound *httpclient.Client, source clock.Cloc
 	if outbound == nil || !outbound.RestrictsDestinations() {
 		return nil, safeerror.NewFault(fault.Invalid, "OAuth requires an httpclient with restricted destinations")
 	}
-	if credential.IsNil(source) {
+	if nilvalue.Is(source) {
 		return nil, safeerror.NewFault(fault.Invalid, "OAuth requires a clock")
 	}
 	return &Client{provider: provider, http: outbound, clock: source, lifetime: DefaultPendingLifetime, keys: newKeySet()}, nil

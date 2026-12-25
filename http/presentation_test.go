@@ -107,8 +107,8 @@ func TestPresentationKeepsCredentialsOutOfURLsAndOutputs(t *testing.T) {
 	}})
 	type none = anvilhttp.Input[anvilhttp.NoPath, anvilhttp.NoQuery, anvilhttp.NoBody]
 	echo := anvilhttp.DefineEndpoint(route("secrets.show", anvilhttp.GET, "/secret"), anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(), anvilhttp.JSONResponse(200, secret))
-	if _, err := anvilhttp.NewRouter(echo.Handle(func(context.Context, none) (Secret, error) { return Secret{}, nil })); err == nil {
-		t.Fatal("password response registered")
+	if _, err := anvilhttp.NewRouter(echo.Handle(func(context.Context, none) (Secret, error) { return Secret{}, nil })); err == nil || !strings.HasPrefix(err.Error(), "GET /secret (secrets.show): ") {
+		t.Fatal("password response registered, or its refusal does not name the route", err)
 	}
 	events := anvilhttp.DefineEndpoint(route("secrets.events", anvilhttp.GET, "/secrets"), anvilhttp.EmptyQuery(), anvilhttp.EmptyBody(), anvilhttp.EventStreamResponse(secret))
 	if _, err := anvilhttp.NewRouter(events.Handle(func(context.Context, none) (anvilhttp.Events[Secret], error) {

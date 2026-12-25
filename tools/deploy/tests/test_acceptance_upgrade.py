@@ -11,6 +11,11 @@ from unittest.mock import Mock, patch
 import acceptance_upgrade as upgrade
 
 
+def shared(*, unit=None, connections=105, maxmemory=64):
+    return {'postgresql': {'unit': unit, 'capacity': {'max_connections': connections}},
+            'redis': {'capacity': {'maxmemory_mib': maxmemory}}}
+
+
 class UpgradeHarnessTests(unittest.TestCase):
     def test_invoke_keeps_published_and_candidate_entrypoints_separate(self):
         success = subprocess.CompletedProcess([], 0, '{"plan_token":"reviewed"}', '')
@@ -35,6 +40,7 @@ class UpgradeHarnessTests(unittest.TestCase):
                 old_digest = 'a' * 64 if changed else active.name
                 baseline = {'tools': {'generation': 20, 'bundle_sha256': old_digest,
                                       'active_path': str(active)},
+                            'shared': shared(),
                             'instances': {'instance': {'client_generation': 1}}}
                 installed = {**baseline, 'tools': {**baseline['tools'], 'generation': 20, 'bundle_sha256': active.name}}
                 host = Mock()
@@ -107,8 +113,11 @@ class UpgradeHarnessTests(unittest.TestCase):
             ('unnecessary step', current_files, install, False, 'Expected PostgreSQL hook steps'),
             ('missing step', {}, [], False, 'Expected PostgreSQL hook steps'),
             ('restart', current_files, [], True, 'must not restart PostgreSQL'),
+            ('more connections', current_files, [], False, 'must keep the sizes'),
+            ('more Redis memory', current_files, [], False, 'must keep the sizes'),
         ]
         for label, baseline_files, planned_changes, restart_pg, error in cases:
+            resized = {'more connections': {'connections': 130}, 'more Redis memory': {'maxmemory': 96}}.get(label)
             with self.subTest(case=label), tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
                 root = Path(temporary)
                 paths = Paths(root)
@@ -123,15 +132,18 @@ class UpgradeHarnessTests(unittest.TestCase):
                 old_digest = 'a' * 64
                 baseline = {
                     'tools': {'generation': 20, 'bundle_sha256': old_digest, 'active_path': '/usr/local/lib/anvil/tools/' + old_digest},
-                    'shared': {'postgresql': {'unit': pg_unit}},
+                    'shared': shared(unit=pg_unit),
                     'instances': {'instance': {'client_generation': 1}},
                 }
                 installed = {**baseline, 'tools': {**baseline['tools'], 'bundle_sha256': active.name,
-                                                   'active_path': '/usr/local/lib/anvil/tools/' + active.name}}
+                                                   'active_path': '/usr/local/lib/anvil/tools/' + active.name},
+                             'shared': shared(unit=pg_unit, **(resized or {}))}
                 inv_counter = [1]
                 def host_run(args, **kwargs):
                     if args[:3] == ['systemctl', 'show', pg_unit]:
                         return subprocess.CompletedProcess(args, 0, f'ActiveState=active\nInvocationID=inv-{inv_counter[0]}\nMainPID=500\n', '')
+                    if args == ['systemctl', 'is-enabled', 'anvil-ports.service']:
+                        return subprocess.CompletedProcess(args, 0, 'enabled\n', '')
                     if args == ['apt-config', 'dump']:
                         return subprocess.CompletedProcess(args, 0,
                             f'DPkg::Pre-Invoke:: "{postgres.DPKG_HOOK_PATH} pre || true";\n'

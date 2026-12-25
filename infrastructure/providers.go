@@ -8,6 +8,7 @@ import (
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/database/postgres"
 	"github.com/alexchangmy/anvil/foundation"
+	"github.com/alexchangmy/anvil/internal/connectfailure"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/redis"
 	"github.com/alexchangmy/anvil/storage"
@@ -15,8 +16,18 @@ import (
 	"github.com/alexchangmy/anvil/storage/s3"
 )
 
+// explained makes a connection that fails at start name its setting and the cause.
+func explained(connection string, module foundation.Module) foundation.Module {
+	boot := module.OnBoot
+	module.OnBoot = func(ctx context.Context, r *foundation.Runtime) error {
+		return connectfailure.AtStart(connection, boot(ctx, r))
+	}
+	return module
+}
+
 func (p *Plan) assemble() {
 	s := p.settings
+	fields := SettingsConfigKeys()
 	for _, name := range keys(s.Credentials) {
 		settings := s.Credentials[name]
 		id, key := CredentialProvider(name), CredentialKey(name)
@@ -53,10 +64,12 @@ func (p *Plan) assemble() {
 		databaseOptions = append(databaseOptions, database.WithEncryption(p.options.encryption))
 	}
 	for _, name := range keys(s.Database.Connections) {
-		p.providers = append(p.providers, postgres.RoutedModule(DatabaseProvider(name), DatabaseKey(name), s.Database.Connections[name].Config(), databaseOptions...))
+		module := postgres.RoutedModule(DatabaseProvider(name), DatabaseKey(name), s.Database.routing(name), databaseOptions...)
+		p.providers = append(p.providers, explained(settingPath(fields.Database.Connections)+"."+string(name), module))
 	}
 	for _, name := range keys(s.Redis.Connections) {
-		p.providers = append(p.providers, redis.Module(RedisProvider(name), RedisKey(name), s.Redis.Connections[name].Config()))
+		module := redis.Module(RedisProvider(name), RedisKey(name), s.Redis.Connections[name].Config())
+		p.providers = append(p.providers, explained(settingPath(fields.Redis.Connections)+"."+string(name), module))
 	}
 	for _, name := range keys(s.Storage.Disks) {
 		p.disk(name, s.Storage.Disks[name])

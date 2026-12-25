@@ -6,6 +6,7 @@ import (
 
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
+	"github.com/alexchangmy/anvil/internal/namedservice"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/jobs"
 	"github.com/alexchangmy/anvil/jobs/inline"
@@ -80,7 +81,7 @@ func (p *Plan) Worker(owner foundation.ProviderID, name jobs.ConnectionName, con
 	}
 	connection, ok := p.settings.Jobs.Connections[name]
 	if !ok {
-		return foundation.Module{}, safeerror.NewFault(fault.Missing, "worker connection is not configured")
+		return foundation.Module{}, namedservice.Unknown("worker.connection", name, settingPath(SettingsConfigKeys().Jobs.Connections))
 	}
 	if config.Namespace == (keyspace.Namespace{}) {
 		config.Namespace = connection.Dispatch.Namespace

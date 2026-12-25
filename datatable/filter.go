@@ -9,6 +9,7 @@ import (
 	"github.com/alexchangmy/anvil/database/codec"
 	"github.com/alexchangmy/anvil/database/orm/expr"
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/querycore"
 	"github.com/alexchangmy/anvil/internal/sqlowner"
 	"github.com/alexchangmy/anvil/value"
@@ -227,7 +228,7 @@ type nullComparisons[P any] interface {
 func makeFilter[S, V, P any](codec anvilhttp.QueryCodec[V], source comparisons[V, P], phase FilterPhase, nullable bool, wrap func(P) condition[S]) FilterSource[S, V] {
 	result := FilterSource[S, V]{info: FilterInfo{Phase: phase, Nullable: nullable}}
 	scalar, err := anvilhttp.DescribePathCodec(codec)
-	if err != nil || nilValue(source) {
+	if err != nil || nilvalue.Is(source) {
 		result.err = invalid("filter requires a described scalar codec and typed comparisons")
 		return result
 	}

@@ -14,12 +14,14 @@ import (
 	"github.com/alexchangmy/anvil/database/orm/rows"
 	h "github.com/alexchangmy/anvil/http"
 	"github.com/alexchangmy/anvil/i18n"
+	"github.com/alexchangmy/anvil/internal/extensiontest"
 	"github.com/alexchangmy/anvil/keyspace"
 	"github.com/alexchangmy/anvil/value"
 )
 
-func TestPostgresTokenRoutesKeepScopeThroughDeferredDownload(t *testing.T) {
-	fixture := reportPostgres(t)
+// ticketBackend stores credentials and tickets in the schema of the fixture.
+func ticketBackend(t *testing.T, fixture extensiontest.Fixture) *tokenpg.Backend {
+	t.Helper()
 	if err := fixture.Store.Write(t.Context(), func(ctx context.Context, tx *database.Tx) error {
 		for _, migration := range tokenpg.Migrations() {
 			for _, statement := range migration.SQL {
@@ -38,6 +40,12 @@ func TestPostgresTokenRoutesKeepScopeThroughDeferredDownload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return backend
+}
+
+func TestPostgresTokenRoutesKeepScopeThroughDeferredDownload(t *testing.T) {
+	fixture := reportPostgres(t)
+	backend := ticketBackend(t, fixture)
 	tokenConfig := token.DefaultConfig(keyspace.Namespace{Application: "table-tickets", Environment: "test"})
 	store, err := token.NewStore(backend, tokenConfig)
 	if err != nil {

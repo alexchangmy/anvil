@@ -5,6 +5,7 @@ package httpquery
 
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -22,4 +23,36 @@ var anvilNearbyInputDescriptor = sync.OnceValue(func() anvilhttp.Query[NearbyInp
 		anvilhttp.QueryParam[NearbyInput, Latitude]("latitude", anvilhttp.URLType("anvil.test/consumer/httpquery.Latitude", anvilhttp.FloatQuery[Latitude]()), func(query *NearbyInput) *Latitude { return &query.Latitude }),
 		anvilhttp.OptionalQueryParam[NearbyInput, Distance]("maximum", anvilhttp.URLType("anvil.test/consumer/httpquery.Distance", anvilhttp.FloatQuery[Distance]()), func(query *NearbyInput) *anvilvalue.Optional[Distance] { return &query.Maximum }),
 	)
+})
+
+// NearbyInputValidationFieldSet retains concrete DTO and value types for validation.
+// Example: NearbyInputValidationFields()
+type NearbyInputValidationFieldSet struct {
+	// Distances validates the declared query parameter "distance".
+	Distances anvilvalidation.Field[NearbyInput, Distances]
+	// Latitude validates the declared query parameter "latitude".
+	Latitude anvilvalidation.Field[NearbyInput, Latitude]
+	// Maximum validates the declared query parameter "maximum".
+	Maximum anvilvalidation.Field[NearbyInput, anvilvalue.Optional[Distance]]
+}
+
+// NearbyInputValidationFields returns typed field descriptors.
+// Example: NearbyInputValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func NearbyInputValidationFields() NearbyInputValidationFieldSet {
+	return *anvilNearbyInputValidationFields()
+}
+
+var anvilNearbyInputValidationFields = sync.OnceValue(func() *NearbyInputValidationFieldSet {
+	return &NearbyInputValidationFieldSet{
+		Distances: anvilvalidation.DefineField("distance", func(input NearbyInput) Distances {
+			return input.Distances
+		}),
+		Latitude: anvilvalidation.DefineField("latitude", func(input NearbyInput) Latitude {
+			return input.Latitude
+		}),
+		Maximum: anvilvalidation.DefineField("maximum", func(input NearbyInput) anvilvalue.Optional[Distance] {
+			return input.Maximum
+		}),
+	}
 })

@@ -13,6 +13,7 @@ import (
 	"github.com/alexchangmy/anvil/foundation"
 	"github.com/alexchangmy/anvil/infrastructure"
 	"github.com/alexchangmy/anvil/internal/errordiag"
+	"github.com/alexchangmy/anvil/internal/namedservice"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/maintenance"
 	"github.com/alexchangmy/anvil/maintenance/cachestore"
@@ -77,7 +78,7 @@ func prepareMaintenance(s Settings, o options, keys *encryption.Keyring) (*maint
 	if m.Store != "" {
 		store, ok := s.Services.Cache.Stores[m.Store]
 		if !ok {
-			return nil, safeerror.NewFault(fault.Missing, "maintenance store is not a configured cache store")
+			return nil, namedservice.Unknown("maintenance.store", m.Store, "services.cache.stores")
 		}
 		// A null cache retains nothing, so a shared pause would silently vanish.
 		if store.Driver == infrastructure.NullCache {

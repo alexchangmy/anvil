@@ -12,7 +12,7 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/authticket"
 	"github.com/alexchangmy/anvil/internal/callback"
-	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/secret"
 )
@@ -32,7 +32,7 @@ type TicketEndpoint[P, Q, B, M, R any] struct {
 func TicketAuthenticated[P, Q, B, M, R any](endpoint Endpoint[P, Q, B, R], binding GuardBinding[M], redeemer auth.TicketRedeemer, rule AccessRule[M], options ...ActorOption[M]) TicketEndpoint[P, Q, B, M, R] {
 	e := TicketEndpoint[P, Q, B, M, R]{authenticated: Authenticated(endpoint, binding, rule, options...)}
 	e.authenticated.binding.ticket = redeemer
-	e.err = validateTicketDeclaration(e)
+	e.err = refusedRoute(e.authenticated.endpoint.route.spec, e.authenticated.endpoint.route.path.pattern, validateTicketDeclaration(e))
 	return e
 }
 
@@ -47,7 +47,7 @@ func validateTicketDeclaration[P, Q, B, M, R any](e TicketEndpoint[P, Q, B, M, R
 	if _, declared := endpoint.query.indexes[ticketParameter]; declared {
 		return safeerror.NewFault(fault.Invalid, "ticket is reserved for ticket authentication")
 	}
-	if credential.IsNil(binding.ticket) {
+	if nilvalue.Is(binding.ticket) {
 		return safeerror.NewFault(fault.Invalid, "ticket authentication requires a redeemer")
 	}
 	return callback.Isolated("validate ticket redeemer", func() error {
@@ -64,7 +64,7 @@ func ValidateTicketAuthenticated[P, Q, B, M, R any](e TicketEndpoint[P, Q, B, M,
 	if e.err != nil {
 		return e.err
 	}
-	return validateTicketDeclaration(e)
+	return refusedRoute(e.authenticated.endpoint.route.spec, e.authenticated.endpoint.route.path.pattern, validateTicketDeclaration(e))
 }
 
 // InspectTicketAuthenticated returns owned endpoint metadata with ticket

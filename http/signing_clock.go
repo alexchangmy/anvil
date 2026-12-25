@@ -6,12 +6,13 @@ import (
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
 // Signing boundaries share clock ownership and supported timestamp validation.
 func signingTime(applicationClock clock.Clock, operation string) (time.Time, error) {
-	if nilCookieValue(applicationClock) {
+	if nilvalue.Is(applicationClock) {
 		return time.Time{}, safeerror.NewFault(fault.Invalid, "signing requires an application clock")
 	}
 	var now time.Time

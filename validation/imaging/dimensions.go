@@ -8,10 +8,10 @@ import (
 	"context"
 	"errors"
 	"io"
-	"reflect"
 
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/imaging"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/validation"
 )
 
@@ -66,7 +66,7 @@ func (m Measurer[F]) Inspect(ctx context.Context, file F) (validation.ImageInspe
 	if err := m.Validate(); err != nil {
 		return validation.ImageInspection[imaging.Format]{}, false, err
 	}
-	if isNil(file) || file.IsZero() {
+	if nilvalue.Is(file) || file.IsZero() {
 		return validation.ImageInspection[imaging.Format]{}, false, nil
 	}
 	size := file.Size()
@@ -116,15 +116,4 @@ func Dimensions[F File](limits imaging.Limits, constraints validation.DimensionC
 // native formats when available. It borrows the engine without closing it.
 func DimensionsWithEngine[F File](engine *imaging.Engine, constraints validation.DimensionConstraints) validation.Rule[F] {
 	return validation.Dimensions[F](NewEngineMeasurer[F](engine), constraints)
-}
-
-func isNil(file any) bool {
-	value := reflect.ValueOf(file)
-	switch value.Kind() {
-	case reflect.Invalid:
-		return true
-	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
-		return value.IsNil()
-	}
-	return false
 }

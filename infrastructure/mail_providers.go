@@ -17,6 +17,7 @@ import (
 	"github.com/alexchangmy/anvil/email/smtp"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
+	"github.com/alexchangmy/anvil/internal/namedservice"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/storage"
 )
@@ -61,7 +62,7 @@ func (p *Plan) composedMail(s MailerSettings) error {
 	for i, name := range s.Transports {
 		child, ok := p.settings.Mail.Mailers[name]
 		if !ok {
-			return safeerror.NewFault(fault.Missing, "composed mailer transport is not configured")
+			return namedservice.Unknown("transports", name, settingPath(SettingsConfigKeys().Mail.Mailers))
 		}
 		if child.Driver == FailoverMail || child.Driver == RoundRobinMail || slices.Contains(s.Transports[:i], name) {
 			return safeerror.NewFault(fault.Invalid, "composed mailer transports must be distinct, non-composed mailers")

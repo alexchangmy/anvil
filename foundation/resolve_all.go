@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
@@ -14,7 +15,7 @@ import (
 // An empty collection is valid. The returned slice is independent; its service
 // values retain their usual application lifetime and concurrency ownership.
 func ResolveAll[T any](r Resolver) ([]T, error) {
-	if nilValue(r) {
+	if nilvalue.Is(r) {
 		return nil, safeerror.NewFault(fault.Invalid, "invalid service resolver")
 	}
 	values, err := r.resolveAll(reflect.TypeFor[T]())

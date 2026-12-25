@@ -10,6 +10,7 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/admission"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/keyspace"
 	"github.com/alexchangmy/anvil/model"
@@ -66,7 +67,7 @@ type Dispatcher struct {
 
 // NewDispatcher validates configuration and constructs a dispatcher borrowing backend and registry without performing I/O.
 func NewDispatcher(backend Backend, registry *Registry, config DispatchConfig) (*Dispatcher, error) {
-	if backend == nil || isNil(backend) || registry == nil || registry.entries == nil {
+	if nilvalue.Is(backend) || registry == nil || registry.entries == nil {
 		return nil, safeerror.NewFault(fault.Invalid, "job dispatcher requires a backend and registry")
 	}
 	if err := config.Validate(); err != nil {
@@ -74,14 +75,7 @@ func NewDispatcher(backend Backend, registry *Registry, config DispatchConfig) (
 	}
 	return &Dispatcher{backend: backend, registry: registry, config: config, slots: admission.New(config.MaxInFlight)}, nil
 }
-func isNil(v any) bool {
-	r := reflect.ValueOf(v)
-	switch r.Kind() {
-	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
-		return r.IsNil()
-	}
-	return false
-}
+
 func (d *Dispatcher) begin(ctx context.Context) (func(), error) {
 	if d == nil || d.slots == nil || ctx == nil {
 		return nil, safeerror.NewFault(fault.Invalid, "job dispatch requires an initialized dispatcher and context")

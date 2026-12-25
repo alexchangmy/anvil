@@ -5,7 +5,9 @@ package datatable
 
 import (
 	anvilcontract "github.com/alexchangmy/anvil/contract"
+	temporal "github.com/alexchangmy/anvil/temporal"
 	anvilvalidation "github.com/alexchangmy/anvil/validation"
+	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
 
@@ -23,6 +25,7 @@ var anvilExportRequestJSON = sync.OnceValue(func() anvilcontract.JSON[ExportRequ
 			Properties: []anvilcontract.Property{
 				{Name: "format", Type: "github.com/alexchangmy/anvil/datatable.ExportFormat", Required: true},
 				{Name: "request", Type: "github.com/alexchangmy/anvil/datatable.Request", Required: true},
+				{Name: "time_zone", Type: "github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]", Required: false},
 			},
 		},
 		{ID: "github.com/alexchangmy/anvil/datatable.Filter", Kind: anvilcontract.Kind("object"), Nullable: false,
@@ -48,6 +51,10 @@ var anvilExportRequestJSON = sync.OnceValue(func() anvilcontract.JSON[ExportRequ
 				{Name: "column", Type: "string", Required: true},
 				{Name: "direction", Type: "github.com/alexchangmy/anvil/datatable.Direction", Required: true},
 			},
+		},
+		{ID: "github.com/alexchangmy/anvil/temporal.ZoneName", Kind: anvilcontract.Kind("string"), Nullable: false},
+		{ID: "github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]", Kind: anvilcontract.Kind("alias"), Nullable: false,
+			Element: "github.com/alexchangmy/anvil/temporal.ZoneName",
 		},
 		{ID: "go:4af101177fe720bf0766557228231c42b38635920ef7206f518a04030b3dcdf0", Kind: anvilcontract.Kind("array"), Nullable: true,
 			Element: "string",
@@ -79,6 +86,12 @@ type ExportRequestValidationFieldSet struct {
 	// against the manager's bounds and then ignored.
 	//
 	Request anvilvalidation.Field[ExportRequest, Request]
+	// TimeZone validates the declared JSON property "time_zone".
+	//
+	// TimeZone is the viewer's time zone for the date-times of an XLSX file, as an IANA name such as
+	// Asia/Kuala_Lumpur or an offset such as +08:00. Omitted means the manager's Config.TimeZone.
+	//
+	TimeZone anvilvalidation.Field[ExportRequest, anvilvalue.Optional[temporal.ZoneName]]
 }
 
 // ExportRequestValidationFields returns typed field descriptors.
@@ -95,6 +108,9 @@ var anvilExportRequestValidationFields = sync.OnceValue(func() *ExportRequestVal
 		}),
 		Request: anvilvalidation.DefineField("request", func(input ExportRequest) Request {
 			return input.Request
+		}),
+		TimeZone: anvilvalidation.DefineField("time_zone", func(input ExportRequest) anvilvalue.Optional[temporal.ZoneName] {
+			return input.TimeZone
 		}),
 	}
 })

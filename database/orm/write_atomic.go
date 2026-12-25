@@ -5,6 +5,7 @@ import (
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/internal/callback"
 	"github.com/alexchangmy/anvil/internal/lifecore"
+	"github.com/alexchangmy/anvil/internal/ormcore"
 	"github.com/alexchangmy/anvil/internal/querycore"
 	"slices"
 	"unsafe"
@@ -12,7 +13,7 @@ import (
 
 // atomicModels keeps candidate publication and outcome classification at the transaction boundary.
 func atomicModels[R any](ctx context.Context, writer database.Transactor, run func(*database.Tx) (R, error)) (R, error) {
-	if nilInterface(writer) {
+	if ormcore.NilDescriptor(writer) {
 		return *new(R), invalid("nil transactor")
 	}
 	var result R

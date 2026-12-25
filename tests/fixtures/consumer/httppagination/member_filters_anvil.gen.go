@@ -5,6 +5,7 @@ package httppagination
 
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -20,4 +21,26 @@ var anvilMemberFiltersDescriptor = sync.OnceValue(func() anvilhttp.Query[MemberF
 	return anvilhttp.DefineQuery[MemberFilters](
 		anvilhttp.OptionalQueryParam[MemberFilters, string]("email", anvilhttp.URLType("string", anvilhttp.StringQuery[string]()), func(query *MemberFilters) *anvilvalue.Optional[string] { return &query.Email }),
 	)
+})
+
+// MemberFiltersValidationFieldSet retains concrete DTO and value types for validation.
+// Example: MemberFiltersValidationFields()
+type MemberFiltersValidationFieldSet struct {
+	// Email validates the declared query parameter "email".
+	Email anvilvalidation.Field[MemberFilters, anvilvalue.Optional[string]]
+}
+
+// MemberFiltersValidationFields returns typed field descriptors.
+// Example: MemberFiltersValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func MemberFiltersValidationFields() MemberFiltersValidationFieldSet {
+	return *anvilMemberFiltersValidationFields()
+}
+
+var anvilMemberFiltersValidationFields = sync.OnceValue(func() *MemberFiltersValidationFieldSet {
+	return &MemberFiltersValidationFieldSet{
+		Email: anvilvalidation.DefineField("email", func(input MemberFilters) anvilvalue.Optional[string] {
+			return input.Email
+		}),
+	}
 })

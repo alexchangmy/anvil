@@ -12,8 +12,8 @@ import (
 	"github.com/alexchangmy/anvil/diagnostics"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/callback"
-	"github.com/alexchangmy/anvil/internal/credential"
 	"github.com/alexchangmy/anvil/internal/errordiag"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/observability"
@@ -72,7 +72,7 @@ type Engine struct {
 // A collector has exactly one Engine/storage
 // owner, including when that owner is closed. Apply Migrations separately.
 func New(c *Collector, deps Dependencies, config Config) (*Engine, error) {
-	if c == nil || deps.DB == nil || deps.Recorder == nil || credential.IsNil(deps.Clock) {
+	if c == nil || deps.DB == nil || deps.Recorder == nil || nilvalue.Is(deps.Clock) {
 		return nil, invalid("telemetry requires a collector, database, recorder and clock")
 	}
 	if err := config.ValidateWith(c.config); err != nil {

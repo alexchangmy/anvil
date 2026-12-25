@@ -10,9 +10,9 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/admission"
 	"github.com/alexchangmy/anvil/internal/callback"
-	"github.com/alexchangmy/anvil/internal/credential"
 	"github.com/alexchangmy/anvil/internal/errordiag"
 	"github.com/alexchangmy/anvil/internal/errorgraph"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/ratelimit"
@@ -69,7 +69,7 @@ type Requests[M model.Identifiable, K, I any, P Purpose] struct {
 // NewRequests validates dependencies and creates bounded background recovery dispatch.
 // The caller must close the requester to drain its work.
 func NewRequests[M model.Identifiable, K, I any, P Purpose](issuer Issuer[M, K, P], limiter ratelimit.Limiter[I], callbacks RequestCallbacks[M, K, I, P], logger *slog.Logger, config auth.Config) (*Requests[M, K, I, P], error) {
-	if credential.IsNil(issuer) || callbacks.Lookup == nil || callbacks.Deliver == nil || logger == nil {
+	if nilvalue.Is(issuer) || callbacks.Lookup == nil || callbacks.Deliver == nil || logger == nil {
 		return nil, safeerror.NewFault(fault.Invalid, "recovery requests require issuer, lookup, delivery and logger")
 	}
 	for _, err := range []error{issuer.Validate(), limiter.Validate(), config.Validate()} {

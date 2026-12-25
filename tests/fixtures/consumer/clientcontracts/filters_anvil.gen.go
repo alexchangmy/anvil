@@ -6,6 +6,7 @@ package clientcontracts
 import (
 	anvilcontract "github.com/alexchangmy/anvil/contract"
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -22,4 +23,29 @@ var anvilFiltersDescriptor = sync.OnceValue(func() anvilhttp.Query[Filters] {
 		anvilhttp.OptionalQueryParam[Filters, string]("q", anvilhttp.URLType("string", anvilhttp.StringQuery[string]()), func(query *Filters) *anvilvalue.Optional[string] { return &query.Search }).WithPresentation(anvilcontract.Presentation{Kind: "text", LabelKey: "fields.search", HelpKey: ""}),
 		anvilhttp.RepeatedQueryParam[Filters, string, []string]("tag", anvilhttp.URLType("string", anvilhttp.StringQuery[string]()), func(query *Filters) *[]string { return &query.Tags }),
 	)
+})
+
+// FiltersValidationFieldSet retains concrete DTO and value types for validation.
+// Example: FiltersValidationFields()
+type FiltersValidationFieldSet struct {
+	// Search validates the declared query parameter "q".
+	Search anvilvalidation.Field[Filters, anvilvalue.Optional[string]]
+	// Tags validates the declared query parameter "tag".
+	Tags anvilvalidation.Field[Filters, []string]
+}
+
+// FiltersValidationFields returns typed field descriptors.
+// Example: FiltersValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func FiltersValidationFields() FiltersValidationFieldSet { return *anvilFiltersValidationFields() }
+
+var anvilFiltersValidationFields = sync.OnceValue(func() *FiltersValidationFieldSet {
+	return &FiltersValidationFieldSet{
+		Search: anvilvalidation.WithLabelKey(anvilvalidation.DefineField("q", func(input Filters) anvilvalue.Optional[string] {
+			return input.Search
+		}), "fields.search"),
+		Tags: anvilvalidation.DefineField("tag", func(input Filters) []string {
+			return input.Tags
+		}),
+	}
 })

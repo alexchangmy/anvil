@@ -7,6 +7,7 @@ import (
 	anvilcontract "github.com/alexchangmy/anvil/contract"
 	decimal "github.com/alexchangmy/anvil/decimal"
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -26,4 +27,36 @@ var anvilDecimalAmountQueryDescriptor = sync.OnceValue(func() anvilhttp.Query[De
 		anvilhttp.OptionalQueryParam[DecimalAmountQuery, decimal.Decimal]("optional_amount", anvilhttp.TextQuery[decimal.Decimal, *decimal.Decimal](), func(query *DecimalAmountQuery) *anvilvalue.Optional[decimal.Decimal] { return &query.OptionalAmount }).WithPresentation(anvilcontract.Presentation{Kind: "money", LabelKey: "fields.optional_amount", HelpKey: ""}),
 		anvilhttp.QueryParam[DecimalAmountQuery, AppSKU]("sku", anvilhttp.TextQuery[AppSKU, *AppSKU](), func(query *DecimalAmountQuery) *AppSKU { return &query.SKU }).WithPresentation(anvilcontract.Presentation{Kind: "", LabelKey: "fields.sku", HelpKey: ""}),
 	)
+})
+
+// DecimalAmountQueryValidationFieldSet retains concrete DTO and value types for validation.
+// Example: DecimalAmountQueryValidationFields()
+type DecimalAmountQueryValidationFieldSet struct {
+	// Amount validates the declared query parameter "amount".
+	Amount anvilvalidation.Field[DecimalAmountQuery, decimal.Decimal]
+	// OptionalAmount validates the declared query parameter "optional_amount".
+	OptionalAmount anvilvalidation.Field[DecimalAmountQuery, anvilvalue.Optional[decimal.Decimal]]
+	// SKU validates the declared query parameter "sku".
+	SKU anvilvalidation.Field[DecimalAmountQuery, AppSKU]
+}
+
+// DecimalAmountQueryValidationFields returns typed field descriptors.
+// Example: DecimalAmountQueryValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func DecimalAmountQueryValidationFields() DecimalAmountQueryValidationFieldSet {
+	return *anvilDecimalAmountQueryValidationFields()
+}
+
+var anvilDecimalAmountQueryValidationFields = sync.OnceValue(func() *DecimalAmountQueryValidationFieldSet {
+	return &DecimalAmountQueryValidationFieldSet{
+		Amount: anvilvalidation.WithLabelKey(anvilvalidation.DefineField("amount", func(input DecimalAmountQuery) decimal.Decimal {
+			return input.Amount
+		}), "fields.amount"),
+		OptionalAmount: anvilvalidation.WithLabelKey(anvilvalidation.DefineField("optional_amount", func(input DecimalAmountQuery) anvilvalue.Optional[decimal.Decimal] {
+			return input.OptionalAmount
+		}), "fields.optional_amount"),
+		SKU: anvilvalidation.WithLabelKey(anvilvalidation.DefineField("sku", func(input DecimalAmountQuery) AppSKU {
+			return input.SKU
+		}), "fields.sku"),
+	}
 })

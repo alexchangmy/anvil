@@ -8,6 +8,7 @@ import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	httpclient "github.com/alexchangmy/anvil/httpclient"
 	temporal "github.com/alexchangmy/anvil/temporal"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -36,4 +37,86 @@ var anvilOutboundCaptureFiltersDescriptor = sync.OnceValue(func() anvilhttp.Quer
 		anvilhttp.OptionalQueryParam[OutboundCaptureFilters, int32]("status", anvilhttp.URLType("int32", anvilhttp.IntegerQuery[int32]()), func(query *OutboundCaptureFilters) *anvilvalue.Optional[int32] { return &query.Status }),
 		anvilhttp.OptionalQueryParam[OutboundCaptureFilters, temporal.DateTime]("until", anvilhttp.TextQuery[temporal.DateTime, *temporal.DateTime](), func(query *OutboundCaptureFilters) *anvilvalue.Optional[temporal.DateTime] { return &query.Until }),
 	)
+})
+
+// OutboundCaptureFiltersValidationFieldSet retains concrete DTO and value types for validation.
+// Example: OutboundCaptureFiltersValidationFields()
+type OutboundCaptureFiltersValidationFieldSet struct {
+	// Client validates the declared query parameter "client".
+	//
+	// Client matches the client name exactly.
+	//
+	Client anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[httpclient.Name]]
+	// From validates the declared query parameter "from".
+	From anvilvalidation.Field[OutboundCaptureFilters, temporal.DateTime]
+	// Host validates the declared query parameter "host".
+	//
+	// Host matches the stored host exactly, including a port when the URL had one.
+	//
+	Host anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[string]]
+	// Method validates the declared query parameter "method".
+	Method anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[string]]
+	// Operation validates the declared query parameter "operation".
+	//
+	// Operation keeps the attempts of one call.
+	//
+	Operation anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[OperationID]]
+	// Problems validates the declared query parameter "problems".
+	//
+	// Problems keeps attempts that did not complete or answered 400 or above.
+	//
+	Problems anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[bool]]
+	// RequestID validates the declared query parameter "request_id".
+	//
+	// RequestID keeps calls made while handling one inbound request.
+	//
+	RequestID anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[attribution.RequestID]]
+	// Result validates the declared query parameter "result".
+	Result anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[OutboundResult]]
+	// Status validates the declared query parameter "status".
+	Status anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[int32]]
+	// Until validates the declared query parameter "until".
+	Until anvilvalidation.Field[OutboundCaptureFilters, anvilvalue.Optional[temporal.DateTime]]
+}
+
+// OutboundCaptureFiltersValidationFields returns typed field descriptors.
+// Example: OutboundCaptureFiltersValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func OutboundCaptureFiltersValidationFields() OutboundCaptureFiltersValidationFieldSet {
+	return *anvilOutboundCaptureFiltersValidationFields()
+}
+
+var anvilOutboundCaptureFiltersValidationFields = sync.OnceValue(func() *OutboundCaptureFiltersValidationFieldSet {
+	return &OutboundCaptureFiltersValidationFieldSet{
+		Client: anvilvalidation.DefineField("client", func(input OutboundCaptureFilters) anvilvalue.Optional[httpclient.Name] {
+			return input.Client
+		}),
+		From: anvilvalidation.DefineField("from", func(input OutboundCaptureFilters) temporal.DateTime {
+			return input.From
+		}),
+		Host: anvilvalidation.DefineField("host", func(input OutboundCaptureFilters) anvilvalue.Optional[string] {
+			return input.Host
+		}),
+		Method: anvilvalidation.DefineField("method", func(input OutboundCaptureFilters) anvilvalue.Optional[string] {
+			return input.Method
+		}),
+		Operation: anvilvalidation.DefineField("operation", func(input OutboundCaptureFilters) anvilvalue.Optional[OperationID] {
+			return input.Operation
+		}),
+		Problems: anvilvalidation.DefineField("problems", func(input OutboundCaptureFilters) anvilvalue.Optional[bool] {
+			return input.Problems
+		}),
+		RequestID: anvilvalidation.DefineField("request_id", func(input OutboundCaptureFilters) anvilvalue.Optional[attribution.RequestID] {
+			return input.RequestID
+		}),
+		Result: anvilvalidation.DefineField("result", func(input OutboundCaptureFilters) anvilvalue.Optional[OutboundResult] {
+			return input.Result
+		}),
+		Status: anvilvalidation.DefineField("status", func(input OutboundCaptureFilters) anvilvalue.Optional[int32] {
+			return input.Status
+		}),
+		Until: anvilvalidation.DefineField("until", func(input OutboundCaptureFilters) anvilvalue.Optional[temporal.DateTime] {
+			return input.Until
+		}),
+	}
 })

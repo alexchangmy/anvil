@@ -6,7 +6,7 @@ import (
 
 	"github.com/alexchangmy/anvil/contract/manifest"
 	"github.com/alexchangmy/anvil/fault"
-	"github.com/alexchangmy/anvil/internal/generate"
+	"github.com/alexchangmy/anvil/internal/publication"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/openapi"
 )
@@ -74,6 +74,6 @@ func Generate(ctx context.Context, source *manifest.Manifest, options Options) (
 	}
 	outputs[options.Prefix+"_manifest_anvil.gen.json"] = metadata
 	outputs[options.Prefix+"_openapi_anvil.gen.json"] = api
-	report, err := generate.PublishArtifacts(ctx, options.Dir, outputs, options.Check)
-	return Report{Written: report.Written, Removed: report.Removed}, err
+	report, err := publication.PublishArtifacts(ctx, options.Dir, outputs, options.Check)
+	return Report(report), err
 }

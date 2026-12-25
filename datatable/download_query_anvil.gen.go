@@ -6,6 +6,8 @@ package datatable
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	i18n "github.com/alexchangmy/anvil/i18n"
+	temporal "github.com/alexchangmy/anvil/temporal"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -22,5 +24,51 @@ var anvilDownloadQueryDescriptor = sync.OnceValue(func() anvilhttp.Query[Downloa
 		anvilhttp.QueryParam[DownloadQuery, ExportFormat]("format", anvilhttp.URLType("github.com/alexchangmy/anvil/datatable.ExportFormat", anvilhttp.EnumQuery[ExportFormat, *ExportFormat](ExportFormat("").EnumDescriptor())), func(query *DownloadQuery) *ExportFormat { return &query.Format }),
 		anvilhttp.OptionalQueryParam[DownloadQuery, i18n.LocaleID]("locale", anvilhttp.URLType("github.com/alexchangmy/anvil/i18n.LocaleID", anvilhttp.StringQuery[i18n.LocaleID]()), func(query *DownloadQuery) *anvilvalue.Optional[i18n.LocaleID] { return &query.Locale }),
 		anvilhttp.QueryParam[DownloadQuery, string]("request", anvilhttp.URLType("string", anvilhttp.StringQuery[string]()), func(query *DownloadQuery) *string { return &query.Request }),
+		anvilhttp.OptionalQueryParam[DownloadQuery, temporal.ZoneName]("time_zone", anvilhttp.URLType("github.com/alexchangmy/anvil/temporal.ZoneName", anvilhttp.StringQuery[temporal.ZoneName]()), func(query *DownloadQuery) *anvilvalue.Optional[temporal.ZoneName] { return &query.TimeZone }),
 	)
+})
+
+// DownloadQueryValidationFieldSet retains concrete DTO and value types for validation.
+// Example: DownloadQueryValidationFields()
+type DownloadQueryValidationFieldSet struct {
+	// Format validates the declared query parameter "format".
+	Format anvilvalidation.Field[DownloadQuery, ExportFormat]
+	// Locale validates the declared query parameter "locale".
+	//
+	// Locale preserves the issuing request's language. Omitted values use the
+	// download request's negotiated locale.
+	//
+	Locale anvilvalidation.Field[DownloadQuery, anvilvalue.Optional[i18n.LocaleID]]
+	// Request validates the declared query parameter "request".
+	Request anvilvalidation.Field[DownloadQuery, string]
+	// TimeZone validates the declared query parameter "time_zone".
+	//
+	// TimeZone preserves the time zone of the export request. Omitted means the
+	// manager's Config.TimeZone.
+	//
+	TimeZone anvilvalidation.Field[DownloadQuery, anvilvalue.Optional[temporal.ZoneName]]
+}
+
+// DownloadQueryValidationFields returns typed field descriptors.
+// Example: DownloadQueryValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func DownloadQueryValidationFields() DownloadQueryValidationFieldSet {
+	return *anvilDownloadQueryValidationFields()
+}
+
+var anvilDownloadQueryValidationFields = sync.OnceValue(func() *DownloadQueryValidationFieldSet {
+	return &DownloadQueryValidationFieldSet{
+		Format: anvilvalidation.DefineField("format", func(input DownloadQuery) ExportFormat {
+			return input.Format
+		}),
+		Locale: anvilvalidation.DefineField("locale", func(input DownloadQuery) anvilvalue.Optional[i18n.LocaleID] {
+			return input.Locale
+		}),
+		Request: anvilvalidation.DefineField("request", func(input DownloadQuery) string {
+			return input.Request
+		}),
+		TimeZone: anvilvalidation.DefineField("time_zone", func(input DownloadQuery) anvilvalue.Optional[temporal.ZoneName] {
+			return input.TimeZone
+		}),
+	}
 })

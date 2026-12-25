@@ -8,6 +8,7 @@ import (
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/database/migrate"
 	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/namedservice"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
@@ -18,7 +19,7 @@ func (s DatabaseSettings) ScopedSchema(name database.ConnectionName) (database.C
 	}
 	c, ok := s.Connections[name]
 	if !ok {
-		return "", "", safeerror.NewFault(fault.Missing, "database scope is not configured")
+		return "", "", namedservice.Unknown("a database scope", name, settingPath(SettingsConfigKeys().Database.Connections))
 	}
 	if err := c.Validate(); err != nil {
 		return "", "", err

@@ -13,6 +13,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/errorgraph"
 	"github.com/alexchangmy/anvil/internal/httplisten"
 	"github.com/alexchangmy/anvil/internal/lifecycle"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/maintenance"
 	"github.com/alexchangmy/anvil/observability"
@@ -499,7 +500,7 @@ func (r *runtimeState) runKernel(lifetime, caller context.Context, kind KernelKi
 		return callback.Isolated("construct kernel "+string(kind), func() error {
 			var err error
 			kernel, err = definition.factory(&Runtime{r, definition.owner})
-			if err == nil && nilValue(kernel) {
+			if err == nil && nilvalue.Is(kernel) {
 				return safeerror.NewFault(fault.Invalid, "kernel factory returned nil")
 			}
 			return err

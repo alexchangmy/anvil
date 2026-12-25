@@ -62,7 +62,8 @@ Anvil reference itself. The wrapper supplies the resolved file path to OBS.
 
 One application binary runs HTTP, worker, scheduler, and console processes.
 Load bindings once during assembly and register the media preparation handler
-only when this process holds the grant. For example:
+only when this process holds the grant. Framework imports from `github.com/alexchangmy/anvil`: `deployment`,
+`fault`. For example:
 
 <!-- compiled-source: tests/fixtures/consumer/hostcapabilities/guide_workers.go#media-preparation-cache -->
 ```go

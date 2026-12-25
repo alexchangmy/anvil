@@ -9,6 +9,7 @@ import (
 	"github.com/alexchangmy/anvil/contract"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/errorgraph"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/model"
 	"github.com/alexchangmy/anvil/websocket"
 )
@@ -71,7 +72,7 @@ func RealtimeChannel[C any, M model.Identifiable, K comparable, P, D any](id Cha
 	c.definition.client = realtime.payload.Description
 	c.definition.realtime = &ClientRealtimeInfo{Channel: realtime.channel.ID(), Event: realtime.eventName}
 	c.definition.validate = func() error {
-		if nilInterface(publisher) || render == nil || !semantic(string(realtime.eventName)) {
+		if nilvalue.Is(publisher) || render == nil || !semantic(string(realtime.eventName)) {
 			return invalid()
 		}
 		if err := realtime.recipient.Validate(); err != nil {

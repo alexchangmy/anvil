@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/keyspace"
 	"log/slog"
 	"sync"
@@ -20,7 +21,6 @@ import (
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/cacheatomic"
-	"github.com/alexchangmy/anvil/internal/credential"
 	"github.com/alexchangmy/anvil/internal/frameworkadapter"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/internal/sqlname"
@@ -78,7 +78,7 @@ func (c Config) Validate() error {
 	if err := c.limits().Validate(); err != nil {
 		return err
 	}
-	if !sqlname.Valid(c.Schema) || c.Clock != nil && credential.IsNil(c.Clock) || !cacheatomic.ValidPruneInterval(c.PruneInterval) {
+	if !sqlname.Valid(c.Schema) || c.Clock != nil && nilvalue.Is(c.Clock) || !cacheatomic.ValidPruneInterval(c.PruneInterval) {
 		return safeerror.NewFault(fault.Invalid, "invalid PostgreSQL cache configuration")
 	}
 	return nil

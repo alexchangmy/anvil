@@ -226,6 +226,11 @@
           "name": "request",
           "type": "github.com/alexchangmy/anvil/datatable.Request",
           "required": true
+        },
+        {
+          "name": "time_zone",
+          "type": "github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]",
+          "required": false
         }
       ]
     },
@@ -591,6 +596,11 @@
       "format": "date_time"
     },
     {
+      "id": "github.com/alexchangmy/anvil/temporal.ZoneName",
+      "kind": "string",
+      "nullable": false
+    },
+    {
       "id": "github.com/alexchangmy/anvil/value.Nullable[github.com/alexchangmy/anvil/decimal.Decimal]",
       "kind": "alias",
       "nullable": true,
@@ -601,6 +611,12 @@
       "kind": "alias",
       "nullable": true,
       "element": "string"
+    },
+    {
+      "id": "github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]",
+      "kind": "alias",
+      "nullable": false,
+      "element": "github.com/alexchangmy/anvil/temporal.ZoneName"
     },
     {
       "id": "go:4af101177fe720bf0766557228231c42b38635920ef7206f518a04030b3dcdf0",
@@ -953,6 +969,13 @@
           "type": "string",
           "syntax": "text",
           "required": true,
+          "repeated": false
+        },
+        {
+          "name": "time_zone",
+          "type": "github.com/alexchangmy/anvil/temporal.ZoneName",
+          "syntax": "text",
+          "required": false,
           "repeated": false
         }
       ],

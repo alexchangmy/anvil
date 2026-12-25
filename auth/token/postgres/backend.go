@@ -11,7 +11,7 @@ import (
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/database/orm"
 	"github.com/alexchangmy/anvil/fault"
-	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/internal/sqlname"
 	"github.com/alexchangmy/anvil/internal/sqlscope"
@@ -36,7 +36,7 @@ func DefaultConfig() Config { return Config{Schema: "public", Clock: clock.Syste
 
 // Validate requires a valid SQL schema and a non-nil clock.
 func (c Config) Validate() error {
-	if !sqlname.Valid(c.Schema) || credential.IsNil(c.Clock) {
+	if !sqlname.Valid(c.Schema) || nilvalue.Is(c.Clock) {
 		return safeerror.NewFault(fault.Invalid, "token PostgreSQL adapter requires a schema and clock")
 	}
 	return nil

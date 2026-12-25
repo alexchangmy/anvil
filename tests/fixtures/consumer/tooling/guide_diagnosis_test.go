@@ -16,13 +16,12 @@ import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	"github.com/alexchangmy/anvil/testkit"
 	appstest "github.com/alexchangmy/anvil/testkit/application"
-	"github.com/alexchangmy/anvil/testkit/dbassert"
 	httptest "github.com/alexchangmy/anvil/testkit/http"
 )
 
 func logToTest(t testing.TB) application.Option {
 	// doc-example:begin log-to-test
-	logger := application.WithLogger(slog.New(dbassert.RepeatedStatements(t, testkit.LogHandler(t))))
+	logger := application.WithLogger(slog.New(testkit.LogHandler(t)))
 	// doc-example:end log-to-test
 	return logger
 }

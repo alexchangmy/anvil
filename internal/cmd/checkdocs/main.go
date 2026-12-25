@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/alexchangmy/anvil/internal/changelog"
 	"github.com/alexchangmy/anvil/internal/diagnostic"
 	"github.com/alexchangmy/anvil/internal/docrefs"
 	"github.com/alexchangmy/anvil/internal/docsource"
@@ -74,8 +75,11 @@ func checkRepository(root string) error {
 	failures = append(failures, docsource.CheckBindings(documents), docsource.Check(documents), docsource.CheckTypeScriptInputs(root, documents))
 	for _, document := range documents {
 		path := filepath.Join(root, filepath.FromSlash(document.Path))
-		_, err := targets.Index(path, document.Original)
+		anchors, err := targets.Index(path, document.Original)
 		failures = append(failures, err)
+		if err == nil && currentGuide(root, path) {
+			failures = append(failures, checkAgentEntry(cache, document, anchors), checkGuideImports(root, document))
+		}
 		lines := make(map[int]bool, len(document.AgentLines))
 		for _, line := range document.AgentLines {
 			lines[line] = true
@@ -123,6 +127,9 @@ func checkRepository(root string) error {
 			}
 			if err := budget.Take(relative, len(data)); err != nil {
 				return err
+			}
+			if relative == changelog.File {
+				failures = append(failures, changelog.Check(data))
 			}
 			active := currentGuide(root, path) || entry.Name() == "AGENTS.md" || entry.Name() == "README.md" && !strings.HasPrefix(relative, "docs/evidence/") && !strings.Contains(relative, "/testdata/")
 			if active || strings.HasPrefix(relative, ".claude/skills/") {

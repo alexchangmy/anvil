@@ -8,6 +8,7 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/queuefault"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/model"
@@ -49,7 +50,9 @@ func (FailedJob) Format(s fmt.State, _ rune) { _, _ = s.Write([]byte("failed job
 // reported after the lease expired, Reason is the queue's (AttemptLimit or
 // DeliveryLimit) whatever the attempt itself concluded, the handler may have run
 // to completion, and Exceptions includes the returning attempt's own error
-// although the queue's record does not count it.
+// although the queue's record does not count it. To mark the application's own
+// row when a job failed for good, use Workflow.WithCatch instead, which does not
+// depend on a returning worker.
 type FailureSink interface {
 	// RecordFailure records a confirmed terminal failure without changing its queue outcome.
 	RecordFailure(context.Context, FailedJob) error
@@ -58,7 +61,7 @@ type FailureSink interface {
 // WithFailureSink attaches a sink to a standalone worker.
 func WithFailureSink(sink FailureSink) WorkerOption {
 	return func(worker *Worker) error {
-		if sink == nil || isNil(sink) {
+		if nilvalue.Is(sink) {
 			return safeerror.NewFault(fault.Invalid, "job failure sink is required")
 		}
 		worker.sinks = append(worker.sinks, sink)
@@ -83,7 +86,7 @@ func RegisterFailureSink(r *foundation.Registrar, key foundation.Key[*Dispatcher
 		if err != nil {
 			return failureSinkContribution{}, err
 		}
-		if sink == nil || isNil(sink) {
+		if nilvalue.Is(sink) {
 			return failureSinkContribution{}, safeerror.NewFault(fault.Invalid, "job failure sink constructor returned nil")
 		}
 		return failureSinkContribution{sink}, nil

@@ -3,7 +3,7 @@ package websocket
 import (
 	"github.com/alexchangmy/anvil/fault"
 	anvilhttp "github.com/alexchangmy/anvil/http"
-	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
@@ -20,7 +20,7 @@ func NewLocalConnection() *BackendConnection { return &BackendConnection{local: 
 
 // NewClusterConnection validates and borrows a cluster adapter with its configuration.
 func NewClusterConnection(backend ClusterBackend, cluster ClusterConfig) (*BackendConnection, error) {
-	if credential.IsNil(backend) {
+	if nilvalue.Is(backend) {
 		return nil, safeerror.NewFault(fault.Invalid, "realtime connection requires a cluster adapter")
 	}
 	if err := cluster.Validate(); err != nil {

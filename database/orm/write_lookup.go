@@ -5,6 +5,7 @@ import (
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/internal/callback"
 	"github.com/alexchangmy/anvil/internal/lifecore"
+	"github.com/alexchangmy/anvil/internal/ormcore"
 	"github.com/alexchangmy/anvil/internal/querycore"
 	"github.com/alexchangmy/anvil/value"
 	"slices"
@@ -17,7 +18,7 @@ func CreateEach[M any](ctx context.Context, writer database.Transactor, q Query[
 	if err := writeContext(ctx, writer); err != nil {
 		return nil, err
 	}
-	if nilInterface(writer) {
+	if ormcore.NilDescriptor(writer) {
 		return nil, invalid("nil transactor")
 	}
 	if len(drafts) > MaxPerModelWriteRows {

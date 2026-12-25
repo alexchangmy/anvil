@@ -186,6 +186,7 @@ application	field	MFASettings.Config	github.com/alexchangmy/anvil/auth/mfa.Confi
 application	field	MFASettings.Database	github.com/alexchangmy/anvil/database.ConnectionName
 application	field	MFASettings.Enabled	bool
 application	field	MFASettings.Schema	string
+application	field	MaintenanceScheduleSettings.Attachments	github.com/alexchangmy/anvil/application.MaintenanceTaskSettings
 application	field	MaintenanceScheduleSettings.Audit	github.com/alexchangmy/anvil/application.MaintenanceTaskSettings
 application	field	MaintenanceScheduleSettings.Custom	github.com/alexchangmy/anvil/application.MaintenanceTaskSettings
 application	field	MaintenanceScheduleSettings.Defaults	github.com/alexchangmy/anvil/application.MaintenanceTaskSettings
@@ -461,12 +462,19 @@ application	field	SettingsFeaturesIdempotencyConfigKeySet.Enabled	github.com/ale
 application	field	SettingsFeaturesLocalesConfigKeySet.Default	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, github.com/alexchangmy/anvil/i18n.LocaleID]
 application	field	SettingsFeaturesLocalesConfigKeySet.Enabled	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
 application	field	SettingsFeaturesLocalesConfigKeySet.Locales	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []github.com/alexchangmy/anvil/i18n.LocaleID]
+application	field	SettingsFeaturesMaintenanceAttachmentsConfigKeySet.Batch	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
+application	field	SettingsFeaturesMaintenanceAttachmentsConfigKeySet.Disabled	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
+application	field	SettingsFeaturesMaintenanceAttachmentsConfigKeySet.Interval	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
+application	field	SettingsFeaturesMaintenanceAttachmentsConfigKeySet.MaxBatches	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
+application	field	SettingsFeaturesMaintenanceAttachmentsConfigKeySet.Retention	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
+application	field	SettingsFeaturesMaintenanceAttachmentsConfigKeySet.Timeout	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
 application	field	SettingsFeaturesMaintenanceAuditConfigKeySet.Batch	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
 application	field	SettingsFeaturesMaintenanceAuditConfigKeySet.Disabled	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
 application	field	SettingsFeaturesMaintenanceAuditConfigKeySet.Interval	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
 application	field	SettingsFeaturesMaintenanceAuditConfigKeySet.MaxBatches	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
 application	field	SettingsFeaturesMaintenanceAuditConfigKeySet.Retention	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
 application	field	SettingsFeaturesMaintenanceAuditConfigKeySet.Timeout	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
+application	field	SettingsFeaturesMaintenanceConfigKeySet.Attachments	github.com/alexchangmy/anvil/application.SettingsFeaturesMaintenanceAttachmentsConfigKeySet
 application	field	SettingsFeaturesMaintenanceConfigKeySet.Audit	github.com/alexchangmy/anvil/application.SettingsFeaturesMaintenanceAuditConfigKeySet
 application	field	SettingsFeaturesMaintenanceConfigKeySet.Custom	github.com/alexchangmy/anvil/application.SettingsFeaturesMaintenanceCustomConfigKeySet
 application	field	SettingsFeaturesMaintenanceConfigKeySet.Defaults	github.com/alexchangmy/anvil/application.SettingsFeaturesMaintenanceDefaultsConfigKeySet
@@ -696,6 +704,7 @@ application	field	SettingsHTTPProbesConfigKeySet.Readiness	github.com/alexchangm
 application	field	SettingsHTTPProbesConfigKeySet.ReadinessCache	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
 application	field	SettingsHTTPProbesConfigKeySet.ReadinessPath	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, string]
 application	field	SettingsHTTPServerConfigKeySet.AccessLog	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
+application	field	SettingsHTTPServerConfigKeySet.AccessLogActor	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
 application	field	SettingsHTTPServerConfigKeySet.Address	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, string]
 application	field	SettingsHTTPServerConfigKeySet.IdleTimeout	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
 application	field	SettingsHTTPServerConfigKeySet.MaintenanceReadPaths	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []string]
@@ -792,6 +801,7 @@ application	field	SettingsRealtimeConfigPayloadConfigKeySet.Issues	github.com/al
 application	field	SettingsRealtimeConfigPayloadConfigKeySet.Nodes	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
 application	field	SettingsRealtimeConfigPayloadConfigKeySet.Steps	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
 application	field	SettingsRealtimeHTTPConfigKeySet.AccessLog	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
+application	field	SettingsRealtimeHTTPConfigKeySet.AccessLogActor	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
 application	field	SettingsRealtimeHTTPConfigKeySet.Address	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, string]
 application	field	SettingsRealtimeHTTPConfigKeySet.IdleTimeout	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
 application	field	SettingsRealtimeHTTPConfigKeySet.MaintenanceReadPaths	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []string]
@@ -854,6 +864,7 @@ application	field	SettingsServicesCoordinationConfigNamespaceConfigKeySet.Enviro
 application	field	SettingsServicesDatabaseConfigKeySet.Connections	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, github.com/alexchangmy/anvil/infrastructure.DatabaseConnections]
 application	field	SettingsServicesDatabaseConfigKeySet.Default	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, github.com/alexchangmy/anvil/database.ConnectionName]
 application	field	SettingsServicesDatabaseConfigKeySet.MaxConnections	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
+application	field	SettingsServicesDatabaseConfigKeySet.SlowQueryThreshold	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, time.Duration]
 application	field	SettingsServicesHTTPClientsConfigKeySet.Clients	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, github.com/alexchangmy/anvil/infrastructure.HTTPClients]
 application	field	SettingsServicesHTTPClientsConfigKeySet.Default	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, github.com/alexchangmy/anvil/httpclient.Name]
 application	field	SettingsServicesJobsConfigKeySet.Connections	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, github.com/alexchangmy/anvil/infrastructure.JobConnections]
@@ -941,6 +952,7 @@ application	func	Authorization	(github.com/alexchangmy/anvil/foundation.Provider
 application	func	Authorize	[$0 github.com/alexchangmy/anvil/application.authorizationDeclaration]($0) github.com/alexchangmy/anvil/application.AuthorizationDeclaration
 application	func	BrowserGuardSettingsConfigKeys	() github.com/alexchangmy/anvil/application.BrowserGuardSettingsConfigKeySet
 application	func	BrowserGuardSettingsConfigSchema	() (*github.com/alexchangmy/anvil/config.Schema[github.com/alexchangmy/anvil/application.BrowserGuardSettings], error)
+application	func	CatalogDeclarations	(context.Context, github.com/alexchangmy/anvil/i18n.LocaleCatalog, []github.com/alexchangmy/anvil/i18n.MessageDefinition, ...io/fs.FS) (github.com/alexchangmy/anvil/application.FeatureDeclarations, error)
 application	func	DefaultAuthSettings	() github.com/alexchangmy/anvil/application.AuthSettings
 application	func	DefaultBrowserGuardSettings	(github.com/alexchangmy/anvil/auth.GuardName) github.com/alexchangmy/anvil/application.BrowserGuardSettings
 application	func	DefaultErrorLogSettings	() github.com/alexchangmy/anvil/application.ErrorLogSettings
@@ -1038,6 +1050,7 @@ application	method	Services.Time	() github.com/alexchangmy/anvil/temporal.Servic
 application	method	Services.Tokens	() (*github.com/alexchangmy/anvil/auth/token.Store, error)
 application	method	Services.Translations	() (*github.com/alexchangmy/anvil/translations.Manager, error)
 application	method	Services.WebhookCaptures	() (*github.com/alexchangmy/anvil/webhook/capture.Store, error)
+application	method	Settings.RealtimeConnection	() (github.com/alexchangmy/anvil/infrastructure.RealtimeConnectionSettings, bool)
 application	method	Settings.WithDatabaseScopes	(github.com/alexchangmy/anvil/infrastructure.DatabaseSettings) (github.com/alexchangmy/anvil/application.Settings, error)
 application	method	authorizationDeclaration.Registration	() github.com/alexchangmy/anvil/auth.Registration
 application	method	authorizationDeclaration.Validate	() error
@@ -1162,6 +1175,7 @@ application	type	SettingsFeaturesHealthConfigKeySet	struct
 application	type	SettingsFeaturesIdempotencyConfigConfigKeySet	struct
 application	type	SettingsFeaturesIdempotencyConfigKeySet	struct
 application	type	SettingsFeaturesLocalesConfigKeySet	struct
+application	type	SettingsFeaturesMaintenanceAttachmentsConfigKeySet	struct
 application	type	SettingsFeaturesMaintenanceAuditConfigKeySet	struct
 application	type	SettingsFeaturesMaintenanceConfigKeySet	struct
 application	type	SettingsFeaturesMaintenanceCustomConfigKeySet	struct
@@ -1300,6 +1314,7 @@ attachments	const	MaxCollectionFiles	untyped int
 attachments	const	MaxOwnerCleanup	untyped int
 attachments	const	MaxOwnerIntents	untyped int
 attachments	const	MaxPropertiesBytes	untyped int
+attachments	const	MaxReconcileBatch	untyped int
 attachments	const	MaxRegenerationBatch	untyped int
 attachments	const	MaxVariants	untyped int
 attachments	const	MigrationOrigin	github.com/alexchangmy/anvil/database/migrate.Origin
@@ -1434,6 +1449,7 @@ attachments	method	Attachment.Format	(fmt.State, int32)
 attachments	method	Attachment.MarshalJSON	() ([]uint8, error)
 attachments	method	Attachment.Owner	() github.com/alexchangmy/anvil/model.Reference[$0, $1]
 attachments	method	Batch.Get	(github.com/alexchangmy/anvil/model.Reference[$0, $1]) ([]github.com/alexchangmy/anvil/attachments.Attachment[$0, $1], error)
+attachments	method	Collection.Accepts	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/internal/upload.Source) (bool, error)
 attachments	method	Collection.Add	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/attachments.Upload) (github.com/alexchangmy/anvil/attachments.Result[$0, $1], error)
 attachments	method	Collection.AddFromURL	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/attachments.RemoteSource) (github.com/alexchangmy/anvil/attachments.Result[$0, $1], error)
 attachments	method	Collection.AddIn	(context.Context, *github.com/alexchangmy/anvil/database.Tx, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/attachments.Prepared[$0, $1]) (github.com/alexchangmy/anvil/attachments.Result[$0, $1], error)
@@ -1443,6 +1459,7 @@ attachments	method	Collection.Detach	(context.Context, *github.com/alexchangmy/a
 attachments	method	Collection.DetachIn	(context.Context, *github.com/alexchangmy/anvil/database.Tx, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]]) (github.com/alexchangmy/anvil/attachments.ChangeResult, error)
 attachments	method	Collection.DetachKeepFile	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]]) (github.com/alexchangmy/anvil/attachments.RetainResult, error)
 attachments	method	Collection.Discard	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/attachments.Prepared[$0, $1]) error
+attachments	method	Collection.DiscardOnRollback	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/attachments.Prepared[$0, $1], error) error
 attachments	method	Collection.Find	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]]) (github.com/alexchangmy/anvil/attachments.Attachment[$0, $1], error)
 attachments	method	Collection.First	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1]) (github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/attachments.Attachment[$0, $1]], error)
 attachments	method	Collection.FirstIn	(context.Context, *github.com/alexchangmy/anvil/database.Tx, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1]) (github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/attachments.Attachment[$0, $1]], error)
@@ -1467,6 +1484,7 @@ attachments	method	Collection.Reorder	(context.Context, *github.com/alexchangmy/
 attachments	method	Collection.Replace	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/attachments.Upload) (github.com/alexchangmy/anvil/attachments.Result[$0, $1], error)
 attachments	method	Collection.ReplaceIn	(context.Context, *github.com/alexchangmy/anvil/database.Tx, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/attachments.Prepared[$0, $1]) (github.com/alexchangmy/anvil/attachments.Result[$0, $1], error)
 attachments	method	Collection.Resolve	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/i18n.LocaleID) (github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/attachments.Resolved[$0, $1]], error)
+attachments	method	Collection.SaveFile	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]], string) (github.com/alexchangmy/anvil/attachments.Attachment[$0, $1], error)
 attachments	method	Collection.SetProperties	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]], github.com/alexchangmy/anvil/value.JSON[encoding/json/jsontext.Value]) (github.com/alexchangmy/anvil/attachments.Attachment[$0, $1], error)
 attachments	method	Collection.TemporaryURL	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/model.Reference[$0, $1], github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]], time.Duration) (github.com/alexchangmy/anvil/storage.TemporaryURL, error)
 attachments	method	Collection.TemporaryURLOf	(context.Context, *github.com/alexchangmy/anvil/attachments.Manager, github.com/alexchangmy/anvil/attachments.Attachment[$0, $1], github.com/alexchangmy/anvil/storage.LinkOptions) (github.com/alexchangmy/anvil/storage.TemporaryURL, error)
@@ -1515,6 +1533,7 @@ attachments	method	ManyHandle.ClearIn	(context.Context, *github.com/alexchangmy/
 attachments	method	ManyHandle.Describe	() github.com/alexchangmy/anvil/extensions.SlotDescription
 attachments	method	ManyHandle.Detach	(context.Context, $0, github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]]) (github.com/alexchangmy/anvil/attachments.ChangeResult, error)
 attachments	method	ManyHandle.Discard	(context.Context, github.com/alexchangmy/anvil/attachments.Prepared[$0, $1]) error
+attachments	method	ManyHandle.DiscardOnRollback	(context.Context, github.com/alexchangmy/anvil/attachments.Prepared[$0, $1], error) error
 attachments	method	ManyHandle.Format	(fmt.State, int32)
 attachments	method	ManyHandle.From	(*github.com/alexchangmy/anvil/attachments.Manager) github.com/alexchangmy/anvil/attachments.ManyHandle[$0, $1]
 attachments	method	ManyHandle.Name	() github.com/alexchangmy/anvil/attachments.Name
@@ -1542,6 +1561,7 @@ attachments	method	OneHandle.ClearIn	(context.Context, *github.com/alexchangmy/a
 attachments	method	OneHandle.Describe	() github.com/alexchangmy/anvil/extensions.SlotDescription
 attachments	method	OneHandle.Detach	(context.Context, $0, github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/attachments.FileOf[$0]]) (github.com/alexchangmy/anvil/attachments.ChangeResult, error)
 attachments	method	OneHandle.Discard	(context.Context, github.com/alexchangmy/anvil/attachments.Prepared[$0, $1]) error
+attachments	method	OneHandle.DiscardOnRollback	(context.Context, github.com/alexchangmy/anvil/attachments.Prepared[$0, $1], error) error
 attachments	method	OneHandle.Format	(fmt.State, int32)
 attachments	method	OneHandle.From	(*github.com/alexchangmy/anvil/attachments.Manager) github.com/alexchangmy/anvil/attachments.OneHandle[$0, $1]
 attachments	method	OneHandle.Name	() github.com/alexchangmy/anvil/attachments.Name
@@ -5035,6 +5055,7 @@ database/orm	func	ConflictSet	[$0 interface{}, $1 interface{}, $2 interface{}, $
 database/orm	func	ContainedByDocument	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}, $4 github.com/alexchangmy/anvil/database/orm.JSONColumnKind, $5 github.com/alexchangmy/anvil/database/orm.ColumnRole](github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $1, $2, $3, $4, $5], $1) github.com/alexchangmy/anvil/database/orm.Predicate[$0]
 database/orm	func	Contains	[$0 interface{}, $1 ~string, $2 interface{}, $3 interface{}, $4 github.com/alexchangmy/anvil/database/orm.TextColumnKind, $5 github.com/alexchangmy/anvil/database/orm.ColumnRole](github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $1, $2, $3, $4, $5], $1) github.com/alexchangmy/anvil/database/orm.Predicate[$0]
 database/orm	func	ContainsDocument	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}, $4 github.com/alexchangmy/anvil/database/orm.JSONColumnKind, $5 github.com/alexchangmy/anvil/database/orm.ColumnRole](github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $1, $2, $3, $4, $5], $1) github.com/alexchangmy/anvil/database/orm.Predicate[$0]
+database/orm	func	ContainsElement	[$0 interface{}, $1 ~[]$2, $2 interface{}, $3 interface{}, $4 interface{}, $5 github.com/alexchangmy/anvil/database/orm.JSONColumnKind, $6 github.com/alexchangmy/anvil/database/orm.ColumnRole](github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, github.com/alexchangmy/anvil/value.JSON[$1], $3, $4, $5, $6], $2) github.com/alexchangmy/anvil/database/orm.Predicate[$0]
 database/orm	func	Count	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Query[$0]) (int64, error)
 database/orm	func	CreateEach	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Query[$0], [][]github.com/alexchangmy/anvil/database/orm.Assignment[$0]) ([]$0, error)
 database/orm	func	CreateOrFirst	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Query[$0], ...github.com/alexchangmy/anvil/database/orm.Assignment[$0]) ($0, error)
@@ -5066,6 +5087,7 @@ database/orm	func	ExplainAnalyzeLocked	[$0 interface{}](context.Context, *github
 database/orm	func	ExplainLocked	[$0 interface{}](context.Context, *github.com/alexchangmy/anvil/database.Tx, github.com/alexchangmy/anvil/database/orm.LockedQuery[$0]) (github.com/alexchangmy/anvil/internal/querycore.Plan, error)
 database/orm	func	Find	[$0 interface{}, $1 comparable](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Table[$0, $1], $1) (github.com/alexchangmy/anvil/value.Optional[$0], error)
 database/orm	func	FindMany	[$0 interface{}, $1 comparable](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Table[$0, $1], []$1) (map[$1]$0, error)
+database/orm	func	FindManyFrom	[$0 interface{}, $1 comparable](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Query[$0], github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $1, $1, $1, github.com/alexchangmy/anvil/database/orm.KeyKind, github.com/alexchangmy/anvil/database/orm.LookupKeyRole], []$1) (map[$1]$0, error)
 database/orm	func	First	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Query[$0]) (github.com/alexchangmy/anvil/value.Optional[$0], error)
 database/orm	func	FirstLocked	[$0 interface{}](context.Context, *github.com/alexchangmy/anvil/database.Tx, github.com/alexchangmy/anvil/database/orm.LockedQuery[$0]) (github.com/alexchangmy/anvil/value.Optional[$0], error)
 database/orm	func	FirstOrCreate	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Query[$0], ...github.com/alexchangmy/anvil/database/orm.Assignment[$0]) ($0, error)
@@ -5252,6 +5274,7 @@ database/orm	method	Changes.Operation	() github.com/alexchangmy/anvil/value.Opti
 database/orm	method	Changes.String	() string
 database/orm	method	Conflict.DoNothing	() github.com/alexchangmy/anvil/database/orm.Conflict[$0]
 database/orm	method	Conflict.DoUpdate	(...github.com/alexchangmy/anvil/database/orm.ConflictUpdate[$0]) github.com/alexchangmy/anvil/database/orm.Conflict[$0]
+database/orm	method	Conflict.DoUpdateAssigned	() github.com/alexchangmy/anvil/database/orm.Conflict[$0]
 database/orm	method	Conflict.Format	(fmt.State, int32)
 database/orm	method	Conflict.GoString	() string
 database/orm	method	Conflict.String	() string
@@ -6397,6 +6420,8 @@ database/orm/rows	func	ConflictWhereRows	[$0 interface{}](github.com/alexchangmy
 database/orm/rows	func	Correlate	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/database/orm/rows.ScopeSource[$0], github.com/alexchangmy/anvil/database/orm/rows.SelectionSource[$1]) github.com/alexchangmy/anvil/database/orm/rows.CorrelatedSource[$0, $1]
 database/orm/rows	func	CorrelatedScalarNullableRowQuery	[$0 interface{}, $1 interface{}, $2 interface{}](github.com/alexchangmy/anvil/database/orm/rows.CorrelatedScalar[$0, $1, github.com/alexchangmy/anvil/value.Nullable[$2]]) github.com/alexchangmy/anvil/database/orm/expr.rowExpression[*$0, github.com/alexchangmy/anvil/value.Nullable[$2]]
 database/orm/rows	func	CorrelatedScalarRowQuery	[$0 interface{}, $1 interface{}, $2 interface{}](github.com/alexchangmy/anvil/database/orm/rows.CorrelatedScalar[$0, $1, $2]) github.com/alexchangmy/anvil/database/orm/expr.rowExpression[*$0, github.com/alexchangmy/anvil/value.Nullable[$2]]
+database/orm/rows	func	CountEach	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Query[$0], ...github.com/alexchangmy/anvil/database/orm/rows.Counter[$0]) (int64, error)
+database/orm/rows	func	CountWhere	[$0 interface{}](*int64, ...github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]) github.com/alexchangmy/anvil/database/orm/rows.Counter[$0]
 database/orm/rows	func	CrossJoin	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/database/orm/rows.Source[$0], github.com/alexchangmy/anvil/database/orm/rows.JoinTable[$1]) github.com/alexchangmy/anvil/database/orm/rows.CrossJoined[$0, $1]
 database/orm/rows	func	CrossJoinLateral	[$0 interface{}, $1 interface{}, $2 interface{}](github.com/alexchangmy/anvil/database/orm/rows.Source[$0], github.com/alexchangmy/anvil/database/orm/rows.LateralSource[$1, $0, $2]) github.com/alexchangmy/anvil/database/orm/rows.CrossJoined[$0, github.com/alexchangmy/anvil/database/orm/rows.Alias[$1, $2]]
 database/orm/rows	func	CursorFor	[$0 interface{}](github.com/alexchangmy/anvil/database/orm/rows.RecordSource[$0]) github.com/alexchangmy/anvil/database/orm/rows.CursorQuery[$0]
@@ -6757,6 +6782,7 @@ database/orm/rows	type	CorrelatedRecord	[$0 interface{}, $1 interface{}, $2 inte
 database/orm/rows	type	CorrelatedScalar	[$0 interface{}, $1 interface{}, $2 interface{}]struct
 database/orm/rows	type	CorrelatedSource	[$0 interface{}, $1 interface{}]struct
 database/orm/rows	type	Correlation	[$0 interface{}, $1 interface{}]struct
+database/orm/rows	type	Counter	[$0 interface{}]struct
 database/orm/rows	type	Cross	[$0 interface{}, $1 interface{}]struct
 database/orm/rows	type	CrossJoined	[$0 interface{}, $1 interface{}]struct
 database/orm/rows	type	CursorQuery	[$0 interface{}]struct
@@ -7023,6 +7049,11 @@ datatable	field	Description.Row	github.com/alexchangmy/anvil/contract.Schema "js
 datatable	field	DownloadQuery.Format	github.com/alexchangmy/anvil/datatable.ExportFormat "query:\"format\""
 datatable	field	DownloadQuery.Locale	github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/i18n.LocaleID] "query:\"locale\""
 datatable	field	DownloadQuery.Request	string "query:\"request\""
+datatable	field	DownloadQuery.TimeZone	github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName] "query:\"time_zone\""
+datatable	field	DownloadQueryValidationFieldSet.Format	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.DownloadQuery, github.com/alexchangmy/anvil/datatable.ExportFormat]
+datatable	field	DownloadQueryValidationFieldSet.Locale	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.DownloadQuery, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/i18n.LocaleID]]
+datatable	field	DownloadQueryValidationFieldSet.Request	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.DownloadQuery, string]
+datatable	field	DownloadQueryValidationFieldSet.TimeZone	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.DownloadQuery, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]]
 datatable	field	ExportOptions.ByteOrderMark	bool "json:\"byte_order_mark,omitempty\""
 datatable	field	ExportOptions.Format	github.com/alexchangmy/anvil/datatable.ExportFormat "json:\"format\""
 datatable	field	ExportOptions.Name	string "json:\"name,omitempty\""
@@ -7033,8 +7064,10 @@ datatable	field	ExportOptionsValidationFieldSet.Name	github.com/alexchangmy/anvi
 datatable	field	ExportOptionsValidationFieldSet.Presentation	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.ExportOptions, github.com/alexchangmy/anvil/datatable.Presentation]
 datatable	field	ExportRequest.Format	github.com/alexchangmy/anvil/datatable.ExportFormat "json:\"format\""
 datatable	field	ExportRequest.Request	github.com/alexchangmy/anvil/datatable.Request "json:\"request\""
+datatable	field	ExportRequest.TimeZone	github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName] "json:\"time_zone,omitzero\""
 datatable	field	ExportRequestValidationFieldSet.Format	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.ExportRequest, github.com/alexchangmy/anvil/datatable.ExportFormat]
 datatable	field	ExportRequestValidationFieldSet.Request	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.ExportRequest, github.com/alexchangmy/anvil/datatable.Request]
+datatable	field	ExportRequestValidationFieldSet.TimeZone	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.ExportRequest, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]]
 datatable	field	ExportTicket.ExpiresAt	github.com/alexchangmy/anvil/temporal.DateTime "json:\"expires_at\""
 datatable	field	ExportTicket.URL	string "json:\"url\""
 datatable	field	ExportTicketValidationFieldSet.ExpiresAt	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.ExportTicket, github.com/alexchangmy/anvil/temporal.DateTime]
@@ -7068,6 +7101,7 @@ datatable	field	RequestValidationFieldSet.Page	github.com/alexchangmy/anvil/vali
 datatable	field	RequestValidationFieldSet.Search	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.Request, string]
 datatable	field	RequestValidationFieldSet.Size	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.Request, int]
 datatable	field	RequestValidationFieldSet.Sort	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/datatable.Request, []github.com/alexchangmy/anvil/datatable.Sort]
+datatable	field	Restricted.Table	embedded github.com/alexchangmy/anvil/datatable.Table[$0, $1, github.com/alexchangmy/anvil/auth.Guard[$2]]
 datatable	field	RoutesConfig.Authority	func(context.Context, $0) ($1, error)
 datatable	field	RoutesConfig.Clock	github.com/alexchangmy/anvil/clock.Clock
 datatable	field	RoutesConfig.Guard	github.com/alexchangmy/anvil/http.GuardBinding[$0]
@@ -7109,6 +7143,7 @@ datatable	func	DirectionCodec	() github.com/alexchangmy/anvil/database/codec.Cod
 datatable	func	DirectionValues	() []github.com/alexchangmy/anvil/datatable.Direction
 datatable	func	DownloadEndpoint	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}, $4 interface{}](github.com/alexchangmy/anvil/datatable.Table[$0, $1, $2], github.com/alexchangmy/anvil/http.Route[$3], github.com/alexchangmy/anvil/http.Query[$4], github.com/alexchangmy/anvil/http.Response[github.com/alexchangmy/anvil/http.Download], ...github.com/alexchangmy/anvil/http.EndpointOption) github.com/alexchangmy/anvil/http.Endpoint[$3, $4, github.com/alexchangmy/anvil/http.NoBody, github.com/alexchangmy/anvil/http.Download]
 datatable	func	DownloadQueryDescriptor	() github.com/alexchangmy/anvil/http.Query[github.com/alexchangmy/anvil/datatable.DownloadQuery]
+datatable	func	DownloadQueryValidationFields	() github.com/alexchangmy/anvil/datatable.DownloadQueryValidationFieldSet
 datatable	func	DynamicColumn	[$0 interface{}, $1 interface{}, $2 interface{}](github.com/alexchangmy/anvil/validation.Binding[$1, $2], github.com/alexchangmy/anvil/i18n.MessageKey, github.com/alexchangmy/anvil/datatable.DynamicSlot[$0, $2], ...github.com/alexchangmy/anvil/datatable.ColumnOption[$0, $2]) github.com/alexchangmy/anvil/datatable.ColumnRegistration[$0, $1]
 datatable	func	Enum	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}, $4 github.com/alexchangmy/anvil/database/orm.RequiredEnumColumnKind, $5 github.com/alexchangmy/anvil/database/orm.ColumnRole, $6 interface{EnumDescriptor() github.com/alexchangmy/anvil/enum.Descriptor[$6]; github.com/alexchangmy/anvil/enum.Scalar}](github.com/alexchangmy/anvil/validation.Binding[$1, $6], github.com/alexchangmy/anvil/i18n.MessageKey, github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $6, $2, $3, $4, $5], github.com/alexchangmy/anvil/http.PathCodec[$6], ...github.com/alexchangmy/anvil/datatable.ColumnFeature) github.com/alexchangmy/anvil/datatable.ColumnRegistration[$0, $1]
 datatable	func	ExportAccess	[$0 interface{}](github.com/alexchangmy/anvil/http.AccessRule[$0]) github.com/alexchangmy/anvil/datatable.ExportOption[$0]
@@ -7154,6 +7189,7 @@ datatable	func	ReadAccess	[$0 interface{}](github.com/alexchangmy/anvil/http.Acc
 datatable	func	Related	[$0 interface{}, $1 interface{}, $2 interface{}](github.com/alexchangmy/anvil/datatable.FilterSource[$1, $2], func(github.com/alexchangmy/anvil/database/orm/expr.predicate[*$1]) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]) github.com/alexchangmy/anvil/datatable.FilterSource[$0, $2]
 datatable	func	RequestJSON	() github.com/alexchangmy/anvil/contract.JSON[github.com/alexchangmy/anvil/datatable.Request]
 datatable	func	RequestValidationFields	() github.com/alexchangmy/anvil/datatable.RequestValidationFieldSet
+datatable	func	Restrict	[$0 interface{}, $1 interface{}, $2 interface{}](github.com/alexchangmy/anvil/datatable.Spec[$0, $1, github.com/alexchangmy/anvil/auth.Guard[$2]], github.com/alexchangmy/anvil/auth.Capability[$2], ...github.com/alexchangmy/anvil/auth.Capability[$2]) github.com/alexchangmy/anvil/datatable.Restricted[$0, $1, $2]
 datatable	func	Routes	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}](github.com/alexchangmy/anvil/http.Scope, github.com/alexchangmy/anvil/datatable.Table[$0, $1, $3], github.com/alexchangmy/anvil/datatable.RoutesConfig[$2, $3], github.com/alexchangmy/anvil/datatable.ReadOption[$2], ...github.com/alexchangmy/anvil/datatable.ExportOption[$2]) ([]github.com/alexchangmy/anvil/http.RouteRegistration, error)
 datatable	func	ScalarCell	[$0 interface{}](github.com/alexchangmy/anvil/http.PathCodec[$0]) github.com/alexchangmy/anvil/datatable.Cell[$0]
 datatable	func	ScanWith	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/database/orm.ColumnOption[$1]) github.com/alexchangmy/anvil/datatable.ColumnOption[$0, $1]
@@ -7204,6 +7240,7 @@ datatable	method	Operator.MarshalText	() ([]uint8, error)
 datatable	method	Operator.Validate	() error
 datatable	method	Operator.Value	() (database/sql/driver.Value, error)
 datatable	method	Presentation.Location	() (*time.Location, error)
+datatable	method	Restricted.Routes	(github.com/alexchangmy/anvil/http.Scope, github.com/alexchangmy/anvil/datatable.RoutesConfig[$2, github.com/alexchangmy/anvil/auth.Guard[$2]]) ([]github.com/alexchangmy/anvil/http.RouteRegistration, error)
 datatable	method	RowEquality.Eq	($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]
 datatable	method	RowEquality.In	(...$1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]
 datatable	method	RowEquality.Ne	($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]
@@ -7268,6 +7305,7 @@ datatable	type	Dependencies	struct
 datatable	type	Description	struct
 datatable	type	Direction	string
 datatable	type	DownloadQuery	struct
+datatable	type	DownloadQueryValidationFieldSet	struct
 datatable	type	DynamicBinding	[$0 interface{}, $1 interface{}]struct
 datatable	type	DynamicSlot	[$0 interface{}, $1 interface{}]struct
 datatable	type	ExportFormat	string
@@ -7299,6 +7337,7 @@ datatable	type	Registry	struct
 datatable	type	Request	struct
 datatable	type	RequestFilterRegistration	[$0 interface{}, $1 interface{}]struct
 datatable	type	RequestValidationFieldSet	struct
+datatable	type	Restricted	[$0 interface{}, $1 interface{}, $2 interface{}]struct
 datatable	type	RoutesConfig	[$0 interface{}, $1 interface{}]struct
 datatable	type	RowEquality	[$0 interface{}, $1 interface{}]interface{Eq($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; In(...$1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; Ne($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]}
 datatable	type	RowNullable	[$0 interface{}, $1 interface{}]interface{Eq($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; In(...$1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; IsNotNull() github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; IsNull() github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]; Ne($1) github.com/alexchangmy/anvil/database/orm/expr.predicate[*$0]}
@@ -8812,6 +8851,7 @@ http	field	SecurityRequestEvent.Path	string
 http	field	SecurityRequestEvent.PathTruncated	bool
 http	field	SecurityRequestEvent.Request	github.com/alexchangmy/anvil/http.RequestEvent
 http	field	ServerConfig.AccessLog	bool
+http	field	ServerConfig.AccessLogActor	bool
 http	field	ServerConfig.Address	string
 http	field	ServerConfig.IdleTimeout	time.Duration
 http	field	ServerConfig.MaintenanceReadPaths	[]string "config:\",json\""
@@ -9130,6 +9170,7 @@ http	func	RegisterRouterWithRoutes	(*github.com/alexchangmy/anvil/foundation.Reg
 http	func	RegisterSPA	(*github.com/alexchangmy/anvil/foundation.Registrar, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/http.Router], github.com/alexchangmy/anvil/http.RouteID, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/http.Assets], github.com/alexchangmy/anvil/http.SPAConfig) error
 http	func	RegisterSignedEndpoint	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}](*github.com/alexchangmy/anvil/foundation.Registrar, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/http.Router], github.com/alexchangmy/anvil/http.SignedEndpoint[$0, $1, $2, $3], func(github.com/alexchangmy/anvil/foundation.Resolver) (github.com/alexchangmy/anvil/http.RouteRegistration, error)) error
 http	func	RegisterSignedRoute	[$0 interface{}](*github.com/alexchangmy/anvil/foundation.Registrar, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/http.Router], github.com/alexchangmy/anvil/http.SignedRoute[$0], func(github.com/alexchangmy/anvil/foundation.Resolver) (github.com/alexchangmy/anvil/http.RouteRegistration, error)) error
+http	func	RejectBody	[$0 interface{}, $1 interface{}](context.Context, github.com/alexchangmy/anvil/validation.Field[$0, $1], github.com/alexchangmy/anvil/validation.Spec, github.com/alexchangmy/anvil/validation.Rejection) error
 http	func	RelativeAuthenticatedEndpointURL	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}, $4 interface{}](github.com/alexchangmy/anvil/http.SignedAuthenticatedEndpoint[$0, $1, $2, $3, $4], context.Context, $0, $1, time.Time) (string, error)
 http	func	RelativeAuthenticatedRouteURL	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/http.SignedAuthenticatedRoute[$0, $1], context.Context, $0, time.Time) (string, error)
 http	func	RelativeEndpointURL	[$0 interface{}, $1 interface{}, $2 interface{}, $3 interface{}](github.com/alexchangmy/anvil/http.SignedEndpoint[$0, $1, $2, $3], context.Context, $0, $1, time.Time) (string, error)
@@ -9483,6 +9524,7 @@ http	method*	BrowserSessions.Validate	() error
 http	method*	DetailedError.Error	() string
 http	method*	DetailedError.Unwrap	() error
 http	method*	DetailedError.WithCause	(error) *github.com/alexchangmy/anvil/http.DetailedError
+http	method*	EventSink.Draining	() <-chan struct{}
 http	method*	EventSink.Send	(context.Context, github.com/alexchangmy/anvil/http.Event[$0]) error
 http	method*	MFAChallengeCredential.UnmarshalJSON	([]uint8) error
 http	method*	MultipartError.Error	() string
@@ -10218,6 +10260,16 @@ httpclient/capture	field	OutboundCaptureFilters.RequestID	github.com/alexchangmy
 httpclient/capture	field	OutboundCaptureFilters.Result	github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/httpclient/capture.OutboundResult] "query:\"result\""
 httpclient/capture	field	OutboundCaptureFilters.Status	github.com/alexchangmy/anvil/value.Optional[int32] "query:\"status\""
 httpclient/capture	field	OutboundCaptureFilters.Until	github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.DateTime] "query:\"until\""
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Client	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/httpclient.Name]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.From	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/temporal.DateTime]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Host	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[string]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Method	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[string]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Operation	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/httpclient/capture.Operation]]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Problems	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[bool]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.RequestID	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/attribution.RequestID]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Result	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/httpclient/capture.OutboundResult]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Status	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[int32]]
+httpclient/capture	field	OutboundCaptureFiltersValidationFieldSet.Until	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.DateTime]]
 httpclient/capture	field	OutboundCapturePath.Capture	github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/httpclient/capture.Exchange] "path:\"capture\""
 httpclient/capture	field	OutboundCaptureValidationFieldSet.Attempt	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCapture, int32]
 httpclient/capture	field	OutboundCaptureValidationFieldSet.Client	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/httpclient/capture.OutboundCapture, github.com/alexchangmy/anvil/httpclient.Name]
@@ -10255,6 +10307,7 @@ httpclient/capture	func	OutboundCaptureDetailValidationFields	() github.com/alex
 httpclient/capture	func	OutboundCaptureFieldJSON	() github.com/alexchangmy/anvil/contract.JSON[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureField]
 httpclient/capture	func	OutboundCaptureFieldValidationFields	() github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFieldValidationFieldSet
 httpclient/capture	func	OutboundCaptureFiltersDescriptor	() github.com/alexchangmy/anvil/http.Query[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFilters]
+httpclient/capture	func	OutboundCaptureFiltersValidationFields	() github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureFiltersValidationFieldSet
 httpclient/capture	func	OutboundCaptureJSON	() github.com/alexchangmy/anvil/contract.JSON[github.com/alexchangmy/anvil/httpclient/capture.OutboundCapture]
 httpclient/capture	func	OutboundCaptureModeCodec	() github.com/alexchangmy/anvil/database/codec.Codec[github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureMode]
 httpclient/capture	func	OutboundCaptureModeValues	() []github.com/alexchangmy/anvil/httpclient/capture.OutboundCaptureMode
@@ -10349,6 +10402,7 @@ httpclient/capture	type	OutboundCaptureDetailValidationFieldSet	struct
 httpclient/capture	type	OutboundCaptureField	struct
 httpclient/capture	type	OutboundCaptureFieldValidationFieldSet	struct
 httpclient/capture	type	OutboundCaptureFilters	struct
+httpclient/capture	type	OutboundCaptureFiltersValidationFieldSet	struct
 httpclient/capture	type	OutboundCaptureMode	string
 httpclient/capture	type	OutboundCaptureOmission	string
 httpclient/capture	type	OutboundCapturePath	struct
@@ -11088,6 +11142,7 @@ infrastructure	field	CoordinationSettings.Redis	github.com/alexchangmy/anvil/red
 infrastructure	field	DatabaseSettings.Connections	github.com/alexchangmy/anvil/infrastructure.DatabaseConnections "config:\",secret\""
 infrastructure	field	DatabaseSettings.Default	github.com/alexchangmy/anvil/database.ConnectionName
 infrastructure	field	DatabaseSettings.MaxConnections	int
+infrastructure	field	DatabaseSettings.SlowQueryThreshold	time.Duration
 infrastructure	field	DiskSettings.Cloud	github.com/alexchangmy/anvil/infrastructure.CloudDiskSettings
 infrastructure	field	DiskSettings.Config	github.com/alexchangmy/anvil/storage.Config
 infrastructure	field	DiskSettings.Driver	github.com/alexchangmy/anvil/infrastructure.DiskDriver
@@ -11315,6 +11370,7 @@ infrastructure	field	RedisConnectionSettings.OperationTimeout	time.Duration
 infrastructure	field	RedisConnectionSettings.Password	github.com/alexchangmy/anvil/secret.String
 infrastructure	field	RedisConnectionSettings.PoolTimeout	time.Duration
 infrastructure	field	RedisConnectionSettings.Port	uint16
+infrastructure	field	RedisConnectionSettings.StartupTimeout	time.Duration
 infrastructure	field	RedisConnectionSettings.TLS	github.com/alexchangmy/anvil/redis.TLSMode
 infrastructure	field	RedisConnectionSettings.User	string
 infrastructure	field	RedisConnectionSettingsConfigKeySet.ConnectTimeout	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.RedisConnectionSettings, time.Duration]
@@ -11330,6 +11386,7 @@ infrastructure	field	RedisConnectionSettingsConfigKeySet.OperationTimeout	github
 infrastructure	field	RedisConnectionSettingsConfigKeySet.Password	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.RedisConnectionSettings, github.com/alexchangmy/anvil/secret.String]
 infrastructure	field	RedisConnectionSettingsConfigKeySet.PoolTimeout	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.RedisConnectionSettings, time.Duration]
 infrastructure	field	RedisConnectionSettingsConfigKeySet.Port	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.RedisConnectionSettings, uint16]
+infrastructure	field	RedisConnectionSettingsConfigKeySet.StartupTimeout	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.RedisConnectionSettings, time.Duration]
 infrastructure	field	RedisConnectionSettingsConfigKeySet.TLS	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.RedisConnectionSettings, github.com/alexchangmy/anvil/redis.TLSMode]
 infrastructure	field	RedisConnectionSettingsConfigKeySet.User	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.RedisConnectionSettings, string]
 infrastructure	field	RedisKeySpace.Feature	github.com/alexchangmy/anvil/keyspace.Feature "json:\"feature\""
@@ -11405,6 +11462,7 @@ infrastructure	field	SettingsCoordinationConfigNamespaceConfigKeySet.Environment
 infrastructure	field	SettingsDatabaseConfigKeySet.Connections	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.Settings, github.com/alexchangmy/anvil/infrastructure.DatabaseConnections]
 infrastructure	field	SettingsDatabaseConfigKeySet.Default	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.Settings, github.com/alexchangmy/anvil/database.ConnectionName]
 infrastructure	field	SettingsDatabaseConfigKeySet.MaxConnections	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.Settings, int]
+infrastructure	field	SettingsDatabaseConfigKeySet.SlowQueryThreshold	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.Settings, time.Duration]
 infrastructure	field	SettingsHTTPClientsConfigKeySet.Clients	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.Settings, github.com/alexchangmy/anvil/infrastructure.HTTPClients]
 infrastructure	field	SettingsHTTPClientsConfigKeySet.Default	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.Settings, github.com/alexchangmy/anvil/httpclient.Name]
 infrastructure	field	SettingsJobsConfigKeySet.Connections	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/infrastructure.Settings, github.com/alexchangmy/anvil/infrastructure.JobConnections]
@@ -12078,6 +12136,7 @@ internal/querycore	field	Compiler.Sources	map[string]map[string]github.com/alexc
 internal/querycore	field	Compiler.ValueDepth	int
 internal/querycore	field	ComputedOrder.Expression	github.com/alexchangmy/anvil/internal/querycore.ValueExpression
 internal/querycore	field	Conflict.Action	github.com/alexchangmy/anvil/internal/querycore.ConflictAction
+internal/querycore	field	Conflict.Assigned	bool
 internal/querycore	field	Conflict.Condition	[]github.com/alexchangmy/anvil/internal/querycore.Expression
 internal/querycore	field	Conflict.Constraint	string
 internal/querycore	field	Conflict.Keys	[]github.com/alexchangmy/anvil/internal/querycore.ValueExpression
@@ -12836,6 +12895,7 @@ jobs	func	PrepareOutboxIn	(github.com/alexchangmy/anvil/outbox.Destination, *git
 jobs	func	PreventRetry	(context.Context) bool
 jobs	func	RateLimit	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/ratelimit.Limiter[$1], func($0) $1) github.com/alexchangmy/anvil/jobs.Admission[$0]
 jobs	func	RegisterFailureSink	(*github.com/alexchangmy/anvil/foundation.Registrar, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/jobs.Dispatcher], string, func(github.com/alexchangmy/anvil/foundation.Resolver) (github.com/alexchangmy/anvil/jobs.FailureSink, error)) error
+jobs	func	RegisterFailureText	(*github.com/alexchangmy/anvil/foundation.Registrar, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/jobs.Dispatcher], github.com/alexchangmy/anvil/internal/failuretext.Grant) error
 jobs	func	RegisterJob	[$0 interface{}](*github.com/alexchangmy/anvil/foundation.Registrar, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/jobs.Dispatcher], github.com/alexchangmy/anvil/jobs.Definition[$0], func(github.com/alexchangmy/anvil/foundation.Resolver) (github.com/alexchangmy/anvil/jobs.Declaration, error)) error
 jobs	func	RegisterStatementDetector	(*github.com/alexchangmy/anvil/foundation.Registrar, github.com/alexchangmy/anvil/foundation.Key[*github.com/alexchangmy/anvil/jobs.Dispatcher], *github.com/alexchangmy/anvil/database.StatementDetector) error
 jobs	func	ThrottleExceptions	[$0 interface{}, $1 interface{}](github.com/alexchangmy/anvil/ratelimit.Limiter[$1], func($0) $1, time.Duration) github.com/alexchangmy/anvil/jobs.Throttle[$0]
@@ -13426,6 +13486,7 @@ logging	func	DefaultSinkConfig	() github.com/alexchangmy/anvil/logging.SinkConfi
 logging	func	FieldsFromContext	(context.Context) github.com/alexchangmy/anvil/logging.ContextFields
 logging	func	JSON	(io.Writer, github.com/alexchangmy/anvil/logging.Options) *log/slog.Logger
 logging	func	NewChannels	(github.com/alexchangmy/anvil/logging.ChannelName, ...github.com/alexchangmy/anvil/logging.NamedChannel) (*github.com/alexchangmy/anvil/logging.Channels, error)
+logging	func	OpenFileReader	(string) (*github.com/alexchangmy/anvil/logging.FileReader, error)
 logging	func	PrepareChannels	(github.com/alexchangmy/anvil/logging.ChannelName, map[github.com/alexchangmy/anvil/logging.ChannelName]github.com/alexchangmy/anvil/logging.ChannelSettings, *log/slog.Logger, ...github.com/alexchangmy/anvil/logging.ChannelOption) (*github.com/alexchangmy/anvil/logging.ChannelSet, error)
 logging	func	PrepareSink	(github.com/alexchangmy/anvil/logging.SinkConfig) (*github.com/alexchangmy/anvil/logging.Sink, error)
 logging	func	WithAttrs	(context.Context, ...log/slog.Attr) context.Context
@@ -13452,6 +13513,9 @@ logging	method*	Channels.Default	() (*log/slog.Logger, error)
 logging	method*	Channels.DefaultName	() github.com/alexchangmy/anvil/logging.ChannelName
 logging	method*	Channels.Names	() []github.com/alexchangmy/anvil/logging.ChannelName
 logging	method*	ContextFields.UnmarshalJSON	([]uint8) error
+logging	method*	FileReader.Close	() error
+logging	method*	FileReader.Files	(context.Context) ([]github.com/alexchangmy/anvil/logging.FileInfo, error)
+logging	method*	FileReader.ReadFile	(context.Context, github.com/alexchangmy/anvil/logging.FileRead) (github.com/alexchangmy/anvil/logging.FileChunk, error)
 logging	method*	Sink.ClearFile	(context.Context, github.com/alexchangmy/anvil/logging.FileID) error
 logging	method*	Sink.Close	() error
 logging	method*	Sink.DeleteArchive	(context.Context, github.com/alexchangmy/anvil/logging.FileID) error
@@ -13479,6 +13543,7 @@ logging	type	FileChunk	struct
 logging	type	FileID	string
 logging	type	FileInfo	struct
 logging	type	FileRead	struct
+logging	type	FileReader	struct
 logging	type	NamedChannel	struct
 logging	type	Options	struct
 logging	type	RotationConfig	struct
@@ -14070,6 +14135,7 @@ outbox	alias	ID	[$0 interface{}]github.com/alexchangmy/anvil/model.ID[github.com
 outbox	const	AddClaimIndexes	github.com/alexchangmy/anvil/database/migrate.ID
 outbox	const	AddPublication	github.com/alexchangmy/anvil/database/migrate.ID
 outbox	const	CreateMessages	github.com/alexchangmy/anvil/database/migrate.ID
+outbox	const	IndexFailedMessages	github.com/alexchangmy/anvil/database/migrate.ID
 outbox	const	Introduced	github.com/alexchangmy/anvil/database/migrate.Version
 outbox	const	MigrationOrigin	github.com/alexchangmy/anvil/database/migrate.Origin
 outbox	const	Pending	github.com/alexchangmy/anvil/outbox.PublicationState
@@ -14486,6 +14552,7 @@ redis	field	Config.OperationTimeout	time.Duration
 redis	field	Config.Password	github.com/alexchangmy/anvil/secret.String
 redis	field	Config.PoolTimeout	time.Duration
 redis	field	Config.Port	uint16
+redis	field	Config.StartupTimeout	time.Duration
 redis	field	Config.TLS	github.com/alexchangmy/anvil/redis.TLSMode
 redis	field	Config.TLSConfig	*crypto/tls.Config
 redis	field	Config.User	string
@@ -14938,6 +15005,7 @@ schedule	field	Config.CapacityWait	time.Duration
 schedule	field	Config.Clock	github.com/alexchangmy/anvil/clock.Clock
 schedule	field	Config.Concurrency	int
 schedule	field	Config.DrainTimeout	time.Duration
+schedule	field	Config.FailureText	github.com/alexchangmy/anvil/internal/failuretext.Grant
 schedule	field	Config.Grace	time.Duration
 schedule	field	Config.Group	github.com/alexchangmy/anvil/schedule.Group
 schedule	field	Config.LeadershipTTL	time.Duration
@@ -15475,6 +15543,7 @@ storage	method*	Disk.PutBytes	(context.Context, github.com/alexchangmy/anvil/sto
 storage	method*	Disk.PutFile	(context.Context, github.com/alexchangmy/anvil/storage.ObjectKey, string, github.com/alexchangmy/anvil/storage.PutOptions) (github.com/alexchangmy/anvil/storage.StoredObject, error)
 storage	method*	Disk.ReadBytes	(context.Context, github.com/alexchangmy/anvil/storage.ObjectKey, int64, github.com/alexchangmy/anvil/storage.ReadOptions) ([]uint8, github.com/alexchangmy/anvil/storage.ReadInfo, error)
 storage	method*	Disk.RehearsalRefusals	() uint64
+storage	method*	Disk.SaveFile	(context.Context, github.com/alexchangmy/anvil/storage.ObjectKey, string, github.com/alexchangmy/anvil/storage.ReadOptions) (github.com/alexchangmy/anvil/storage.ReadInfo, error)
 storage	method*	Disk.Stat	(context.Context, github.com/alexchangmy/anvil/storage.ObjectKey, github.com/alexchangmy/anvil/storage.ReadOptions) (github.com/alexchangmy/anvil/storage.ObjectInfo, error)
 storage	method*	Disk.Stats	() github.com/alexchangmy/anvil/storage.Stats
 storage	method*	Disk.TemporaryURL	(context.Context, github.com/alexchangmy/anvil/storage.ObjectKey, github.com/alexchangmy/anvil/storage.LinkOptions) (github.com/alexchangmy/anvil/storage.TemporaryURL, error)
@@ -16087,6 +16156,8 @@ temporal	type	LocalDateTime	struct
 temporal	type	Service	struct
 temporal	type	Time	struct
 temporal	type	ZoneName	string
+testkit	func	Eventually	(testing.TB, time.Duration, func() error)
+testkit	func	HelperProcess	(testing.TB, context.Context, func(*testing.T), ...string) *os/exec.Cmd
 testkit	func	LogHandler	(testing.TB) log/slog.Handler
 testkit	func	Namespace	(testing.TB) github.com/alexchangmy/anvil/keyspace.Namespace
 testkit	func	NewClock	(time.Time) *github.com/alexchangmy/anvil/testkit.Clock
@@ -16242,6 +16313,7 @@ testkit/jobs	func	AssertNotPushed	[$0 interface{}](testing.TB, *github.com/alexc
 testkit/jobs	func	AssertPushed	[$0 interface{}](testing.TB, *github.com/alexchangmy/anvil/jobs.Dispatcher, github.com/alexchangmy/anvil/jobs.Definition[$0], github.com/alexchangmy/anvil/jobs.Queue, func($0) bool)
 testkit/jobs	func	AssertPushedCount	[$0 interface{}](testing.TB, *github.com/alexchangmy/anvil/jobs.Dispatcher, github.com/alexchangmy/anvil/jobs.Definition[$0], github.com/alexchangmy/anvil/jobs.Queue, func($0) bool, int)
 testkit/jobs	func	AssertState	[$0 interface{}](testing.TB, github.com/alexchangmy/anvil/jobs.Definition[$0], *github.com/alexchangmy/anvil/jobs.Dispatcher, github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/jobs.ExecutionOf[$0]], github.com/alexchangmy/anvil/jobs.Queue, github.com/alexchangmy/anvil/jobs.State)
+testkit/jobs	func	AwaitState	[$0 interface{}](testing.TB, github.com/alexchangmy/anvil/jobs.Definition[$0], *github.com/alexchangmy/anvil/jobs.Dispatcher, github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/jobs.ExecutionOf[$0]], github.com/alexchangmy/anvil/jobs.Queue, github.com/alexchangmy/anvil/jobs.State) github.com/alexchangmy/anvil/jobs.Record
 testkit/jobs	func	New	(testing.TB, github.com/alexchangmy/anvil/clock.Clock, ...github.com/alexchangmy/anvil/jobs.Declaration) *github.com/alexchangmy/anvil/testkit/jobs.Harness
 testkit/jobs	func	Pushed	[$0 interface{}](testing.TB, *github.com/alexchangmy/anvil/jobs.Dispatcher, github.com/alexchangmy/anvil/jobs.Definition[$0], github.com/alexchangmy/anvil/jobs.Queue) []$0
 testkit/jobs	type	Harness	struct
@@ -16299,6 +16371,11 @@ testkit/redis	const	UserVariable	untyped string
 testkit/redis	func	Cleanup	(testing.TB, []github.com/alexchangmy/anvil/infrastructure.RedisConnectionInventory)
 testkit/redis	func	CleanupNamespace	(testing.TB, github.com/alexchangmy/anvil/keyspace.Namespace, ...github.com/alexchangmy/anvil/keyspace.Feature)
 testkit/redis	func	Config	(testing.TB) github.com/alexchangmy/anvil/redis.Config
+testkit/schedule	field	Runner.Scheduler	*github.com/alexchangmy/anvil/schedule.Scheduler
+testkit/schedule	func	Start	(testing.TB, time.Time, ...github.com/alexchangmy/anvil/schedule.Declaration) *github.com/alexchangmy/anvil/testkit/schedule.Runner
+testkit/schedule	method*	Runner.AdvanceTo	(time.Time)
+testkit/schedule	method*	Runner.AwaitState	(github.com/alexchangmy/anvil/schedule.ID, time.Time, github.com/alexchangmy/anvil/schedule.State) github.com/alexchangmy/anvil/schedule.Record
+testkit/schedule	type	Runner	struct
 testkit/storage	func	Local	(testing.TB, github.com/alexchangmy/anvil/storage.DiskID) *github.com/alexchangmy/anvil/storage.Disk
 testkit/storage	func	Run	(*testing.T, func(*testing.T) *github.com/alexchangmy/anvil/storage.Disk)
 testkit/telemetry	func	Flush	(testing.TB, *github.com/alexchangmy/anvil/telemetry.Engine)
@@ -16878,6 +16955,8 @@ value	func	Of	[$0 interface{}]($0) github.com/alexchangmy/anvil/value.Nullable[$
 value	func	ParseJSON	[$0 interface{}](string) (github.com/alexchangmy/anvil/value.JSON[$0], error)
 value	func	Set	[$0 interface{}]($0) github.com/alexchangmy/anvil/value.Optional[$0]
 value	func	SupportsJSONKeys	[$0 comparable]() bool
+value	func	ToNullable	[$0 interface{}](github.com/alexchangmy/anvil/value.Optional[$0]) github.com/alexchangmy/anvil/value.Nullable[$0]
+value	func	ToOptional	[$0 interface{}](github.com/alexchangmy/anvil/value.Nullable[$0]) github.com/alexchangmy/anvil/value.Optional[$0]
 value	method	JSON.Decode	() ($0, error)
 value	method	JSON.IsJSONNull	() bool
 value	method	JSON.IsZero	() bool
@@ -17041,6 +17120,12 @@ webhook/capture	field	CapturedRequestFilters.Mode	github.com/alexchangmy/anvil/v
 webhook/capture	field	CapturedRequestFilters.PathPrefix	github.com/alexchangmy/anvil/value.Optional[string] "query:\"path_prefix\""
 webhook/capture	field	CapturedRequestFilters.Status	github.com/alexchangmy/anvil/value.Optional[int32] "query:\"status\""
 webhook/capture	field	CapturedRequestFilters.Until	github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.DateTime] "query:\"until\""
+webhook/capture	field	CapturedRequestFiltersValidationFieldSet.From	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFilters, github.com/alexchangmy/anvil/temporal.DateTime]
+webhook/capture	field	CapturedRequestFiltersValidationFieldSet.Method	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFilters, github.com/alexchangmy/anvil/value.Optional[string]]
+webhook/capture	field	CapturedRequestFiltersValidationFieldSet.Mode	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFilters, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/webhook/capture.CaptureMode]]
+webhook/capture	field	CapturedRequestFiltersValidationFieldSet.PathPrefix	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFilters, github.com/alexchangmy/anvil/value.Optional[string]]
+webhook/capture	field	CapturedRequestFiltersValidationFieldSet.Status	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFilters, github.com/alexchangmy/anvil/value.Optional[int32]]
+webhook/capture	field	CapturedRequestFiltersValidationFieldSet.Until	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFilters, github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.DateTime]]
 webhook/capture	field	CapturedRequestPath.Request	github.com/alexchangmy/anvil/attribution.RequestID "path:\"request\""
 webhook/capture	field	CapturedRequestValidationFieldSet.BodyOmission	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequest, github.com/alexchangmy/anvil/value.Nullable[github.com/alexchangmy/anvil/webhook/capture.CaptureBodyOmission]]
 webhook/capture	field	CapturedRequestValidationFieldSet.BodyState	github.com/alexchangmy/anvil/validation.Field[github.com/alexchangmy/anvil/webhook/capture.CapturedRequest, github.com/alexchangmy/anvil/webhook/capture.CaptureBodyState]
@@ -17088,6 +17173,7 @@ webhook/capture	func	CapturedFieldValidationFields	() github.com/alexchangmy/anv
 webhook/capture	func	CapturedRequestDetailJSON	() github.com/alexchangmy/anvil/contract.JSON[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestDetail]
 webhook/capture	func	CapturedRequestDetailValidationFields	() github.com/alexchangmy/anvil/webhook/capture.CapturedRequestDetailValidationFieldSet
 webhook/capture	func	CapturedRequestFiltersDescriptor	() github.com/alexchangmy/anvil/http.Query[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFilters]
+webhook/capture	func	CapturedRequestFiltersValidationFields	() github.com/alexchangmy/anvil/webhook/capture.CapturedRequestFiltersValidationFieldSet
 webhook/capture	func	CapturedRequestJSON	() github.com/alexchangmy/anvil/contract.JSON[github.com/alexchangmy/anvil/webhook/capture.CapturedRequest]
 webhook/capture	func	CapturedRequestPathDescriptor	() github.com/alexchangmy/anvil/http.Path[github.com/alexchangmy/anvil/webhook/capture.CapturedRequestPath]
 webhook/capture	func	CapturedRequestValidationFields	() github.com/alexchangmy/anvil/webhook/capture.CapturedRequestValidationFieldSet
@@ -17163,6 +17249,7 @@ webhook/capture	type	CapturedRequest	struct
 webhook/capture	type	CapturedRequestDetail	struct
 webhook/capture	type	CapturedRequestDetailValidationFieldSet	struct
 webhook/capture	type	CapturedRequestFilters	struct
+webhook/capture	type	CapturedRequestFiltersValidationFieldSet	struct
 webhook/capture	type	CapturedRequestPath	struct
 webhook/capture	type	CapturedRequestValidationFieldSet	struct
 webhook/capture	type	Config	struct
@@ -17552,6 +17639,9 @@ websocket	field	Snapshot.HistoryEvictions	uint64
 websocket	field	Snapshot.OperationOverloads	uint64
 websocket	field	Snapshot.Publications	uint64
 websocket	field	Snapshot.QueuedBytes	int64
+websocket	field	Snapshot.RefusedByConnectionLimit	uint64
+websocket	field	Snapshot.RefusedByIPLimit	uint64
+websocket	field	Snapshot.RefusedBySubjectLimit	uint64
 websocket	field	Snapshot.Rejected	uint64
 websocket	field	Snapshot.Resubscriptions	uint64
 websocket	field	Snapshot.ResumeReplayed	uint64
@@ -17764,8 +17854,24 @@ websocket	type	options	struct
 websocket	type	publishOptions	struct
 websocket	var	MembershipConflict	*github.com/alexchangmy/anvil/fault.Error
 websocket	var	PolicyConflict	*github.com/alexchangmy/anvil/fault.Error
+websocket/plain	const	ApplicationClosed	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	AssemblyTimeout	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	BinaryMessage	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	CapacityExceeded	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	Expired	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	HandlerReturned	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	InternalFailure	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	InvalidText	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	MessageRejected	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	MessageTooLarge	github.com/alexchangmy/anvil/websocket/plain.CloseCause
 websocket/plain	const	NormalClosure	github.com/alexchangmy/anvil/websocket/plain.CloseCode
+websocket/plain	const	PeerClosed	github.com/alexchangmy/anvil/websocket/plain.CloseCause
 websocket/plain	const	PolicyViolation	github.com/alexchangmy/anvil/websocket/plain.CloseCode
+websocket/plain	const	PongTimeout	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	RateExceeded	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	ServerStopping	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	const	TransportLost	github.com/alexchangmy/anvil/websocket/plain.CloseCause
+websocket/plain	field	ClosedError.Cause	github.com/alexchangmy/anvil/websocket/plain.CloseCause
 websocket/plain	field	Limits.AssemblyTimeout	time.Duration
 websocket/plain	field	Limits.Backpressure	bool
 websocket/plain	field	Limits.CloseTimeout	time.Duration
@@ -17780,6 +17886,7 @@ websocket/plain	field	Limits.OutboundQueue	int
 websocket/plain	field	Limits.PingInterval	time.Duration
 websocket/plain	field	Limits.PongTimeout	time.Duration
 websocket/plain	field	Limits.PongTimeoutCode	github.com/alexchangmy/anvil/websocket/plain.CloseCode
+websocket/plain	field	Limits.SendBackpressure	bool
 websocket/plain	field	Limits.WriteTimeout	time.Duration
 websocket/plain	func	DefaultLimits	() github.com/alexchangmy/anvil/websocket/plain.Limits
 websocket/plain	method	CloseCode.Validate	() error
@@ -17789,6 +17896,10 @@ websocket/plain	method	Conn.ExpireAfter	(time.Duration, $1, github.com/alexchang
 websocket/plain	method	Conn.Read	() ($0, error)
 websocket/plain	method	Conn.Send	(context.Context, $1) error
 websocket/plain	method	Limits.Validate	() error
+websocket/plain	method*	ClosedError.Error	() string
+websocket/plain	method*	ClosedError.Is	(error) bool
+websocket/plain	type	CloseCause	string
 websocket/plain	type	CloseCode	uint16
+websocket/plain	type	ClosedError	struct
 websocket/plain	type	Conn	[$0 interface{}, $1 interface{}]interface{Close(github.com/alexchangmy/anvil/websocket/plain.CloseCode, string) error; CloseWith($1, github.com/alexchangmy/anvil/websocket/plain.CloseCode) error; ExpireAfter(time.Duration, $1, github.com/alexchangmy/anvil/websocket/plain.CloseCode) error; Read() ($0, error); Send(context.Context, $1) error}
 websocket/plain	type	Limits	struct

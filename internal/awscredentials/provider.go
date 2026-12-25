@@ -8,7 +8,7 @@ import (
 
 	"github.com/alexchangmy/anvil/cloud/credentials"
 	"github.com/alexchangmy/anvil/fault"
-	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/aws/aws-sdk-go-v2/aws"
 )
@@ -25,7 +25,7 @@ const refreshSource = "AnvilRefresh"
 type Adapter struct{ Provider credentials.Provider }
 
 func (a Adapter) Retrieve(ctx context.Context) (aws.Credentials, error) {
-	if credential.IsNil(a.Provider) || ctx == nil {
+	if nilvalue.Is(a.Provider) || ctx == nil {
 		return aws.Credentials{}, safeerror.NewFault(fault.Invalid, "cloud credential provider is missing")
 	}
 	if err := ctx.Err(); err != nil {

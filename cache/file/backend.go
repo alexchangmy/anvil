@@ -25,9 +25,9 @@ import (
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/cacheatomic"
-	"github.com/alexchangmy/anvil/internal/credential"
 	"github.com/alexchangmy/anvil/internal/filelock"
 	"github.com/alexchangmy/anvil/internal/frameworkadapter"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/keyspace"
 )
@@ -94,7 +94,7 @@ func (c Config) Validate() error {
 	if err := c.limits().Validate(); err != nil {
 		return err
 	}
-	if !filepath.IsAbs(c.Root) || strings.ContainsRune(c.Root, 0) || credential.IsNil(c.Clock) || !cacheatomic.ValidPruneInterval(c.PruneInterval) || (runtime.GOOS != "darwin" && runtime.GOOS != "linux") {
+	if !filepath.IsAbs(c.Root) || strings.ContainsRune(c.Root, 0) || nilvalue.Is(c.Clock) || !cacheatomic.ValidPruneInterval(c.PruneInterval) || (runtime.GOOS != "darwin" && runtime.GOOS != "linux") {
 		return safeerror.NewFault(fault.Invalid, "invalid file cache configuration")
 	}
 	return nil

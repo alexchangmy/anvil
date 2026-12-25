@@ -23,6 +23,7 @@ import (
 	"github.com/alexchangmy/anvil/i18n"
 	"github.com/alexchangmy/anvil/internal/callback"
 	"github.com/alexchangmy/anvil/internal/contextlink"
+	"github.com/alexchangmy/anvil/internal/filelock"
 	"github.com/alexchangmy/anvil/internal/filename"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/internal/statementmeta"
@@ -300,7 +301,7 @@ func (t Table[S, R, A]) Export(ctx context.Context, m *Manager, subject A, reque
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		file, err := os.CreateTemp(m.config.TempDir, "anvil-report-*")
+		file, err := createExportFile(m.config.TempDir)
 		if err != nil {
 			return safeerror.WrapFailure(fault.Internal, "create export file failed", err)
 		}
@@ -375,6 +376,19 @@ func (t Table[S, R, A]) Export(ctx context.Context, m *Manager, subject A, reque
 		return nil, err
 	}
 	return artifact, nil
+}
+
+const exportFilePrefix = "anvil-report-"
+
+// createExportFile locks the file to show other processes that its owner lives.
+// Every read uses the descriptor, so an export whose lock failed stays whole even
+// when another process removes its name.
+func createExportFile(directory string) (*os.File, error) {
+	file, err := os.CreateTemp(directory, exportFilePrefix+"*")
+	if err == nil {
+		_, _ = filelock.Try(file)
+	}
+	return file, err
 }
 
 // exportBufferBytes batches small CSV/ZIP writes into fewer file writes.

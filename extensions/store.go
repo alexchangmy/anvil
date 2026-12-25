@@ -3,11 +3,11 @@ package extensions
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"time"
 
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/database"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/sqlname"
 	"github.com/alexchangmy/anvil/internal/sqlscope"
 	"github.com/alexchangmy/anvil/internal/workscope"
@@ -41,12 +41,8 @@ func (c Config) Validate() error {
 	if !sqlname.Valid(c.Schema) || c.Clock == nil || c.MaxActive < 1 || c.MaxActive > 1024 || c.Timeout <= 0 || c.Timeout > 10*time.Minute {
 		return invalid("invalid model extension store configuration")
 	}
-	v := reflect.ValueOf(c.Clock)
-	switch v.Kind() {
-	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
-		if v.IsNil() {
-			return invalid("invalid model extension clock")
-		}
+	if nilvalue.Is(c.Clock) {
+		return invalid("invalid model extension clock")
 	}
 	return nil
 }

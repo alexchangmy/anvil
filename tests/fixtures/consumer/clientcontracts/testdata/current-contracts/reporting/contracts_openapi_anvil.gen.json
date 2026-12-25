@@ -97,6 +97,9 @@
           },
           "request": {
             "$ref": "#/components/schemas/Request"
+          },
+          "time_zone": {
+            "$ref": "#/components/schemas/Optional_ZoneName"
           }
         },
         "required": [
@@ -570,6 +573,18 @@
         "type": "string",
         "x-anvil-type-id": "github.com/alexchangmy/anvil/datatable.Operator"
       },
+      "Optional_ZoneName": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ZoneName"
+          }
+        ],
+        "not": {
+          "type": "null"
+        },
+        "title": "github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]",
+        "x-anvil-type-id": "github.com/alexchangmy/anvil/value.Optional[github.com/alexchangmy/anvil/temporal.ZoneName]"
+      },
       "OrderID": {
         "format": "uuid",
         "minLength": 1,
@@ -727,6 +742,11 @@
         "x-anvil-integer-bits": 64,
         "x-anvil-integer-signed": true,
         "x-anvil-type-id": "anvil.test/consumer/reporting.WideLevel"
+      },
+      "ZoneName": {
+        "title": "github.com/alexchangmy/anvil/temporal.ZoneName",
+        "type": "string",
+        "x-anvil-type-id": "github.com/alexchangmy/anvil/temporal.ZoneName"
       }
     },
     "securitySchemes": {
@@ -2352,6 +2372,17 @@
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/String"
+            },
+            "style": "form",
+            "x-anvil-url-syntax": "text"
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "time_zone",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ZoneName"
             },
             "style": "form",
             "x-anvil-url-syntax": "text"

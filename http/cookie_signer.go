@@ -9,6 +9,7 @@ import (
 
 	"github.com/alexchangmy/anvil/clock"
 	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/secret"
 )
@@ -44,7 +45,7 @@ func NewCookieSigner(keys SigningKeys, applicationClock clock.Clock) (CookieSign
 	if err := keys.Validate(); err != nil {
 		return CookieSigner{}, err
 	}
-	if nilCookieValue(applicationClock) {
+	if nilvalue.Is(applicationClock) {
 		return CookieSigner{}, safeerror.NewFault(fault.Invalid, "cookie signer requires an application clock")
 	}
 	return CookieSigner{keys: keys, clock: applicationClock}, nil
@@ -55,7 +56,7 @@ func (s CookieSigner) Validate() error {
 	if err := s.keys.Validate(); err != nil {
 		return err
 	}
-	if nilCookieValue(s.clock) {
+	if nilvalue.Is(s.clock) {
 		return safeerror.NewFault(fault.Invalid, "cookie signer requires an application clock")
 	}
 	return nil

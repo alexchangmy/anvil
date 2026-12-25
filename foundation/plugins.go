@@ -7,6 +7,7 @@ import (
 
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	pluginmanifest "github.com/alexchangmy/anvil/plugin/manifest"
 )
@@ -73,7 +74,7 @@ func (b *Builder) RegisterPlugin(plugins ...Plugin) *Builder {
 			b.err = safeerror.NewFault(fault.Closed, "builder has already been built")
 			break
 		}
-		if nilValue(extension) {
+		if nilvalue.Is(extension) {
 			b.err = safeerror.NewFault(fault.Invalid, "nil plugin")
 			break
 		}

@@ -14,6 +14,8 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
 	"github.com/alexchangmy/anvil/infrastructure"
+	"github.com/alexchangmy/anvil/internal/connectfailure"
+	"github.com/alexchangmy/anvil/internal/namedservice"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
@@ -47,7 +49,7 @@ func (a *App) RunDatabaseCommand(ctx context.Context, invocation dbcommand.Comma
 	}
 	connection, ok := a.databases.Connections[name]
 	if !ok {
-		return safeerror.NewFault(fault.Missing, "selected database connection is not configured")
+		return namedservice.Unknown("--database", name, "services.database.connections")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -89,7 +91,7 @@ func (a *App) RunDatabaseCommand(ctx context.Context, invocation dbcommand.Comma
 	}()
 	if invocation.NeedsDatabase() {
 		if err := db.Start(ctx); err != nil {
-			return err
+			return connectfailure.AtStart("services.database.connections."+string(name), err)
 		}
 	}
 	targets := make([]dbcommand.MigrationTarget, 0, len(registries))

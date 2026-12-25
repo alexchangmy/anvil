@@ -322,7 +322,7 @@ func TestConfiguredMetricsIncludeLoggingAndRealtimeCollectors(t *testing.T) {
 	if err := app.Observability().WritePrometheus(&output); err != nil {
 		t.Fatal(err)
 	}
-	for _, metric := range []string{`anvil_log_records_total{channel="audit"} 0`, `anvil_log_write_failures_total{channel="audit"} 0`, "anvil_realtime_connections 0", "anvil_realtime_streaming 1", "go_goroutines "} {
+	for _, metric := range []string{`anvil_log_records_total{channel="audit"} 0`, `anvil_log_write_failures_total{channel="audit"} 0`, "anvil_realtime_connections 0", "anvil_realtime_streaming 1", `anvil_realtime_refused_total{limit="max_connections_per_ip"} 0`, "go_goroutines "} {
 		if !strings.Contains(output.String(), metric) {
 			t.Fatalf("metrics exposition is missing %q", metric)
 		}

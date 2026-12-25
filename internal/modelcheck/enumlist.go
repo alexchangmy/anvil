@@ -13,6 +13,7 @@ import (
 	"github.com/alexchangmy/anvil/internal/diagnostic"
 	"github.com/alexchangmy/anvil/internal/generate"
 	"github.com/alexchangmy/anvil/internal/modelmeta"
+	"github.com/alexchangmy/anvil/internal/modelmeta/enumfield"
 )
 
 // enumField is a model field whose column holds an enum, with the cases its
@@ -182,7 +183,7 @@ func enumFields(pkg *generate.AnalysisPackage, byPath map[string]*generate.Analy
 			if err != nil || tag.Ignore || field.Embedded() {
 				continue
 			}
-			enum, collection := modelmeta.FieldEnumKind(field.Type(), modelmeta.HasEnumDescriptor)
+			enum, collection := enumfield.FieldEnumKind(field.Type(), enumfield.HasEnumDescriptor)
 			if enum == nil {
 				continue
 			}

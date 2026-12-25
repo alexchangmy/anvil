@@ -10,7 +10,7 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
 	"github.com/alexchangmy/anvil/internal/callback"
-	"github.com/alexchangmy/anvil/internal/generate"
+	"github.com/alexchangmy/anvil/internal/publication"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/plugin/assets"
 	"github.com/alexchangmy/anvil/plugin/manifest"
@@ -89,7 +89,8 @@ func (s *Scaffold[T]) Publish(ctx context.Context, dir string, input T, check bo
 	if err != nil {
 		return Report{}, err
 	}
-	return generate.PublishDistribution(ctx, dir, s.info, files, check)
+	report, err := publication.PublishDistribution(ctx, dir, s.info, files, check)
+	return Report{Written: report.Written, Removed: report.Removed}, err
 }
 
 var declarations = foundation.NewCollection[manifest.Distribution]("plugin.scaffolds")

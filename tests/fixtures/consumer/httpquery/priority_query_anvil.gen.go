@@ -5,6 +5,7 @@ package httpquery
 
 import (
 	anvilhttp "github.com/alexchangmy/anvil/http"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	sync "sync"
 )
 
@@ -19,4 +20,26 @@ var anvilPriorityQueryDescriptor = sync.OnceValue(func() anvilhttp.Query[Priorit
 	return anvilhttp.DefineQuery[PriorityQuery](
 		anvilhttp.QueryParam[PriorityQuery, Priority]("priority", anvilhttp.URLType("anvil.test/consumer/httpquery.Priority", anvilhttp.IntegerQuery[Priority]()), func(query *PriorityQuery) *Priority { return &query.Priority }),
 	)
+})
+
+// PriorityQueryValidationFieldSet retains concrete DTO and value types for validation.
+// Example: PriorityQueryValidationFields()
+type PriorityQueryValidationFieldSet struct {
+	// Priority validates the declared query parameter "priority".
+	Priority anvilvalidation.Field[PriorityQuery, Priority]
+}
+
+// PriorityQueryValidationFields returns typed field descriptors.
+// Example: PriorityQueryValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func PriorityQueryValidationFields() PriorityQueryValidationFieldSet {
+	return *anvilPriorityQueryValidationFields()
+}
+
+var anvilPriorityQueryValidationFields = sync.OnceValue(func() *PriorityQueryValidationFieldSet {
+	return &PriorityQueryValidationFieldSet{
+		Priority: anvilvalidation.DefineField("priority", func(input PriorityQuery) Priority {
+			return input.Priority
+		}),
+	}
 })

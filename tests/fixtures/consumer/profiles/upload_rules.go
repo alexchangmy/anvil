@@ -1,6 +1,8 @@
 package profiles
 
 import (
+	"context"
+
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	"github.com/alexchangmy/anvil/imaging"
 	"github.com/alexchangmy/anvil/validation"
@@ -17,6 +19,16 @@ func DocumentRule() validation.Rule[anvilhttp.UploadedFile] {
 }
 
 // doc-example:end document-kinds
+
+// doc-example:begin collection-upload-rule
+// AvatarRule refuses a file that the policy of the Avatar collection refuses.
+func (s Services) AvatarRule() validation.Rule[anvilhttp.UploadedFile] {
+	return validation.Custom(validation.Spec{ID: "profiles.avatar", Message: "The file is not an accepted image."}, func(ctx context.Context, file anvilhttp.UploadedFile) (bool, error) {
+		return Avatar.Accepts(ctx, s.Attachments, file)
+	})
+}
+
+// doc-example:end collection-upload-rule
 
 // doc-example:begin image-kinds
 func ImageRule(engine *imaging.Engine) validation.Rule[anvilhttp.UploadedFile] {

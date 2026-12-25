@@ -15,7 +15,7 @@ func AnvilRelationOrder[M, N any](r ExistenceRelation[M, N], o ormcore.Order, se
 	if !seal.Valid() {
 		return Order[N]{err: invalid("invalid SQL owner capability")}
 	}
-	if nilInterface(r) {
+	if ormcore.NilDescriptor(r) {
 		return Order[N]{err: invalid("nil relation descriptor")}
 	}
 	plan, err := relationPredicatePlan(r.relationPlan(nil), reflect.TypeFor[M](), reflect.TypeFor[N]())

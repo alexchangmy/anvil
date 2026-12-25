@@ -16,8 +16,8 @@ import (
 	"github.com/alexchangmy/anvil/encryption"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/httpclient"
-	"github.com/alexchangmy/anvil/internal/credential"
 	"github.com/alexchangmy/anvil/internal/identifier"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/internal/sqlname"
 	"github.com/alexchangmy/anvil/internal/sqlscope"
@@ -168,7 +168,7 @@ func New(dependencies Dependencies, config Config) (*Service, error) {
 	if err := config.Validate(); err != nil {
 		return nil, err
 	}
-	if dependencies.DB == nil || credential.IsNil(dependencies.Clock) {
+	if dependencies.DB == nil || nilvalue.Is(dependencies.Clock) {
 		return nil, invalid()
 	}
 	if err := dependencies.Keys.Validate(); err != nil {

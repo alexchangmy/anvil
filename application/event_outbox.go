@@ -8,6 +8,7 @@ import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/foundation"
 	"github.com/alexchangmy/anvil/infrastructure"
+	"github.com/alexchangmy/anvil/internal/namedservice"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/jobs"
 	"github.com/alexchangmy/anvil/outbox"
@@ -105,7 +106,7 @@ func prepareEventOutboxes(s Settings, declarations []EventDeclaration) ([]eventO
 		}
 		connection, exists := s.Services.Jobs.Connections[name]
 		if !exists {
-			return nil, safeerror.NewFault(fault.Missing, "event outbox job connection is not configured")
+			return nil, namedservice.Unknown("features.outbox.events", name, "services.jobs.connections")
 		}
 		if connection.Driver != infrastructure.RedisJobs {
 			return nil, safeerror.NewFault(fault.Invalid, "event outbox requires a durable Redis job connection")

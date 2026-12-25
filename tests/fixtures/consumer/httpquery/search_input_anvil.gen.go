@@ -7,6 +7,7 @@ import (
 	models "anvil.test/consumer/models"
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	model "github.com/alexchangmy/anvil/model"
+	anvilvalidation "github.com/alexchangmy/anvil/validation"
 	anvilvalue "github.com/alexchangmy/anvil/value"
 	sync "sync"
 )
@@ -24,4 +25,36 @@ var anvilSearchInputDescriptor = sync.OnceValue(func() anvilhttp.Query[SearchInp
 		anvilhttp.RepeatedQueryParam[SearchInput, models.Status, []models.Status]("status", anvilhttp.URLType("anvil.test/consumer/models.Status", anvilhttp.EnumQuery[models.Status, *models.Status](models.Status("").EnumDescriptor())), func(query *SearchInput) *[]models.Status { return &query.Statuses }),
 		anvilhttp.QueryParam[SearchInput, model.ID[models.User]]("user", anvilhttp.URLType("github.com/alexchangmy/anvil/model.ID[anvil.test/consumer/models.User]", anvilhttp.ModelIDQuery[models.User]()), func(query *SearchInput) *model.ID[models.User] { return &query.User }),
 	)
+})
+
+// SearchInputValidationFieldSet retains concrete DTO and value types for validation.
+// Example: SearchInputValidationFields()
+type SearchInputValidationFieldSet struct {
+	// Search validates the declared query parameter "q".
+	Search anvilvalidation.Field[SearchInput, anvilvalue.Optional[string]]
+	// Statuses validates the declared query parameter "status".
+	Statuses anvilvalidation.Field[SearchInput, []models.Status]
+	// User validates the declared query parameter "user".
+	User anvilvalidation.Field[SearchInput, model.ID[models.User]]
+}
+
+// SearchInputValidationFields returns typed field descriptors.
+// Example: SearchInputValidationFields()
+// Compose rules with these fields; parameter names and selectors are generated.
+func SearchInputValidationFields() SearchInputValidationFieldSet {
+	return *anvilSearchInputValidationFields()
+}
+
+var anvilSearchInputValidationFields = sync.OnceValue(func() *SearchInputValidationFieldSet {
+	return &SearchInputValidationFieldSet{
+		Search: anvilvalidation.DefineField("q", func(input SearchInput) anvilvalue.Optional[string] {
+			return input.Search
+		}),
+		Statuses: anvilvalidation.DefineField("status", func(input SearchInput) []models.Status {
+			return input.Statuses
+		}),
+		User: anvilvalidation.DefineField("user", func(input SearchInput) model.ID[models.User] {
+			return input.User
+		}),
+	}
 })

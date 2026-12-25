@@ -4,9 +4,7 @@ import (
 	"context"
 
 	"github.com/alexchangmy/anvil/database/orm"
-	"github.com/alexchangmy/anvil/fault"
 	anvilhttp "github.com/alexchangmy/anvil/http"
-	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
 // AuthenticatedNumberedEndpoint supplies a concrete actor before a numbered page read.
@@ -97,7 +95,7 @@ func HandleAuthenticated[P, F, W, A, Page, Response any](e authenticatedPageEndp
 		return anvilhttp.InvalidRouteRegistration(err)
 	}
 	if handler == nil {
-		return anvilhttp.InvalidRouteRegistration(safeerror.NewFault(fault.Invalid, "authenticated pagination endpoint requires a handler"))
+		return e.transport.Handle(nil)
 	}
 	return e.transport.Handle(func(ctx context.Context, actor A, input anvilhttp.Input[P, parameters[F, W], anvilhttp.NoBody]) (Response, error) {
 		in := request(input)

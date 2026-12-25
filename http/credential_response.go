@@ -7,6 +7,7 @@ import (
 	"github.com/alexchangmy/anvil/contract"
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/callback"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/temporal"
 )
@@ -68,7 +69,7 @@ func encodeCredentialResponse[T, W any](d credentialResponseJSON[T, W], ctx cont
 	return d.wire.Encode(ctx, payload, limits)
 }
 func credentialClockValid(source clock.Clock) error {
-	if nilCookieValue(source) {
+	if nilvalue.Is(source) {
 		return safeerror.NewFault(fault.Invalid, "credential response requires a clock")
 	}
 	return nil

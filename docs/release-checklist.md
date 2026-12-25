@@ -24,6 +24,15 @@ from it.
 
 When a release raises `minimum_host_generation` in [protocol.json](../tools/deploy/protocol.json), set `baseline_version` in [run_ci_acceptance.sh](../tools/deploy/tests/run_ci_acceptance.sh) to the oldest published release at that generation.
 
+## Corrections in copied code
+
+An application owns the code that it copied from the Starter or from a guide, so a new
+pin does not correct it. When a security or data-loss defect in such code is corrected,
+list it in the next release's `CHANGELOG.md` entry under "What needs a look before the
+upgrade", also when no file of the framework changed. Start it with
+`**Security fix.** Application code:` or `**Data-loss fix.** Application code:` and name
+the exact edit.
+
 ## Source and compatibility gate
 
 Finish the milestone's source, tests, consumers and documentation first. Confirm
@@ -46,6 +55,25 @@ otherwise state that no live provider check ran for this source. Never claim a
 later account or provider check from historical evidence. Real-account email sends
 are not part of the gate; local SMTP/TLS and provider contract fixtures are the
 email evidence.
+
+## Changelog section
+
+`anvil upgrade` prints what a project has to look at from `CHANGELOG.md`, so every
+release section has this list, before its other lists:
+
+```text
+What needs a look before the upgrade:
+
+- **Behaviour change.** What happens now, what happened before, and what to do.
+- **Upgrade step.** What to run or change by hand.
+```
+
+Each item begins with one of the classes of the
+[compatibility policy](compatibility.md#corrections). Input that is refused now
+belongs in the same list, as **Input rejection.**, and changed deploy tools are
+an **Upgrade step.** When nothing needs a look, write the line `Nothing.` below the
+heading. `make docs-check` holds this shape for every section after v0.7.0 and for
+the list of an `Unreleased` section that has one.
 
 ## Retired-names baseline
 

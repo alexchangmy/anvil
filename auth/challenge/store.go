@@ -3,6 +3,7 @@ package challenge
 import (
 	"github.com/alexchangmy/anvil/fault"
 	"github.com/alexchangmy/anvil/internal/credential"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 )
 
@@ -16,7 +17,7 @@ type Store struct {
 // NewStore validates and borrows backend and creates bounded challenge-operation
 // admission.
 func NewStore(backend Backend, config Config) (*Store, error) {
-	if credential.IsNil(backend) {
+	if nilvalue.Is(backend) {
 		return nil, safeerror.NewFault(fault.Invalid, "challenge store requires a backend")
 	}
 	if err := config.Validate(); err != nil {

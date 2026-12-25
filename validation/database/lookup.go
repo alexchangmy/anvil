@@ -6,11 +6,11 @@ package database
 import (
 	"context"
 	"fmt"
-	"reflect"
 
 	"github.com/alexchangmy/anvil/database"
 	"github.com/alexchangmy/anvil/database/orm"
 	"github.com/alexchangmy/anvil/fault"
+	"github.com/alexchangmy/anvil/internal/nilvalue"
 	"github.com/alexchangmy/anvil/internal/safeerror"
 	"github.com/alexchangmy/anvil/validation"
 )
@@ -139,7 +139,7 @@ func (l ModelLookup[M, V]) Validate() error {
 	if l.core.err != nil {
 		return l.core.err
 	}
-	if isNil(l.core.executor) {
+	if nilvalue.Is(l.core.executor) {
 		return safeerror.NewFault(fault.Invalid, "database validation requires an executor")
 	}
 	if l.core.scoped != nil {
@@ -183,18 +183,6 @@ func (l ModelLookup[M, V]) AnyExist(ctx context.Context, input []V) (bool, error
 		return false, err
 	}
 	return lookup.AnyExist(ctx, l.core.executor, input)
-}
-
-func isNil(value any) bool {
-	if value == nil {
-		return true
-	}
-	ref := reflect.ValueOf(value)
-	switch ref.Kind() {
-	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
-		return ref.IsNil()
-	}
-	return false
 }
 
 func newLookup[M any, V comparable](state lookupState[M, V]) ModelLookup[M, V] {
