@@ -1,4 +1,4 @@
-# Recorded at release v0.8.0.
+# Recorded at release v0.9.0.
 # Exported API of the framework's importable packages: every non-internal,
 # non-main package of the root module, type-checked for linux/amd64,
 # darwin/arm64 and windows/amd64 with cgo off (the union of the three).
@@ -4000,6 +4000,7 @@ contract	method	Presentation.ValidateSchema	(github.com/alexchangmy/anvil/contra
 contract	method	Presentation.ValidateType	(github.com/alexchangmy/anvil/contract.Type) error
 contract	method	Scalar.Description	() (github.com/alexchangmy/anvil/contract.Type, error)
 contract	method	Scalar.Validate	() error
+contract	method	Schema.LabeledEnums	() ([]github.com/alexchangmy/anvil/enum.Definition, error)
 contract	method	Schema.Normalize	() (github.com/alexchangmy/anvil/contract.Schema, error)
 contract	method	Schema.ScalarProperties	(...string) ([]github.com/alexchangmy/anvil/contract.ScalarProperty, error)
 contract	method	UnionValue.IsZero	() bool
@@ -5065,6 +5066,7 @@ database/orm	func	CursorPaginate	[$0 interface{}](context.Context, github.com/al
 database/orm	func	Decrement	[$0 interface{}, $1 github.com/alexchangmy/anvil/database/orm.NumberValue, $2 interface{}, $3 interface{}, $4 github.com/alexchangmy/anvil/database/orm.NumberColumnKind, $5 github.com/alexchangmy/anvil/database/orm.AdjustableRole](github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $1, $2, $3, $4, $5], $1, ...github.com/alexchangmy/anvil/database/orm.Bound[$1]) github.com/alexchangmy/anvil/database/orm.Assignment[$0]
 database/orm	func	DefaultRelationLimits	() github.com/alexchangmy/anvil/internal/querycore.RelationLimits
 database/orm	func	Define	[$0 interface{}, $1 github.com/alexchangmy/anvil/database/orm.CheckedTable](string, func(github.com/alexchangmy/anvil/database/orm.Builder[$0], *$0) $1, ...github.com/alexchangmy/anvil/database/orm.Option) $1
+database/orm	func	DefineGenerated	[$0 interface{}, $1 github.com/alexchangmy/anvil/database/orm.CheckedTable](string, func(github.com/alexchangmy/anvil/database/orm.Builder[$0], *$0) $1, ...github.com/alexchangmy/anvil/database/orm.Option) $1
 database/orm	func	Delete	[$0 interface{}, $1 comparable](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Query[$0], github.com/alexchangmy/anvil/database/orm.ColumnHandle[$0, $1, $1, $1, github.com/alexchangmy/anvil/database/orm.KeyKind, github.com/alexchangmy/anvil/database/orm.LookupKeyRole], $1) ($0, error)
 database/orm	func	DeleteAll	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Query[$0]) (int64, error)
 database/orm	func	DeleteEach	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Query[$0], int) ([]$0, error)

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.9.0 — 2026-12-27
 
 Programs that are built with the framework are more than a fifth smaller, `anvil models check` finds an insert that forgets a required column, the labels of enums reach the browser without a list written by hand, and a foreign program on a server can run under a system account of its own. There is no migration and no new required setting.
 
