@@ -21,7 +21,6 @@ import (
 	"github.com/alexchangmy/anvil/database/codec"
 	"github.com/alexchangmy/anvil/database/orm"
 	"github.com/alexchangmy/anvil/datatable"
-	"github.com/alexchangmy/anvil/enum"
 	anvilhttp "github.com/alexchangmy/anvil/http"
 	"github.com/alexchangmy/anvil/http/pagination"
 	"github.com/alexchangmy/anvil/model"
@@ -235,10 +234,6 @@ func (f Fixture) Manifest(ctx context.Context) (*manifest.Manifest, error) {
 	if err != nil {
 		return nil, err
 	}
-	enumeration, err := localization.Draft.EnumDescriptor().Definition()
-	if err != nil {
-		return nil, err
-	}
 	permission, err := Manage.Description()
 	if err != nil {
 		return nil, err
@@ -277,7 +272,6 @@ func (f Fixture) Manifest(ctx context.Context) (*manifest.Manifest, error) {
 		Catalog:       catalog,
 		Frontend:      frontend,
 		PublicConfig:  publicConfig,
-		Enums:         []enum.Definition{enumeration},
 		Permissions:   []auth.PermissionDescription{permission},
 		Schemas:       []contract.Schema{dynamic, labelSchema, ownerIndex, quotedFloats},
 	})

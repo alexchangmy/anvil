@@ -1,11 +1,11 @@
 {
   "version": 1,
   "files": {
-    "account_anvil.gen.go": "6701b13545d2c5ceca7a31d18e57e6845fb6959d298dc39dac999c154317ded3",
-    "archive_anvil.gen.go": "41b81dcea8072f6eb392ddf59b10b6b96b1aba5031a590d676682fc9dad4682e",
-    "article_anvil.gen.go": "ab7399633f3d6d4d07db257e24bbaedf08c5eec29a2f834334bc71a4be41d6b5",
-    "event_anvil.gen.go": "f717aa223fcb77008e02a7f884809855c7471a643713360c54df63b265bf3612",
-    "product_anvil.gen.go": "c2bf2d10acb2621236452613ef14fbd5a9efb35fd209a0a4989ace699367e6a2",
-    "widget_model_anvil.gen.go": "bec6208348f33af8ef882605b0f882f066020a8937df37a8f1aba48bc4ee08ec"
+    "account_anvil.gen.go": "8781785e0cc1dfffaa765725363622ffe597d8284050e350823515f5f0ea6bda",
+    "archive_anvil.gen.go": "fc671a34fffc312b3618b5cd6d355e7d66533c0a538b67836e1d81f9125dd92d",
+    "article_anvil.gen.go": "107bd65bbf01a69322a8d8cbac9cf734e8a4376d3a7b04e970326c52b3451642",
+    "event_anvil.gen.go": "685a9ed5001b31f7dfef79b7368635fd32d4d11487ba98ccb60593801834b604",
+    "product_anvil.gen.go": "570e599bf0c958248bb03df2ad7a86a79475d3bdbbe4ab4a738aa25802ced8f6",
+    "widget_model_anvil.gen.go": "e4c9e19311601889412d9822e35b001274652649eaae6aee74cc7d972754b005"
   }
 }

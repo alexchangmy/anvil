@@ -1,6 +1,6 @@
 # @MARKER@
 [Unit]
-Description=Anvil @ACCOUNT@ @ROLE@
+Description=Anvil @INSTANCE@ @ROLE@
 After=network-online.target @AFTER@
 StartLimitIntervalSec=@WINDOW@
 StartLimitBurst=@BURST@

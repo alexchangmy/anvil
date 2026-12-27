@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "login_request_anvil.gen.go": "75bbf4b5e4914049820017fe4dca641ece357fa041d1b7eaf8c82e7b4913de71",
-    "tables_anvil.gen.go": "2ca2f78d3ce3f31598850a203da91a2499ffe660be68ada77cc2c6314a266b6c"
+    "tables_anvil.gen.go": "61a2556c7dc1cf86e370d41daea72ab02a8324e7768d248ec82173e257099aed"
   }
 }

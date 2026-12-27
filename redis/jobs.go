@@ -247,7 +247,7 @@ func (b *JobBackend) command(ctx context.Context, key jobs.Key, request jobReque
 	if err != nil {
 		return jobReply{}, err
 	}
-	raw, err := b.client.execute(ctx, func(ctx context.Context, c *driver.Client) (any, error) {
+	raw, err := execute(ctx, b.client, func(ctx context.Context, c *driver.Client) (any, error) {
 		return evalScript(ctx, c, jobsScript, jobKeys(key), b.identity, b.limits, string(encoded)).Result()
 	})
 	if err != nil {

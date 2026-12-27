@@ -133,7 +133,7 @@ func (w *quarantineSweepBackend) checkAfterCallLocked(op string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	pipe := w.client.raw.Pipeline()
+	pipe := driverOf(w.client).Pipeline()
 	quarantineCmd := pipe.ZCard(ctx, w.keys[10])
 	recordsCmd := pipe.HGetAll(ctx, w.keys[0])
 	envelopesCmd := pipe.HGetAll(ctx, w.keys[9])
@@ -394,11 +394,11 @@ func TestRedisJobsContractQuarantineSweep(t *testing.T) {
 			Advance: func(d time.Duration) {
 				wrapped.opMu.Lock()
 				defer wrapped.opMu.Unlock()
-				now, err := client.raw.HGet(t.Context(), keys[4], "time").Int64()
+				now, err := driverOf(client).HGet(t.Context(), keys[4], "time").Int64()
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := client.raw.HSet(t.Context(), keys[4], "time", now+d.Milliseconds()).Err(); err != nil {
+				if err := driverOf(client).HSet(t.Context(), keys[4], "time", now+d.Milliseconds()).Err(); err != nil {
 					t.Fatal(err)
 				}
 			},
@@ -406,7 +406,7 @@ func TestRedisJobsContractQuarantineSweep(t *testing.T) {
 				wrapped.opMu.Lock()
 				defer wrapped.opMu.Unlock()
 				id := reservation.Envelope.ID().String()
-				raw, err := client.raw.HGet(t.Context(), keys[0], id).Result()
+				raw, err := driverOf(client).HGet(t.Context(), keys[0], id).Result()
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -419,7 +419,7 @@ func TestRedisJobsContractQuarantineSweep(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := client.raw.TxPipelined(t.Context(), func(pipe driver.Pipeliner) error {
+				if _, err := driverOf(client).TxPipelined(t.Context(), func(pipe driver.Pipeliner) error {
 					pipe.HSet(t.Context(), keys[0], id, data)
 					pipe.ZAdd(t.Context(), keys[2], driver.Z{Score: 1, Member: id})
 					return nil
