@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+One server can hold many more plain WebSocket connections, and the deploy tools can raise the number of connections that nginx accepts. There is no migration and no new required setting.
+
+What needs a look before the upgrade:
+
+- **Upgrade step.** The deploy tools bundle changes, so run `ACTION=tools-plan` and `ACTION=tools-apply` on each server before its next deploy.
+
+Additions:
+
+- `MaxTerminalBytes` in `plain.Limits` sets how many bytes an open connection reserves for its last message. Without it the reservation stays one whole `MaxMessageBytes`, so 255 idle connections of an endpoint with messages of 1 MiB and one message on its way used up the 256 MiB of the server, and `Send` returned `fault.Overloaded` on every plain endpoint. With 4 KiB, 250 connections reserve 1 MB. See [many connections](docs/guides/websocket-plain.md#size-many-connections).
+- The server logs a warning at its start when the idle connections of a plain WebSocket endpoint do not fit its bytes before `MaxConnections` is reached, and names the endpoint and the number that fits. A second warning says when all endpoints together do not fit. The server starts as before.
+- `ACTION=nginx-connections` raises the number of connections that each nginx worker accepts (768 on Ubuntu, two for each client that nginx passes on) and the number of files that it may open. It changes only these two numbers in `/etc/nginx/nginx.conf`, shows the change before it asks, never lowers a number, and succeeds only when the new workers run with it. From then on Ubuntu's automatic updates skip an update of nginx that brings another version of this file. See [the connections of nginx](docs/guides/deployment-host-services.md#connections-that-nginx-accepts).
+- A `backup_stale` problem of the server report says so in its `detail` when the last backup is recent and only the configuration changed after it. The next backup clears it.
+
+Corrections:
+
+- A server whose deploy tools do not know an action yet answers `host_upgrade_required` and names the two commands. When only the tools of a newer release had the action, the answer was "server returned no valid JSON".
+- `App.Start`, and `Run` and `RunKernels` with it, return the reason of a failed start also when their context ends at the same moment. They returned `context.Canceled` instead now and then, for example in a process or a test that stops because the application ended; only the log had the reason.
+
 ## v0.9.0 — 2026-12-27
 
 Programs that are built with the framework are more than a fifth smaller, `anvil models check` finds an insert that forgets a required column, the labels of enums reach the browser without a list written by hand, and a foreign program on a server can run under a system account of its own. There is no migration and no new required setting.
