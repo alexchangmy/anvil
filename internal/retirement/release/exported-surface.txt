@@ -1,4 +1,4 @@
-# Recorded at release v0.11.0.
+# Recorded at release v0.12.0.
 # Exported API of the framework's importable packages: every non-internal,
 # non-main package of the root module, type-checked for linux/amd64,
 # darwin/arm64 and windows/amd64 with cgo off (the union of the three).
@@ -5200,6 +5200,7 @@ database/orm	func	RegisterRetrievalObserver	[$0 interface{}](*github.com/alexcha
 database/orm	func	RelatedUnique	[$0 interface{}, $1 interface{}, $2 comparable, $3 github.com/alexchangmy/anvil/database/orm.DirectRelation[$0, $1], $4 interface{}, $5 interface{}, $6 github.com/alexchangmy/anvil/database/orm.ColumnKind, $7 github.com/alexchangmy/anvil/database/orm.ColumnRole]($3, github.com/alexchangmy/anvil/database/orm.ColumnHandle[$1, $2, $4, $5, $6, $7]) github.com/alexchangmy/anvil/database/orm.RelatedLookup[$0, $1, $2]
 database/orm	func	Require	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Query[$0]) ($0, error)
 database/orm	func	RequireKey	[$0 interface{}, $1 comparable](context.Context, github.com/alexchangmy/anvil/database.Executor, github.com/alexchangmy/anvil/database/orm.Table[$0, $1], $1) ($0, error)
+database/orm	func	RequireKeyLocked	[$0 interface{}, $1 comparable](context.Context, *github.com/alexchangmy/anvil/database.Tx, github.com/alexchangmy/anvil/database/orm.Table[$0, $1], $1) ($0, error)
 database/orm	func	RequireLocked	[$0 interface{}](context.Context, *github.com/alexchangmy/anvil/database.Tx, github.com/alexchangmy/anvil/database/orm.LockedQuery[$0]) ($0, error)
 database/orm	func	Restore	[$0 interface{}, $1 comparable](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Table[$0, $1], $1) ($0, error)
 database/orm	func	RestoreEach	[$0 interface{}](context.Context, github.com/alexchangmy/anvil/database.Transactor, github.com/alexchangmy/anvil/database/orm.Query[$0], github.com/alexchangmy/anvil/database/orm.SoftDeletable[$0], int) ([]$0, error)
