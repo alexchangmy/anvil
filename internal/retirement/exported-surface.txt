@@ -629,6 +629,7 @@ application	field	SettingsFeaturesTelemetryCollectorRoutesConfigKeySet.ExcludedO
 application	field	SettingsFeaturesTelemetryCollectorRoutesConfigKeySet.ExcludedOperations	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []github.com/alexchangmy/anvil/observability.Name]
 application	field	SettingsFeaturesTelemetryCollectorRoutesConfigKeySet.ExcludedPrefixes	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []string]
 application	field	SettingsFeaturesTelemetryCollectorRoutesConfigKeySet.ExcludedRoutes	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []github.com/alexchangmy/anvil/http.RouteID]
+application	field	SettingsFeaturesTelemetryCollectorRoutesConfigKeySet.LatencyExcludedRoutes	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []github.com/alexchangmy/anvil/http.RouteID]
 application	field	SettingsFeaturesTelemetryConfigAlertsConfigKeySet.Enabled	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, bool]
 application	field	SettingsFeaturesTelemetryConfigAlertsConfigKeySet.RecoverCaptures	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, int]
 application	field	SettingsFeaturesTelemetryConfigAlertsConfigKeySet.Rules	github.com/alexchangmy/anvil/config.Key[github.com/alexchangmy/anvil/application.Settings, []github.com/alexchangmy/anvil/telemetry.Rule]
@@ -15883,6 +15884,7 @@ telemetry	field	RoutePolicy.ExcludedOperationPrefixes	[]string
 telemetry	field	RoutePolicy.ExcludedOperations	[]github.com/alexchangmy/anvil/observability.Name
 telemetry	field	RoutePolicy.ExcludedPrefixes	[]string
 telemetry	field	RoutePolicy.ExcludedRoutes	[]github.com/alexchangmy/anvil/http.RouteID
+telemetry	field	RoutePolicy.LatencyExcludedRoutes	[]github.com/alexchangmy/anvil/http.RouteID
 telemetry	field	Run.HeartbeatAt	github.com/alexchangmy/anvil/temporal.DateTime
 telemetry	field	Run.ID	github.com/alexchangmy/anvil/model.ID[github.com/alexchangmy/anvil/telemetry.Run]
 telemetry	field	Run.Instance	github.com/alexchangmy/anvil/telemetry.Instance

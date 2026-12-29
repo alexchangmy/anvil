@@ -3,7 +3,7 @@
   "files": {
     "models_anvil.gen.go": "b96835678a097798b4e4c6ff9d87f518de03b1a19c1f38c34273f4b400f1b3b1",
     "profile_anvil.gen.go": "52c675c5deade0a1be74d0813fa52b1fc5e63e78465d7a4e8377e0038747106d",
-    "settings_anvil.gen.go": "b0630dde42a5b96aa69f71b69a33ce4c5f69c2bd7d3d56e133dd7672bd2d9f95",
+    "settings_anvil.gen.go": "2feb1a149254ca0118fad24b3810f33b9f42c5e05d76c4c794d754feec13987e",
     "upload_input_anvil.gen.go": "a09e96800a40905864c0754ea706787b697cde3f2fcef5c1bc063f673d04a66d",
     "upload_result_anvil.gen.go": "1f25598f7e8919168605ceeeca18b73a7cec25cc5c451b5adfa72b6fa01ec27a"
   }
