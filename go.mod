@@ -11,12 +11,12 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.34.3
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.3
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
-	github.com/aws/smithy-go v1.32.1
+	github.com/aws/smithy-go v1.33.0
 	github.com/coder/websocket v1.8.17
 	github.com/disintegration/gift v1.2.1
 	github.com/gen2brain/gav1d v0.4.1
 	github.com/gen2brain/vpx v0.4.1
-	github.com/jackc/pgx/v5 v5.14.0
+	github.com/jackc/pgx/v5 v5.14.1
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/nyaruka/phonenumbers/v2 v2.1.3
 	github.com/pelletier/go-toml/v2 v2.4.3
